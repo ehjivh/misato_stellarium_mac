@@ -407,7 +407,7 @@ proc open_media_gui { top flag_copy_only } {
 
     if { $flag_host_gui != 0 } {
       frame $top.margin_before_b_sky_image_open_folder -width [scaled_px 4]
-      create_button_small $top.b_sky_image_open_folder "$gui_tsl(OPEN_FOLDER)" "exec explorer.exe $config_default_media_dir &"
+      create_button_small $top.b_sky_image_open_folder "$gui_tsl(OPEN_FOLDER)" "open_file_manager {$config_default_media_dir}"
     }
 
     ##pack $top.lf_internal           -side left -expand 1 -fill x -in $top.fr_bottom

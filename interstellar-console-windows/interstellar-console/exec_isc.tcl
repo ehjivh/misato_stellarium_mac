@@ -188,7 +188,7 @@ puts "(images/*, media/*)                 = ($n_images, $n_media)"
 
 # Cleanup...
 
-catch {exec taskkill /F /im wish.exe 2>@1} ret
+catch {kill_process_by_name wish} ret
 
 set date_monitor_pid_file "$stellarium_io_directory/_tmp_date-monitor_pid.isc.txt"
 file delete -force $date_monitor_pid_file
@@ -205,8 +205,8 @@ if { $flag_gui_only == 1 } {
 
   set this_pid [pid]
 
-  catch {exec taskkill /F /im stellarium.exe 2>@1} ret
-  catch {exec taskkill /F /im tclsh.exe /fi "PID ne $this_pid" 2>@1} ret
+  catch {kill_process_by_name stellarium} ret
+  catch {kill_process_by_name tclsh $this_pid} ret
 
   after 1000
 
@@ -236,7 +236,7 @@ if { $flag_gui_only == 1 } {
     while { 1 } {
       if { [file exists $path_of_ini] != 0 } {
         after 5000
-        catch {exec taskkill /F /im stellarium.exe 2>@1} ret
+        catch {kill_process_by_name stellarium} ret
         break
       }
       after 1000
@@ -248,7 +248,7 @@ if { $flag_gui_only == 1 } {
 
   puts "Exec ISC Info Server ..."
 
-  exec -ignorestderr cmd.exe /c start /min tclsh.exe -encoding $TCLSRC_ENCODING iscserv.tcl 8091 &
+  spawn_bg_tclsh {iscserv.tcl 8091}
 
   while { 1 } {
 
@@ -265,7 +265,7 @@ if { $flag_gui_only == 1 } {
 
   puts "Exec ISC Scheduler ..."
 
-  exec -ignorestderr cmd.exe /c start /min tclsh.exe -encoding $TCLSRC_ENCODING isc-scheduler.tcl &
+  spawn_bg_tclsh {isc-scheduler.tcl}
 
   puts "Exec Stellarium ..."
 
@@ -298,8 +298,8 @@ if { $flag_gui_only == 1 } {
     after 2000
     puts "Info: Maxmize window of stellarium.exe"
     #exec -ignorestderr ./nircmd.exe win max process stellarium.exe
-    puts "Info: exec show_window.ps1 3 1 process stellarium"
-    exec -ignorestderr cmd.exe /c start /min powershell.exe -WindowStyle Hidden -NoLogo -ExecutionPolicy Bypass -File show_window.ps1 3 1 process stellarium &
+    puts "Info: maximize window of Stellarium"
+    control_stellarium_window maximize
     # Note: This does not work correctly...
     # curl -d "code=core.setWindowSize(9999,9999)" http://localhost:8090/api/scripts/direct
   }

@@ -8,14 +8,16 @@
 ##                                                                      ##
 ##########################################################################
 
+source system-proc.tcl
+
 set v [info patchlevel]
 puts "Tcl version is $v."
 
 set this_pid [pid]
 
-catch {exec taskkill /F /im tclsh.exe /fi "PID ne $this_pid" 2>@1} ret
+catch {kill_process_by_name tclsh $this_pid} ret
 
 after 1000
 
-exec -ignorestderr cmd.exe /c start /min tclsh.exe iscserv.tcl 8091 &
+spawn_bg_tclsh {iscserv.tcl 8091}
 

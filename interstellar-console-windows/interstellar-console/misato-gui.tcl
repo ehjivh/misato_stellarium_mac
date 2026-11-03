@@ -1093,7 +1093,7 @@ proc exit_or_reboot {} {
       break
     } elseif { $ans == 3 } {
       # スクリーンを隠す
-      exec -ignorestderr cmd.exe /c start /min powershell.exe -WindowStyle Hidden -NoLogo -ExecutionPolicy Bypass -File show_window.ps1 6 0 process stellarium &
+      control_stellarium_window minimize
       if { $flag_dome_mode != 0 } {
         # 時計を終了
         kill_date_monitor 1
@@ -1113,7 +1113,7 @@ proc exit_or_reboot {} {
     } else {
       if { $flag_screen_hidden != 0 } {
         # スクリーンを復活
-        exec -ignorestderr cmd.exe /c start /min powershell.exe -WindowStyle Hidden -NoLogo -ExecutionPolicy Bypass -File show_window.ps1 9 1 process stellarium &
+        control_stellarium_window restore
         if { $flag_dome_mode != 0 } {
           # 時計を元に戻す
           exec_date_monitor
@@ -2630,7 +2630,7 @@ proc kill_date_monitor { {keep_rec 0} } {
   if { 0 < $len_lines } {
     if { $lines(0) ne "" } {
       set pid [string trim $lines(0)]
-      catch {exec taskkill /F /pid $pid 2>@1} ret
+      kill_process_by_pid $pid
       file delete -force $pid_file
     }
   }
@@ -6339,7 +6339,7 @@ if { $flag_host_gui != 0 } {
     pack .b_mnt_ed06 -expand 0 -fill x -in .lf_config
   }
 
-  create_button_small .b_mnt_ed09 "$gui_tsl(OPEN_FOLDER)" "exec explorer.exe . &"
+  create_button_small .b_mnt_ed09 "$gui_tsl(OPEN_FOLDER)" "open_file_manager {.}"
   pack .b_mnt_ed09 -expand 0 -fill x -in .lf_config
 
 }

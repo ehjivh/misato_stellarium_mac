@@ -44,42 +44,17 @@ puts "Info: fullpath_of_isc_initial_settings = $fullpath_of_isc_initial_settings
 
 if { $fullpath_of_config_ini ne "" } {
 
-  set lst [split $fullpath_of_config_ini "/"]
-
   set flg_found_config_ini 0
 
-  # Confirm config.ini.  Create directories if not found them.
+  # Confirm config.ini.  Create directories (recursively) if not found them.
+  # (works for both Windows paths and UNIX paths)
   #
-  set tmp_path ""
-  set len_lst [llength $lst]
-  for {set i 0} {$i < $len_lst} {incr i} {
-    set v [lindex $lst $i]
-    append tmp_path $v
-    #puts "tmp_path: $tmp_path"
-    set flg_drive 0
-    if { $i == 0 && [string length $v] == 2 && [string index $v 1] eq ":" } {
-      # This is a DRIVE
-      set flg_drive 1
-    } else {
-      # This is a directory or a file
-      if { [expr $i + 1] == $len_lst } {
-        if { [file isfile $tmp_path] == 1 } {
-          set flg_found_config_ini 1
-        } else {
-          set flg_found_config_ini 0
-        }
-        break
-      } else {
-        if { [file isdirectory $tmp_path] == 0 } {
-          puts "Info: mkdir $tmp_path"
-          file mkdir $tmp_path
-        }
-      }
-    }
-    append tmp_path "/"
+  set config_dir [file dirname $fullpath_of_config_ini]
+  if { [file isdirectory $config_dir] == 0 } {
+    puts "Info: mkdir $config_dir"
+    file mkdir $config_dir
   }
-
-  #puts "tmp_path: $tmp_path"
+  set flg_found_config_ini [file isfile $fullpath_of_config_ini]
 
   if { $fullpath_of_isc_initial_settings ne "" } {
     if { [catch {open $fullpath_of_isc_initial_settings r} fid] } {

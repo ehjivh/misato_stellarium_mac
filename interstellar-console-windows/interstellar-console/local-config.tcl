@@ -98,7 +98,14 @@ if { $os_name eq "Darwin" } {
   # MacOS
   set text_editor "open -a TextEdit"
   if { $isc_lang eq "ja" } {
-    set gui_font_name "IPAGothic"
+    # IPAGothic if installed, otherwise Hiragino Sans
+    set gui_font_name "Hiragino Sans"
+    foreach fam [list "IPAGothic" "IPAexGothic"] {
+      if { [lsearch -exact [font families] $fam] >= 0 } {
+        set gui_font_name $fam
+        break
+      }
+    }
   } else {
     set gui_font_name "Monaco"
   }
@@ -176,6 +183,10 @@ proc get_scaling_pct {} {
 # scaling factor of Windows Desktop
 #
 set windows_scaling_pct [get_scaling_pct]
+if { $os_name eq "Darwin" } {
+  # Cocoa Tk handles Retina scaling by itself (logical pixels)
+  set windows_scaling_pct 100
+}
 
 
 #

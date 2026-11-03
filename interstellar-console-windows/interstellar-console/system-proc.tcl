@@ -67,7 +67,12 @@ proc get_os_name {} {
 #
 proc get_stellarium_executable_file {} {
 
-  set path_ret "C:/Program Files/Stellarium/stellarium.exe"
+  set os_name [get_os_name]
+  if { $os_name eq "Darwin" } {
+    set path_ret "/Applications/Stellarium.app/Contents/MacOS/stellarium"
+  } else {
+    set path_ret "C:/Program Files/Stellarium/stellarium.exe"
+  }
 
   return $path_ret
 
@@ -83,6 +88,8 @@ proc get_stellarium_io_directory {} {
     set path_raw $::env(HOMEDRIVE)
     append path_raw $::env(HOMEPATH)
     append path_raw "/AppData/Roaming/Stellarium"
+  } elseif { $os_name eq "Darwin" } {
+    set path_raw "$::env(HOME)/Library/Application Support/Stellarium"
   } else {
     set path_raw ""
   }
@@ -123,3 +130,155 @@ proc get_stellarium_isc_script_directory_name {} {
 
 }
 
+
+####################################################################
+##  OS-dependent process / window handling (Windows and macOS)    ##
+####################################################################
+
+#
+# Returns 1 when running on Windows
+#
+proc is_windows_os {} {
+
+  return [expr { [string range [get_os_name] 0 6] eq "Windows" }]
+
+}
+
+#
+# Kill processes by name.
+#  proc_name  : process name without extension ("stellarium", "tclsh", "wish")
+#  exclude_pid: PID not to be killed (optional)
+#
+proc kill_process_by_name { proc_name {exclude_pid ""} } {
+
+  if { [is_windows_os] } {
+    set cmd [list taskkill /F /im "${proc_name}.exe"]
+    if { $exclude_pid ne "" } {
+      lappend cmd /fi "PID ne $exclude_pid"
+    }
+    lappend cmd 2>@1
+    catch {exec {*}$cmd} ret
+    return $ret
+  }
+
+  # macOS / Unix: match the executable name of argv[0] (case-insensitive)
+  # e.g. ".../MacOS/stellarium", "/opt/homebrew/bin/tclsh", ".../Wish"
+  set pattern "(^|/)${proc_name}\[0-9.\]*( |\$)"
+  set self_pid [pid]
+  catch {exec pgrep -if $pattern} out
+  foreach p [split $out "\n"] {
+    set p [string trim $p]
+    if { ![string is integer -strict $p] } {
+      continue
+    }
+    if { $p == $self_pid || $p eq $exclude_pid } {
+      continue
+    }
+    catch {exec kill -9 $p 2>@1}
+  }
+
+  return ""
+
+}
+
+#
+# Kill a process by PID.
+#
+proc kill_process_by_pid { target_pid } {
+
+  if { [is_windows_os] } {
+    catch {exec taskkill /F /pid $target_pid 2>@1} ret
+  } else {
+    catch {exec kill -9 $target_pid 2>@1} ret
+  }
+
+  return $ret
+
+}
+
+#
+# Start tclsh in the background.
+#  script_and_args: list such as {iscserv.tcl 8091}
+#
+proc spawn_bg_tclsh { script_and_args } {
+
+  global TCLSRC_ENCODING
+
+  if { [is_windows_os] } {
+    exec -ignorestderr cmd.exe /c start /min tclsh.exe -encoding $TCLSRC_ENCODING {*}$script_and_args &
+  } else {
+    exec -ignorestderr tclsh -encoding $TCLSRC_ENCODING {*}$script_and_args > /dev/null 2>@1 &
+  }
+
+}
+
+#
+# Open a directory with the file manager (Explorer / Finder).
+#
+proc open_file_manager { target_dir } {
+
+  if { [is_windows_os] } {
+    exec explorer.exe $target_dir &
+  } else {
+    exec open $target_dir &
+  }
+
+}
+
+#
+# Control the window of Stellarium.
+#  action: "maximize" | "minimize" (hide) | "restore" (show and raise)
+#
+proc control_stellarium_window { action } {
+
+  if { [is_windows_os] } {
+    switch -- $action {
+      maximize { set args_ps "3 1" }
+      minimize { set args_ps "6 0" }
+      restore  { set args_ps "9 1" }
+      default  { return }
+    }
+    exec -ignorestderr cmd.exe /c start /min powershell.exe -WindowStyle Hidden -NoLogo -ExecutionPolicy Bypass -File show_window.ps1 {*}$args_ps process stellarium &
+    return
+  }
+
+  # macOS: AppleScript via System Events
+  # (Terminal / wish requires "Accessibility" permission in System Settings)
+  set pn "stellarium"
+  switch -- $action {
+    maximize {
+      set lines [list \
+        "tell application \"System Events\"" \
+        "  tell process \"$pn\"" \
+        "    set visible to true" \
+        "    set frontmost to true" \
+        "    try" \
+        "      set value of attribute \"AXFullScreen\" of window 1 to true" \
+        "    end try" \
+        "  end tell" \
+        "end tell"]
+    }
+    minimize {
+      set lines [list \
+        "tell application \"System Events\"" \
+        "  set visible of process \"$pn\" to false" \
+        "end tell"]
+    }
+    restore {
+      set lines [list \
+        "tell application \"System Events\"" \
+        "  tell process \"$pn\"" \
+        "    set visible to true" \
+        "    set frontmost to true" \
+        "  end tell" \
+        "end tell"]
+    }
+    default { return }
+  }
+  set cmd [list osascript]
+  foreach l $lines {
+    lappend cmd -e $l
+  }
+  catch {exec -ignorestderr {*}$cmd > /dev/null 2>@1 &}
+
+}
