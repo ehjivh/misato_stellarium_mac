@@ -1,0 +1,66 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Removing ecliptic dates labels and tics
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagSkyImage.inc");
+
+// Always disabled ...
+GridLinesMgr.setFlagEclipticDatesLabeled(false);
+
+if ( getFlagSkyImage("0000_ecl") == true ) {
+
+  core.removeSkyImage("0000_ecl");
+
+  core.removeSkyImage("ecl_January");
+  core.removeSkyImage("ecl_February");
+  core.removeSkyImage("ecl_March");
+  core.removeSkyImage("ecl_April");
+  core.removeSkyImage("ecl_May");
+  core.removeSkyImage("ecl_June");
+  core.removeSkyImage("ecl_July");
+  core.removeSkyImage("ecl_August");
+  core.removeSkyImage("ecl_September");
+  core.removeSkyImage("ecl_October");
+  core.removeSkyImage("ecl_November");
+  core.removeSkyImage("ecl_December");
+  core.removeSkyImage("ecl_tic00");
+  core.removeSkyImage("ecl_tic01");
+  core.removeSkyImage("ecl_tic02");
+  core.removeSkyImage("ecl_tic03");
+  core.removeSkyImage("ecl_tic04");
+  core.removeSkyImage("ecl_tic05");
+  core.removeSkyImage("ecl_tic06");
+  core.removeSkyImage("ecl_tic07");
+  core.removeSkyImage("ecl_tic08");
+  core.removeSkyImage("ecl_tic09");
+  core.removeSkyImage("ecl_tic10");
+  core.removeSkyImage("ecl_tic11");
+  core.removeSkyImage("ecl_tic12");
+  core.removeSkyImage("ecl_tic13");
+  core.removeSkyImage("ecl_tic14");
+  core.removeSkyImage("ecl_tic15");
+  core.removeSkyImage("ecl_tic16");
+  core.removeSkyImage("ecl_tic17");
+  core.removeSkyImage("ecl_tic18");
+  core.removeSkyImage("ecl_tic19");
+  core.removeSkyImage("ecl_tic20");
+  core.removeSkyImage("ecl_tic21");
+  core.removeSkyImage("ecl_tic22");
+  core.removeSkyImage("ecl_tic23");
+  core.removeSkyImage("ecl_tic24");
+  core.removeSkyImage("ecl_tic25");
+  core.removeSkyImage("ecl_tic26");
+  core.removeSkyImage("ecl_tic27");
+  core.removeSkyImage("ecl_tic28");
+  core.removeSkyImage("ecl_tic29");
+  core.removeSkyImage("ecl_tic30");
+  core.removeSkyImage("ecl_tic31");
+  core.removeSkyImage("ecl_tic32");
+  core.removeSkyImage("ecl_tic33");
+  core.removeSkyImage("ecl_tic34");
+  core.removeSkyImage("ecl_tic35");
+
+}
+

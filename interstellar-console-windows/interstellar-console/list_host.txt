@@ -1,0 +1,5 @@
+# hostname or IP, port of Stellarium, port of iscserv, description
+
+192.168.4.47, 8090, 8091, Planetarium House
+localhost, 8090, 8091, localhost (test)
+

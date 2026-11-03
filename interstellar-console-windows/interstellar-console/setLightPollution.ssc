@@ -1,0 +1,36 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Light pollution Settings for "SET"
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./localConfig.ssc");
+include("./setSolarSystem.ssc");
+
+StelSkyDrawer.setFlagLuminanceAdaptation(true);
+
+LandscapeMgr.setFlagAtmosphere(true);
+LandscapeMgr.setFlagFog(true);
+// This flag is used for light pollution settings in ./updateLightMoonPollution.ssc.
+LandscapeMgr.setFlagIllumination(true);
+LandscapeMgr.setFlagUseLightPollutionFromDatabase(false);
+
+// Moved to setLandscape.ssc
+//
+//var current_id = LandscapeMgr.getCurrentLandscapeID();
+//if ( typeof landscape_id_urban === 'undefined' ) {
+//  if ( current_id != landscape_id_default ) {
+//    LandscapeMgr.setCurrentLandscapeID(landscape_id_default);
+//  }
+//} else {
+//  if ( current_id != landscape_id_urban ) {
+//    LandscapeMgr.setCurrentLandscapeID(landscape_id_urban);
+//  }
+//}
+
+// These are automatically set in ./updateLightMoonPollution.ssc
+//StelSkyDrawer.setLightPollutionLuminance(0.0);
+//core.setBortleScaleIndex(4);
+
+include("./updateLightMoonPollution.ssc");
+

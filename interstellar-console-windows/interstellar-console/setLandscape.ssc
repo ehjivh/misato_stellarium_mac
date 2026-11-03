@@ -1,0 +1,91 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Set appropriate landscape
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./localConfig.ssc");
+
+// Save current Flag of Landscape
+//const flag_landscape = LandscapeMgr.getFlagLandscape();
+
+// To confirm current planet
+const curloc = core.getObserverLocationInfo();
+const planet_str = curloc["planet"];
+
+const list_ids = LandscapeMgr.getAllLandscapeIDs();
+const default_id = LandscapeMgr.getDefaultLandscapeID();
+var new_id = default_id;
+
+if ( planet_str == "Earth" ) {
+
+  if ( LandscapeMgr.getFlagIllumination() == true ) {
+
+    if ( typeof landscape_id_urban === 'undefined' ) {
+      if ( typeof landscape_id_default === 'undefined' ) {
+        new_id = default_id;
+      } else {
+        new_id = landscape_id_default;
+      }
+    } else {
+      new_id = landscape_id_urban;
+    }
+
+  } else {
+
+    if ( typeof landscape_id_rural === 'undefined' ) {
+      if ( typeof landscape_id_default === 'undefined' ) {
+        new_id = default_id;
+      } else {
+        new_id = landscape_id_default;
+      }
+    } else {
+      new_id = landscape_id_rural;
+    }
+
+  }
+
+  if ( LandscapeMgr.getCurrentLandscapeID() != new_id ) {
+    LandscapeMgr.setCurrentLandscapeID(new_id);
+  }
+
+}
+else {
+
+  // Not Earth
+
+  new_id = planet_str.toLowerCase();
+  if ( LandscapeMgr.getCurrentLandscapeID() != new_id ) {
+    if ( 0 <= list_ids.indexOf(new_id) ) {
+      LandscapeMgr.setCurrentLandscapeID(new_id);
+    }
+  }
+
+  if ( LandscapeMgr.getCurrentLandscapeID() != new_id ) {
+    new_id = planet_str;
+    if ( LandscapeMgr.getCurrentLandscapeID() != new_id ) {
+      if ( 0 <= list_ids.indexOf(new_id) ) {
+        LandscapeMgr.setCurrentLandscapeID(new_id);
+      }
+    }
+  }
+
+  // fallback
+  if ( LandscapeMgr.getCurrentLandscapeID() != new_id ) {
+    LandscapeMgr.setCurrentLandscapeID("solid");
+  }
+
+}
+
+if ( getFlagDomeMode() == true ) {
+
+  // Stellarium's Bug? CardinalPoints are always enabled when planet is changed.
+
+  LandscapeMgr.setFlagCardinalPoints(false);
+  LandscapeMgr.setFlagOrdinalPoints(false);
+
+}
+
+// Restore Flag of Landscape
+//LandscapeMgr.setFlagLandscape(flag_landscape);
+

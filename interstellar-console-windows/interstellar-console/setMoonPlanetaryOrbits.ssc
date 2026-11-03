@@ -1,0 +1,12 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Set flags for showing Moon and Planetary orbits
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+SolarSystem.setFlagPermanentOrbits(true);
+SolarSystem.setFlagIsolatedOrbits(false);
+SolarSystem.setFlagPlanetsOrbitsOnly(true);
+SolarSystem.setFlagPlanetsOrbits(true);
+SolarSystem.setFlagOrbits(true);
+SolarSystem.setFlagOrbitsWithMoons(true);

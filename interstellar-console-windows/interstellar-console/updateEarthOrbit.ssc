@@ -1,0 +1,21 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Update Earth orbit
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+var arr_objtst = StelSkyLayerMgr.getAllKeys();
+
+var flag_existence = false;
+if ( 0 <= arr_objtst.indexOf("0000_earth-orbit") ) {
+  flag_existence = true;
+}
+
+//core.debug(flag_existence);
+
+if ( flag_existence == true ) {
+
+include("./setEarthOrbit.ssc");
+
+}
+

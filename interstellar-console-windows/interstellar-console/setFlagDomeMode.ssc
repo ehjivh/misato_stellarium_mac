@@ -1,0 +1,11 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Set Flag of Dome Mode
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./localConfig.ssc");
+
+// Flag-object to indicate Dome Mode
+core.loadSkyImage("0000_dome", stellarium_script_dir + "/images/black.png", 0.0, -89.0, 1.0, 0, 2.5, -14, false, "AzAlt", true);
+

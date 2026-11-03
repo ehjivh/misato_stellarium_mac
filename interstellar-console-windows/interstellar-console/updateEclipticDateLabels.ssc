@@ -1,0 +1,21 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Update ecliptic dates labels and tics
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+var arr_objtst = StelSkyLayerMgr.getAllKeys();
+
+var flag_existence = false;
+if ( 0 <= arr_objtst.indexOf("0000_ecl") ) {
+  flag_existence = true;
+}
+
+//core.debug(flag_existence);
+
+if ( flag_existence == true ) {
+
+include("./setEclipticDateLabels.ssc");
+
+}
+

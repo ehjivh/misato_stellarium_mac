@@ -1,0 +1,258 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Output Sun[rise,set], Planets[rise,set], and
+//       Astronomical Twilight for the public projection at Misato Observatory
+// Author: Misato Observatory, Wakayama, Japan
+// License: Public Domain
+//
+// Description: Most of the code for computing twilight is reused from 
+//              [Rise and Set times.ssc] Version: 6.0.  Thanks to Qam1 !
+//
+
+const output_file = "_tmp_SunPlanetsTime.isc.txt";
+
+core.resetOutput();
+
+//
+// Constant val.
+//
+
+const h_astronomical_twilight = -18.0;
+
+var m_pi = Math.acos(-1.0);
+var deg2rad = m_pi/180.0;
+
+//
+//  Sun[rise,set] and Moon[rise,set]
+//
+//  Returned member data of core.getObjectInfo() are found in
+//  https://github.com/Stellarium/stellarium/blob/master/src/core/StelObject.hpp
+//
+
+var s;
+
+var sun_data = core.getObjectInfo("Sun");
+s = sun_data["rise"];
+var sunrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = sun_data["set"];
+var sunset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+var sun_transit = -1;
+s = sun_data["transit"];
+s = s.replace(/[-]+/g,"-");
+if ( s != "-" ) {
+  sun_transit = sun_data["transit-dhr"];
+}
+
+core.output("SunRise," + sunrise);
+core.output("SunSet," + sunset);
+
+//
+
+var planet_data, planetrise, planetset, planettransit;
+
+planet_data = core.getObjectInfo("Mercury");
+s = planet_data["rise"];
+planetrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["set"];
+planetset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["transit"];
+planettransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("MercuryRise," + planetrise);
+core.output("MercurySet," + planetset);
+core.output("MercuryTransit," + planettransit);
+
+planet_data = core.getObjectInfo("Venus");
+s = planet_data["rise"];
+planetrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["set"];
+planetset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["transit"];
+planettransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("VenusRise," + planetrise);
+core.output("VenusSet," + planetset);
+core.output("VenusTransit," + planettransit);
+
+planet_data = core.getObjectInfo("Mars");
+s = planet_data["rise"];
+planetrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["set"];
+planetset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["transit"];
+planettransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("MarsRise," + planetrise);
+core.output("MarsSet," + planetset);
+core.output("MarsTransit," + planettransit);
+
+planet_data = core.getObjectInfo("Jupiter");
+s = planet_data["rise"];
+planetrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["set"];
+planetset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["transit"];
+planettransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("JupiterRise," + planetrise);
+core.output("JupiterSet," + planetset);
+core.output("JupiterTransit," + planettransit);
+
+planet_data = core.getObjectInfo("Saturn");
+s = planet_data["rise"];
+planetrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["set"];
+planetset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["transit"];
+planettransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("SaturnRise," + planetrise);
+core.output("SaturnSet," + planetset);
+core.output("SaturnTransit," + planettransit);
+
+planet_data = core.getObjectInfo("Uranus");
+s = planet_data["rise"];
+planetrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["set"];
+planetset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["transit"];
+planettransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("UranusRise," + planetrise);
+core.output("UranusSet," + planetset);
+core.output("UranusTransit," + planettransit);
+
+planet_data = core.getObjectInfo("Neptune");
+s = planet_data["rise"];
+planetrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["set"];
+planetset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = planet_data["transit"];
+planettransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("NeptuneRise," + planetrise);
+core.output("NeptuneSet," + planetset);
+core.output("NeptuneTransit," + planettransit);
+
+
+//
+// Compute Astronomical Twilight
+//
+
+// Location info
+
+var curloc = core.getObserverLocationInfo();
+var lat = curloc["latitude"];
+//var lon = curloc["longitude"];
+
+// Get GMT offset
+//var u_dt = core.jdFromDateString("1900-01-01T12:00:00","utc");
+//var l_dt = core.jdFromDateString("1900-01-01T12:00:00","local");
+//var gmt_shift = Math.floor((u_dt - l_dt) * 24.0 + 0.5);
+
+// Sun position
+
+var dec = sun_data["dec"];
+
+//var ra = sun_data["ra"];
+//while (ra < 0.0) {
+//  ra = ra + 360.0;
+//}
+//while (360.0 < ra) {
+//  ra = ra - 360.0;
+//}
+
+// Astronomical twilight
+
+//core.debug("lat = " + lat);
+//core.debug("lon = " + lon);
+//core.debug("ra = " + ra);
+//core.debug("dec = " + dec);
+//core.debug("sun_transit = " + sun_transit);
+//core.debug("sun_data[transit]" + sun_data["transit"]);
+//core.debug("gmt_shift = " + gmt_shift);
+
+var h, cLHA, LHA;
+var after_sunset, before_sunrise;
+var hou, minu;
+
+h = h_astronomical_twilight;
+
+cLHA = Math.sin(h*deg2rad) - Math.sin(lat*deg2rad) * Math.sin(dec*deg2rad);
+cLHA = cLHA / (Math.cos(lat*deg2rad) * Math.cos(dec*deg2rad));
+
+if ( 0.99999 < Math.abs(cLHA) ) {
+  if ( cLHA < 0 ) {
+    LHA = 12; // Midnightsun
+  }
+  else {
+    LHA = 0;  // Dark at noon
+  }
+}
+else {
+  // Normal
+  LHA = Math.acos(cLHA) * (180.0/m_pi);
+  LHA = LHA / 15;
+}
+
+if ( 0 <= sun_transit && Math.abs(cLHA) < 1 ) {
+  after_sunset = sun_transit + LHA;
+  before_sunrise = sun_transit - LHA;
+}
+else {
+  after_sunset = "No";
+  before_sunrise = "No";
+}
+
+hou = Math.floor(after_sunset);
+minu = 60 * (after_sunset - Math.floor(after_sunset));
+
+if (hou < 0) {
+  hou = 24 + hou;
+}
+if (23 < hou) {
+  hou = hou - 24;
+}
+
+minu = Math.floor(minu);
+
+after_sunset  = hou + ":" + minu;
+
+if ( after_sunset.substring(0,1) == "N" ) {
+  if (cLHA < 0) {
+    after_sunset = "-";  // No Set: Midnight Sun
+  }
+  else {
+    after_sunset = "-";  // No Rise: Not even at noon
+  }
+}
+
+hou = Math.floor(before_sunrise);
+minu = 60 * (before_sunrise - Math.floor(before_sunrise));
+
+if (hou < 0) {
+  hou = 24 + hou;
+}
+if (23 < hou) {
+  hou = hou - 24;
+}
+
+minu = Math.floor(minu);
+
+before_sunrise = hou + ":" + minu;
+
+if ( before_sunrise.substring(0,1) == "N" ) {
+  if (cLHA < 0) {
+    before_sunrise = "-";  // No Set: Midnight Sun
+  }
+  else {
+    before_sunrise = "-";  // No Rise: Not even at noon
+  }
+}
+
+core.output("AstronomicalDawn," + before_sunrise);
+core.output("AstronomicalDusk," + after_sunset);
+
+// written in %HOMEDRIVE%%HOMEPATH%\AppData\Roaming\Stellarium
+core.saveOutputAs(output_file);
+

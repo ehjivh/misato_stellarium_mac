@@ -1,0 +1,135 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Control star scale during twilight and Light/Moon pollution
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+// Description: This code sets the star scale during twilight and 
+//              light/moon pollution automatically.
+//              date_gui.tcl will call this script about 2 times / sec.
+//
+
+// Base parameters for twilight adjustment
+const twilight_base        = 0.0003;
+
+// Adjustment during twilight (effect of Sun altitude)
+// (from -13.0 to -3.0)
+const sun_altitude_mid = -8.0;
+const sun_altitude_span = 5.0;
+
+// Base parameters for pollutions
+const light_pollution_base = 0.0010;
+const moon_pollution_base  = 0.0010;
+
+// Altitude(deg) for 100% moon pollution
+const moon_pollution_altitude = 15.0;
+
+// Adjustment for the effect of moon phase
+const moon_phase_power_index = 1.0;
+
+// Method of twilight/pollution
+//  0: twilight + pollution
+//  1: larger one
+const twilight_method = 1;
+
+// Method of light/moon pollution
+//  0: light + moon
+//  1: larger one
+const pollution_method = 0;
+
+//
+
+// To confirm current planet
+const curloc = core.getObserverLocationInfo();
+const planet_str = curloc["planet"];
+
+// flag to enable light pollution
+var flag_light = false;
+if ( LandscapeMgr.getFlagAtmosphere() == true && LandscapeMgr.getFlagIllumination() == true ) {
+  flag_light = true;
+}
+
+// flag to enable twilight and moon pollution control
+var flag_moon = false;
+var flag_sun = false;
+if ( planet_str == "Earth" ) {
+  flag_moon = SolarSystem.getFlagPlanets();
+  flag_sun  = SolarSystem.getFlagPlanets();
+}
+
+
+var moon_pollution_val = 0.0;
+if ( flag_moon == true ) {
+  var v = core.getObjectInfo("Moon");
+  var alt = v["altitude"];
+  //var phase = v["phase"];
+  // This supports Lunar Eclipse
+  var v_mag = v["vmag"];
+  // not 100.0 but 8.0
+  var v_lum = Math.pow( 8.0, (-13.08 - v_mag) / 5.0 );
+  // Below the threshold, the phase value decreases rapidly
+  const threshold = 0.25;
+  if ( v_lum < threshold ) {
+    phase = Math.pow( v_lum / threshold, 3.0 ) * threshold;
+  } else {
+    phase = v_lum;
+  }
+  if ( 0 < alt ) {
+    var factor_phase = Math.pow(phase, moon_phase_power_index);
+    var factor_alt = 1.0;
+    if ( alt < moon_pollution_altitude ) {
+      factor_alt = alt / moon_pollution_altitude;
+    }
+    moon_pollution_val = moon_pollution_base * factor_phase * Math.pow(factor_alt, 1.2);
+  }
+}
+
+// Adjust star scale during twilight
+
+var val_twilight_to_set = 0.0;
+if ( flag_sun == true && 0.0 < sun_altitude_span ) {
+  var v = core.getObjectInfo("Sun");
+  var alt = v["altitude"];
+  var alt_min = sun_altitude_mid - sun_altitude_span;
+  var alt_max = sun_altitude_mid + sun_altitude_span;
+  var pol_factor = 0.0;
+  if ( alt_min <= alt && alt <= sun_altitude_mid ) {
+    // to night
+    pol_factor = (sun_altitude_span - (sun_altitude_mid - alt)) / sun_altitude_span;
+    val_twilight_to_set = twilight_base * Math.pow(pol_factor, 2.0);
+  } else if ( sun_altitude_mid <= alt && alt <= alt_max ) {
+    // to day
+    pol_factor = (sun_altitude_span - (alt - sun_altitude_mid)) / sun_altitude_span;
+    val_twilight_to_set = twilight_base * Math.pow(pol_factor, 2.0);
+  }
+}
+
+// Append effect of city light and moon
+
+var val_to_set = 0.0;
+if ( flag_light == true ) {
+  if ( pollution_method == 1 ) {
+    if ( moon_pollution_val < light_pollution_base ) {
+      val_to_set = light_pollution_base;
+    }
+    else {
+      val_to_set = moon_pollution_val;
+    }
+  }
+  else {
+    val_to_set = light_pollution_base + moon_pollution_val;
+  }
+} else {
+  val_to_set = moon_pollution_val;
+}
+
+if ( twilight_method == 1 ) {
+  if ( val_to_set < val_twilight_to_set ) {
+    val_to_set = val_twilight_to_set;
+  }
+} else {
+  val_to_set += val_twilight_to_set;
+}
+
+if ( StelSkyDrawer.getLightPollutionLuminance() != val_to_set ) {
+  StelSkyDrawer.setLightPollutionLuminance( val_to_set );
+}
+

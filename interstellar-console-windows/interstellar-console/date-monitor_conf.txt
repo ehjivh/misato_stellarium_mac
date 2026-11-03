@@ -1,0 +1,64 @@
+
+# Configuration of Clock on your dome screen:
+# Set font size and parameters for placing chars.
+
+FONT_SIZE=24
+RADIUS_FOR_PLACING_CHARS=1630
+ANGLE_BETWEEN_TWO_CHARS=1.45
+RADIUS_FOR_SHADOW=2.0
+ANGLE_FOR_SHADOW=0.15
+
+# Select orientation of clock (0:lower, 1:right, 2:upper, 3:left), and set 
+# (x,y) of clock(s) on your dome screen.  Two clocks (A & B) can be displayed.
+# Set ORIENTATION_B=-1 to disable clock B. 
+
+ORIENTATION_A=0
+POS_X_FOR_SCREEN_A=+50
+POS_Y_FOR_SCREEN_A=+100
+
+ORIENTATION_B=2
+POS_X_FOR_SCREEN_B=+100
+POS_Y_FOR_SCREEN_B=+50
+
+
+# For 8m planetarium dome screen (2400x2400 projector) at Misato Observatory (main)
+
+#RADIUS_FOR_PLACING_CHARS=1630
+#ORIENTATION_A=2
+#POS_X_FOR_SCREEN_A=+5418
+#POS_Y_FOR_SCREEN_A=+170
+#ORIENTATION_B=0
+#POS_X_FOR_SCREEN_B=+5418
+#POS_Y_FOR_SCREEN_B=+3176
+
+# For 8m planetarium dome screen (2400x2400 projector) at Misato Observatory (backup)
+
+#RADIUS_FOR_PLACING_CHARS=1076
+#ORIENTATION_A=2
+#POS_X_FOR_SCREEN_A=+2960
+#POS_Y_FOR_SCREEN_A=+103
+#ORIENTATION_B=0
+#POS_X_FOR_SCREEN_B=+2960
+#POS_Y_FOR_SCREEN_B=+2110
+
+# For 9m telescope dome screen (2160x2160 projector) at Misato Observatory
+
+#FONT_SIZE=22
+#RADIUS_FOR_PLACING_CHARS=980
+# (East)
+#ORIENTATION_A=2
+#POS_X_FOR_SCREEN_A=-1592
+#POS_Y_FOR_SCREEN_A=+910
+# (West)
+#ORIENTATION_B=0
+#POS_X_FOR_SCREEN_B=-1592
+#POS_Y_FOR_SCREEN_B=+2770
+
+
+# When switching settings for different projectors or domes, you can load 
+# a separate file using an "source" statement, as shown below.
+# Since the "source" statement below is placed at the end of this file, the
+# parameter values ??will be overwritten by those defined in the separate file.
+
+#source ./date-monitor_conf.big-dome.txt
+

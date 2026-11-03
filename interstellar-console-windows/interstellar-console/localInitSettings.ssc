@@ -1,0 +1,325 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Initial Settings for the public projection at Misato Observatory
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+// Version: 1.0
+// Description: This is for the public projection program held at Misato Astronomical Observatory.
+//
+
+// Note1: See https://stellarium.org/doc/head/scripting.html and scripts/save_state.inc.
+//
+// Note2: Do not use Vec3f() and Vec3d().  Use Color() class like this:
+//        var c0 = new Color(0.3, 0.4, 0.5);
+//        ConstellationMgr.setLinesColor(c0.toVec3f());
+//
+
+include("./getStellariumVersionNumber.inc");
+
+//
+// Set the font size suitable for your screen in this file:
+//
+include("./localConfig.ssc");
+
+core.setTimeRate(0.0);
+
+// Object Info
+core.setSelectedObjectInfo(selected_object_info);
+
+//
+// GUI settings
+// 
+
+if ( getFlagDomeMode() == false ) {
+  // Navigation Mode
+  StelMovementMgr.setFlagEnableMouseNavigation(true);
+  StelMovementMgr.setFlagEnableMouseZooming(true);
+  core.setGuiVisible(true);
+} else {
+  // Dome Mode
+  StelMovementMgr.setFlagEnableMouseNavigation(false);
+  StelMovementMgr.setFlagEnableMouseZooming(false);
+  core.setGuiVisible(false);
+}
+
+//
+// Example of color definitions
+// (range of R,G,B values: 0.0 - 1.0)
+//
+//const white = new Color(1.0, 1.0, 1.0);
+//const gray80 = new Color(0.8, 0.8, 0.8);
+//const red = new Color(0.7, 0.0, 0.0);
+//const blue = new Color(0.0, 0.0, 0.7);
+//const green = new Color(0.04, 0.19, 0.0);
+//const yellow = new Color(1.0, 0.83, 0.0);
+
+//
+// Settings for Sky Culture: Set constellation lines, art, and asterism.
+// Note: sky_culture_id is set in localConfig.ssc
+//
+
+// Warning:  Minimize the use of core.setSkyCulture().  Frequent use of this 
+// function significantly degrades Stellarium's performance.  If possible, 
+// it's better to set the sky_culture value in config.ini.
+
+var current_sky_culture_id = core.getSkyCulture();
+if ( current_sky_culture_id != sky_culture_id ) {
+  core.setSkyCulture(sky_culture_id);
+}
+
+//
+// Settings for Landscape
+//
+
+// Note: Light pollution settings are written in setLightPollution.ssc.
+
+LandscapeMgr.setFlagLandscape(true);
+
+LandscapeMgr.setDefaultMinimalBrightness(0.10);
+LandscapeMgr.setFlagLandscapeUseMinimalBrightness(true);
+
+LandscapeMgr.setLandscapeTransparency(landscape_transparency);
+LandscapeMgr.setFlagLandscapeUseTransparency(true);
+
+LandscapeMgr.setFlagCardinalPoints(false);
+LandscapeMgr.setFlagOrdinalPoints(false);
+LandscapeMgr.setFlagOrdinal16WRPoints(false);
+LandscapeMgr.setFlagOrdinal32WRPoints(false);
+
+// Displaying cardinal points
+include("./setCardinal.ssc");
+
+//
+// Settings for drawing a starry sky
+//
+
+StelSkyDrawer.setAbsoluteStarScale(absolute_star_scale);
+StelSkyDrawer.setRelativeStarScale(relative_star_scale);
+
+StelSkyDrawer.setFlagStarMagnitudeLimit(true);
+StelSkyDrawer.setCustomStarMagnitudeLimit(10.0);
+StelSkyDrawer.setFlagPlanetMagnitudeLimit(true);
+StelSkyDrawer.setCustomPlanetMagnitudeLimit(10.0);
+
+StelSkyDrawer.setFlagTwinkle(false);
+StelSkyDrawer.setTwinkleAmount(0.01);
+
+StelSkyDrawer.setFlagDrawBigStarHalo(false);
+StelSkyDrawer.setFlagStarSpiky(false);
+
+//StelSkyDrawer.setDaylightLabelThreshold(0.0);
+
+MilkyWay.setIntensity(milkyway_intensity);
+MilkyWay.setSaturation(milkyway_saturation);
+MilkyWay.setFlagShow(true);
+
+ZodiacalLight.setFlagShow(true);
+ZodiacalLight.setIntensity(0.1);
+
+//
+// Reset general settings
+//
+
+core.setPlanetocentricCalculations(false);
+core.setNightMode(false);
+
+// Constellation Settings
+ConstellationMgr.setFlagIsolateSelected(false);
+ConstellationMgr.setFlagConstellationPick(false);
+
+//ConstellationMgr.deselectConstellations();
+include("./unsetConstellationAll.ssc");
+
+ConstellationMgr.setFlagLabels(false);
+ConstellationMgr.setFlagLines(false);
+ConstellationMgr.setFlagArt(false);
+ConstellationMgr.setFlagBoundaries(false);
+ConstellationMgr.setArtIntensity(0.3);
+ConstellationMgr.setLinesColor(constellation_lines_color.toVec3f());
+ConstellationMgr.setLabelsColor(constellation_labels_color.toVec3f());
+ConstellationMgr.setFontSize(constellation_font_size);
+ConstellationMgr.setConstellationLineThickness(line_thickness);
+
+if ( 25 <= getStellariumVersionNumber() ) {
+
+  // v25-
+
+  ConstellationMgr.setFlagZodiac(false);
+  ConstellationMgr.setFlagHulls(false);
+  ConstellationMgr.setFlagLunarSystem(false);
+
+  const constellation_boundary_color = new Color(0.60, 0.15, 0.15);
+  ConstellationMgr.setBoundariesColor(constellation_boundary_color.toVec3f());
+
+  ConstellationMgr.setBoundariesThickness(line_thickness);
+  const zodiac_line_color = new Color(0.45, 0.30, 0.0);
+  ConstellationMgr.setZodiacColor(zodiac_line_color.toVec3f());
+  ConstellationMgr.setZodiacThickness(line_thickness);
+
+  ConstellationMgr.setHullsThickness(line_thickness);
+  ConstellationMgr.setLunarSystemThickness(line_thickness);
+
+} else {
+
+  // -v24
+
+  const constellation_boundary_color = new Color(0.80, 0.20, 0.20);
+  ConstellationMgr.setBoundariesColor(constellation_boundary_color.toVec3f());
+  // This does not work in Ver.24.4
+  //ConstellationMgr.setBoundariesThickness(line_thickness);
+
+}
+
+// Asterism Settings
+AsterismMgr.setFlagLines(false);
+AsterismMgr.setFlagLabels(false);
+AsterismMgr.setFlagIsolateAsterismSelected(true);
+AsterismMgr.deselectAsterisms();
+AsterismMgr.deselectAsterisms();
+AsterismMgr.setLinesColor(asterism_lines_color.toVec3f());
+AsterismMgr.setLabelsColor(asterism_labels_color.toVec3f());
+AsterismMgr.setAsterismLineThickness(line_thickness);
+AsterismMgr.setFontSize(asterism_font_size);
+
+StarMgr.setLabelsAmount(0);
+StarMgr.setFlagLabels(false);
+StarMgr.setFontSize(star_font_size);
+// not exist...
+//StarMgr.setLabelsColor(star_labels_color.toVec3f());
+
+SolarSystem.setFlagDrawMoonHalo(false);
+SolarSystem.setFlagDrawSunHalo(false);
+SolarSystem.setLabelsColor(star_labels_color.toVec3f());
+SolarSystem.setFontSize(star_font_size);
+
+SolarSystem.setFlagPlanets(true);
+SolarSystem.setFlagLabels(false);
+SolarSystem.setLabelsAmount(0.0);
+SolarSystem.setFlagPlanetScale(false);
+SolarSystem.setPlanetScale(1);
+
+SolarSystem.setFlagMoonScale(true);
+SolarSystem.setMoonScale(moon_scale);
+
+SolarSystem.setFlagSunScale(true);
+SolarSystem.setSunScale(sun_scale);
+
+SolarSystem.setOrbitsThickness(line_thickness);
+
+// Info of Orbit Color is found at
+// https://github.com/Stellarium/stellarium/blob/master/src/core/modules/SolarSystem.cpp
+
+if ( 25 <= getStellariumVersionNumber() ) {
+
+  // v25-
+
+  const orbit_color = new Color(0.0, 0.0, 0.0);
+  SolarSystem.setMercuryOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setVenusOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setEarthOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setMarsOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setJupiterOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setSaturnOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setUranusOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setNeptuneOrbitColor(orbit_color.toVec3f());
+  SolarSystem.setMoonsOrbitsColor(orbit_color.toVec3f());
+
+  SolarSystem.setOrbitColorStyle('major_planets_minor_types');
+  SolarSystem.setFlagPermanentOrbits(true);
+  SolarSystem.setFlagOrbitsWithMoons(false);
+  SolarSystem.setFlagIsolatedOrbits(false);
+  SolarSystem.setFlagPlanetsOrbitsOnly(true);
+  SolarSystem.setFlagPlanetsOrbits(true);
+
+  SolarSystem.setFlagOrbits(false);
+
+} else {
+
+  // -v24
+
+  SolarSystem.setOrbitColorStyle("one_color");
+  const solarsystem_orbits_color = new Color(0.7, 0.15, 0.9);
+  SolarSystem.setOrbitsColor(solarsystem_orbits_color.toVec3f());
+
+  //SolarSystem.setOrbitColorStyle("major_planets");
+  //SolarSystem.setOrbitColorStyle("major_planets_minor_types");
+
+  SolarSystem.setFlagOrbits(false);
+
+}
+
+StelSkyLayerMgr.setFlagShow(true);
+
+NebulaMgr.selectNoneCatalogs();
+//NebulaMgr.selectStandardCatalogs();
+NebulaMgr.setFlagHints(false);
+NebulaMgr.setFlagShow(false);
+NebulaMgr.setLabelsAmount(0.0);
+NebulaMgr.setHintsAmount(0.0);
+
+
+GridLinesMgr.setFlagGridlines(false);
+GridLinesMgr.setFlagAzimuthalGrid(false);
+GridLinesMgr.setFlagEclipticGrid(false);
+GridLinesMgr.setFlagEclipticLine(false);
+GridLinesMgr.setFlagEquatorGrid(false);
+GridLinesMgr.setFlagEquatorLine(false);
+GridLinesMgr.setFlagGalacticGrid(false);
+GridLinesMgr.setFlagGalacticEquatorLine(false);
+
+const azimuthal_grid_color = new Color(0.25, 0.25, 0.35);
+GridLinesMgr.setColorAzimuthalGrid(azimuthal_grid_color.toVec3f());
+
+const ecliptic_grid_color = new Color(0.40, 0.35, 0.0);
+GridLinesMgr.setColorEclipticGrid(ecliptic_grid_color.toVec3f());
+
+const ecliptic_line_color = new Color(0.85, 0.70, 0.0);
+GridLinesMgr.setColorEclipticLine(ecliptic_line_color.toVec3f());
+
+const equator_grid_color = new Color(0.7, 0.1, 0.1);
+GridLinesMgr.setColorEquatorGrid(equator_grid_color.toVec3f());
+
+const equator_line_color = new Color(1.0, 0.3, 0.2);
+GridLinesMgr.setColorEquatorLine(equator_line_color.toVec3f());
+
+GridLinesMgr.setLineThickness(line_thickness);
+
+include("./unsetEarthOrbitOnEarth.ssc");
+include("./unsetEarthOrbitLabels.ssc");
+include("./unsetEclipticDateLabels.ssc");
+include("./unsetSunDiurnalMotion.ssc");
+
+const fov_circular_marker_color = new Color(0.5, 1.0, 0.5);
+SpecialMarkersMgr.setColorFOVCircularMarker(fov_circular_marker_color.toVec3f());
+
+const meteor_color_arc = new Color(0.5, 0.8, 1.0);
+MeteorShowers.setColorARC(meteor_color_arc.toVec3f());
+
+const meteor_color_arg = new Color(0.0, 0.7, 1.0);
+MeteorShowers.setColorARG(meteor_color_arg.toVec3f());
+
+const meteor_color_ir = new Color(0.0, 0.5, 1.0);
+MeteorShowers.setColorIR(meteor_color_ir.toVec3f());
+
+SpecialMarkersMgr.setFlagFOVCenterMarker(false);
+SpecialMarkersMgr.setFlagFOVCircularMarker(false);
+SpecialMarkersMgr.setFlagFOVRectangularMarker(false);
+SpecialMarkersMgr.setFlagCompassMarks(false);
+
+MeteorShowers.setEnableMarker(false);
+MeteorShowers.setFontSize(others_font_size);
+SporadicMeteorMgr.setFlagShow(false);
+SporadicMeteorMgr.setZHR(0);
+// km/s
+SporadicMeteorMgr.setMaxVelocity(120);
+
+// Saving power when lower time-rate
+core.setMinFps(min_fps);
+
+// To improve GUI response when 0 < Time Rate
+core.setMaxFps(max_fps);
+
+
+//
+// Please set initial Light Pollution settings at misato_gui.tcl
+//
+

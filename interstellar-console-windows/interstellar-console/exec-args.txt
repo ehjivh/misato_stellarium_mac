@@ -1,0 +1,2 @@
+# -no-fullscreen 
+# -black-mask 2160,64,-2160,0 

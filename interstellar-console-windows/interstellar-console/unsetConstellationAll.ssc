@@ -1,0 +1,13 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Deselect all constellations
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+var constellation_dac = ConstellationMgr.getConstellationsEnglishNames();
+
+var i_dac;
+for ( i_dac=0 ; i_dac < constellation_dac.length ; i_dac++ ) {
+  ConstellationMgr.deselectConstellation(constellation_dac[i_dac]);
+}
+

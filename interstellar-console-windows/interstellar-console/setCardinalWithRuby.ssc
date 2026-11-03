@@ -1,0 +1,36 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Displaying cardinal points with ruby
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagDomeMode.inc");
+
+var arr_objkeys = StelSkyLayerMgr.getAllKeys();
+
+if ( getFlagDomeMode() == true ) {
+
+  if ( 0 <= arr_objkeys.indexOf("Cardinal_E") ) {
+    StelSkyLayerMgr.showLayer("Cardinal_E",false);
+    StelSkyLayerMgr.showLayer("Cardinal_N",false);
+    StelSkyLayerMgr.showLayer("Cardinal_S",false);
+    StelSkyLayerMgr.showLayer("Cardinal_W",false);
+  }
+  if ( 0 <= arr_objkeys.indexOf("Cardinal-r_E") ) {
+    StelSkyLayerMgr.showLayer("Cardinal-r_E",true);
+    StelSkyLayerMgr.showLayer("Cardinal-r_N",true);
+    StelSkyLayerMgr.showLayer("Cardinal-r_S",true);
+    StelSkyLayerMgr.showLayer("Cardinal-r_W",true);
+    StelSkyLayerMgr.setFlagShow(true);
+  }
+
+  StelSkyLayerMgr.setFlagShow(true);
+
+}
+else {
+
+  LandscapeMgr.setFlagCardinalPoints(true);
+  LandscapeMgr.setFlagOrdinalPoints(true);
+
+}
+

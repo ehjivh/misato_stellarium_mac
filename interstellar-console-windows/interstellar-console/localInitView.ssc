@@ -1,0 +1,150 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Initial View Settings of Navigation/Dome mode
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagDomeMode.inc");
+
+//
+// Base Settings for projection
+//
+
+core.setDisplayGamma(2.2);
+
+// Valid values:
+// "ProjectionPerspective"
+// "ProjectionEqualArea"
+// "ProjectionStereographic"
+// "ProjectionFisheye"
+// "ProjectionHammer"
+// "ProjectionCylinder"
+// "ProjectionMercator"
+// "ProjectionOrthographic"
+// "ProjectionSinusoidal"
+// "ProjectionMiller"
+// Stellarium v25-
+// "ProjectionMollweide"
+
+if ( getFlagDomeMode() == false ) {
+
+  //
+  // Navigation Mode
+  //
+
+  core.setProjectionMode("ProjectionStereographic");
+  core.setDiskViewport(false);
+  core.setFlagGravityLabels(false);
+  core.setSphericMirror(false);
+  core.setMountMode("azimuthal");
+
+  // x:y ratio
+  core.setViewportStretch(1.0);
+
+  // Window size
+  //core.setWindowSize(1920,1080);
+
+} else {
+
+  //
+  // Dome Mode
+  //
+
+  // Note: Do not use core.setSphericMirror()
+
+  core.setProjectionMode("ProjectionFisheye");
+  core.setDiskViewport(true);
+  core.setFlipHorz(false);
+  core.setFlipVert(false);
+  core.setFlagGravityLabels(true);
+  core.setMountMode("azimuthal");
+
+  // x:y ratio
+  core.setViewportStretch(1.0);
+
+  // Window size
+  //core.setWindowSize(3200,2400);
+
+}
+
+//
+// Reset Markers
+//
+
+SpecialMarkersMgr.setFlagFOVCenterMarker(false);
+SpecialMarkersMgr.setFlagFOVCircularMarker(false);
+SpecialMarkersMgr.setFlagFOVRectangularMarker(false);
+
+StelMovementMgr.resetInitViewPos();
+StelMovementMgr.panView(0.0,0.0);
+
+//
+// View FOV and Viewport X,Y
+//
+
+if ( getFlagDomeMode() == false ) {
+
+  //
+  // Navigation Mode
+  //
+
+  StelMovementMgr.zoomTo(120.0, 0.0);
+  StelMovementMgr.moveViewport(0.0, 0.0, 0.0);
+
+  // View Altitude and Azimuth
+  core.moveToAltAzi("45.0","180.0",0.0);
+
+} else {
+
+  //
+  // Dome Mode
+  //
+
+  // for General
+  StelMovementMgr.zoomTo(190.0, 0.0);
+  StelMovementMgr.moveViewport(0.0, 0.0, 0.0);
+
+  // View Altitude and Azimuth
+  // Note: Do not set "90" to 1st arg.
+  core.moveToAltAzi("89.99999","180.0",0.0);
+
+  // for 8m planetarium dome screen (2400x2400 projector) at Misato Observatory
+  //StelMovementMgr.zoomTo(190.0, 0.0);
+  //StelMovementMgr.moveViewport(0.35, 0.00, 0.0);
+  //core.moveToAltAzi("89.99999","180.0",0.0);
+
+  // for 9m telescope dome screen (2160x2160 projector) at Misato Observatory
+  //StelMovementMgr.zoomTo(185.0, 0.0);
+  //StelMovementMgr.moveViewport(0.40, 0.20, 0.0);
+  //core.moveToAltAzi("89.99999","270.0",0.0);
+
+}
+
+//
+// Reset object marker
+//
+
+// Note: GUI settings are not included in localInitView.ssc 
+//       because users may wish to toggle the display style for object information
+//       via the GUI.  localInitSettings.ssc includes them.
+
+if ( getFlagDomeMode() == false ) {
+
+  // Navigation Mode
+
+  core.setSelectedObjectMarkerVisible(false);
+  core.setSelectedObjectMarkerVisible(true);
+
+} else {
+
+  // Dome Mode
+
+  core.setSelectedObjectMarkerVisible(false);
+
+}
+
+
+// To adjust center position
+// (should be removed when finished adjustments)
+// LandscapeMgr.setFlagLandscape(false);
+

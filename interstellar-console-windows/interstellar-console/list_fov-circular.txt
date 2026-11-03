@@ -1,0 +1,9 @@
+#
+# List of FOV Circular Marker
+#
+
+6x,8.0
+45x,1.0
+100x,0.45
+200x,0.225
+

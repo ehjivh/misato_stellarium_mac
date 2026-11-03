@@ -1,0 +1,17 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Set/Unset flag for showing Uranus orbit
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+var v = SolarSystem.getUranusOrbitColor();
+if ( v.r == 0.0 && v.g == 0.0 && v.b == 0.0 ) {
+  var orbit_color = new Color(0.1, 0.2, 0.5);
+  SolarSystem.setUranusOrbitColor(orbit_color.toVec3f());
+} else {
+  var orbit_color = new Color(0.0, 0.0, 0.0);
+  SolarSystem.setUranusOrbitColor(orbit_color.toVec3f());
+}
+
+SolarSystem.setFlagOrbits(true);
+

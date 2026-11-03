@@ -1,0 +1,13 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Select all constellations
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+var constellation_sac = ConstellationMgr.getConstellationsEnglishNames();
+
+var i_sac;
+for ( i_sac=0 ; i_sac < constellation_sac.length ; i_sac++ ) {
+  ConstellationMgr.selectConstellation(constellation_sac[i_sac]);
+}
+

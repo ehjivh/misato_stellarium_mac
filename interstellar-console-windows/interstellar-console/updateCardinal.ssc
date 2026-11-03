@@ -1,0 +1,104 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Update cardinal points for Dome mode
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+// for stellarium_script_dir
+include("./localConfig.ssc");
+
+const lang = core.getAppLanguage();
+const lang0 = lang.substring(0,2);
+var arr_objkeys = StelSkyLayerMgr.getAllKeys();
+
+var flag_show = false;
+
+if ( 0 <= arr_objkeys.indexOf("Cardinal_E") ) {
+  if ( StelSkyLayerMgr.getShowLayer("Cardinal_E") == true ) {
+    flag_show = true;
+  }
+  core.removeSkyImage("Cardinal_E");
+  core.removeSkyImage("Cardinal_N");
+  core.removeSkyImage("Cardinal_S");
+  core.removeSkyImage("Cardinal_W");
+}
+
+if ( 0 <= arr_objkeys.indexOf("Cardinal-r_E") ) {
+  if ( StelSkyLayerMgr.getShowLayer("Cardinal-r_E") == true ) {
+    flag_show = true;
+  }
+  core.removeSkyImage("Cardinal-r_E");
+  core.removeSkyImage("Cardinal-r_N");
+  core.removeSkyImage("Cardinal-r_S");
+  core.removeSkyImage("Cardinal-r_W");
+}
+
+// az=6 is the GOTO style.
+const az = 6.2;
+const font_size = 160;
+
+if ( lang0 == "ja" ) {
+
+  // Japanese
+
+  // Available coordinates: EqJ2000|EqDate|EclJ2000|EclDate|Gal(actic)|SuperG(alactic)|AzAlt
+  core.loadSkyImage("Cardinal_N", stellarium_script_dir + "/images/north_ff5010_48px.ja.png", 180.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_E", stellarium_script_dir + "/images/east_ff5010_48px.ja.png",   90.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_S", stellarium_script_dir + "/images/south_ff5010_48px.ja.png",   0.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_W", stellarium_script_dir + "/images/west_ff5010_48px.ja.png",  270.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+
+  const fnt_sz =  (114.0 / 48.0) * font_size;
+  core.loadSkyImage("Cardinal-r_E", stellarium_script_dir + "/images/east-r_ff5010_114px.ja.png",   90.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal-r_N", stellarium_script_dir + "/images/north-r_ff5010_114px.ja.png", 180.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal-r_S", stellarium_script_dir + "/images/south-r_ff5010_114px.ja.png",   0.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal-r_W", stellarium_script_dir + "/images/west-r_ff5010_114px.ja.png",  270.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+
+} else if ( lang0 == "zh" ) {
+
+  // Taiwan
+
+  // Available coordinates: EqJ2000|EqDate|EclJ2000|EclDate|Gal(actic)|SuperG(alactic)|AzAlt
+  core.loadSkyImage("Cardinal_N", stellarium_script_dir + "/images/north_ff5010_48px.ja.png", 180.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_E", stellarium_script_dir + "/images/east_ff5010_48px.ja.png",   90.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_S", stellarium_script_dir + "/images/south_ff5010_48px.ja.png",   0.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_W", stellarium_script_dir + "/images/west_ff5010_48px.ja.png",  270.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+
+} else if ( lang0 == "ru" ) {
+
+  // Russian
+
+  // Available coordinates: EqJ2000|EqDate|EclJ2000|EclDate|Gal(actic)|SuperG(alactic)|AzAlt
+  core.loadSkyImage("Cardinal_N", stellarium_script_dir + "/images/north_ff5010_48px.ru.png", 180.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_E", stellarium_script_dir + "/images/east_ff5010_48px.ru.png",   90.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_S", stellarium_script_dir + "/images/south_ff5010_48px.ru.png",   0.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_W", stellarium_script_dir + "/images/west_ff5010_48px.ru.png",  270.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+
+} else {
+
+  // English (N,E,S,W), Latin (N,E,S,O) and Germanen (N,O,S,W)
+
+  // Available coordinates: EqJ2000|EqDate|EclJ2000|EclDate|Gal(actic)|SuperG(alactic)|AzAlt
+  core.loadSkyImage("Cardinal_N", stellarium_script_dir + "/images/north_ff5010_48px.en.png", 180.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  if ( lang0 == "de" ) {
+    core.loadSkyImage("Cardinal_E", stellarium_script_dir + "/images/o_ff5010_48px.eu.png",   90.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  } else {
+    core.loadSkyImage("Cardinal_E", stellarium_script_dir + "/images/east_ff5010_48px.en.png",   90.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  }
+  core.loadSkyImage("Cardinal_S", stellarium_script_dir + "/images/south_ff5010_48px.en.png",   0.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  if ( lang0 == "fr" || lang0 == "es" || lang0 == "it" || lang0 == "pt" ) {
+    core.loadSkyImage("Cardinal_W", stellarium_script_dir + "/images/o_ff5010_48px.eu.png",  270.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  } else {
+    core.loadSkyImage("Cardinal_W", stellarium_script_dir + "/images/west_ff5010_48px.en.png",  270.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  }
+
+}
+
+if ( flag_show == true ) {
+
+  StelSkyLayerMgr.showLayer("Cardinal_E",true);
+  StelSkyLayerMgr.showLayer("Cardinal_N",true);
+  StelSkyLayerMgr.showLayer("Cardinal_S",true);
+  StelSkyLayerMgr.showLayer("Cardinal_W",true);
+
+}
+

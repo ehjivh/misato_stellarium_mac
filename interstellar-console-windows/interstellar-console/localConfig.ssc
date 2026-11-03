@@ -1,0 +1,156 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Local Common Configurations
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagDomeMode.inc");
+
+if (typeof stellarium_script_dir === 'undefined') {
+
+  // Do not change
+  var stellarium_script_dir = "interstellar-console";
+  var lang = core.getAppLanguage();
+
+  //
+  // Set basic parameters for your Stellarium
+  //
+
+  // Troubleshooting during initialization
+
+  // If initialization is unstable, increase the following value.
+  // Increasing the value will result in slower initialization. 
+  // The default value is 1.0.
+  var safe_init_factor = 1.0;
+
+  if ( lang.substring(0,2) == "ja" ) {
+
+    // Sky Culture selection for Japan
+
+    // Use art by Misato observatory & Marin Tsunemi with japanese constellation lines.
+    var sky_culture_id = "japanese_misato-art";
+    // Use default art with japanese constellation lines.
+    //var sky_culture_id = "japanese_default-art";
+
+  } else {
+
+    // Sky Culture selection for United States and Europe
+
+    // Use art by Misato observatory & Marin Tsunemi with japanese constellation lines.
+    var sky_culture_id = "english_misato-art";
+    // Use default art with english constellation lines.
+    //var sky_culture_id = "english_default-art";
+
+  }
+
+  if ( getFlagDomeMode() != true ) {
+
+    //
+    // Navigation Mode
+    //
+
+    // Font size
+    var constellation_font_size = 18;
+    var asterism_font_size = 15;
+    var star_font_size = 15;
+    var others_font_size = 15;
+    // Ruby of labels: "Hiragana" or "Kanji+Hiragana"
+    var individual_star_labels_ruby_style = "Hiragana";
+    // Lines
+    var line_thickness = 1;
+    var constellation_lines_color = new Color(0.10, 0.30, 0.50);
+    var asterism_lines_color = new Color(0.7, 0.3, 0.1);
+    // Labels color
+    var constellation_labels_color = new Color(0.8, 0.8, 0.8);
+    var asterism_labels_color = new Color(0.8, 0.8, 0.8);
+    var star_labels_color = new Color(0.8, 0.8, 0.8);
+    var individual_star_labels_color = new Color(0.85, 0.85, 0.85);
+    // Stars, Milky Way, etc.
+    var absolute_star_scale = 2.0;
+    var relative_star_scale = 0.8;
+    var milkyway_intensity = 1.0;
+    var milkyway_saturation = 1.0;
+    var landscape_transparency = 0.0;
+    // Select from "AllInfo", "DefaultInfo", "ShortInfo", or "None"
+    var selected_object_info = "AllInfo";
+    // Saving power when lower time-rate (default is 18)
+    var min_fps = 4.0;
+    // To improve GUI response when 0 < Time Rate
+    var max_fps = 15.0;
+
+    // Sun and Moon scale
+    var sun_scale = 4.0;
+    var moon_scale = 4.0;
+
+    // Landscape selection
+    // Set the landscape to Guerlain (France)
+    var landscape_id_default = "guereins";
+    // Set the landscape to Hurricane (Washington)
+    //var landscape_id_default = "hurricane";
+    // Set the scenery at Misato Observatory
+    //var landscape_id_default = "misato_observatory";
+    // Set the scenery around Wakayama University
+    //var landscape_id_default = "wakayama_university";
+
+  }
+  else {
+
+    //
+    // Dome Mode
+    //
+
+    // Font size
+    var constellation_font_size = 35;
+    var asterism_font_size = 30;
+    var star_font_size = 30;
+    var others_font_size = 30;
+    // Ruby of labels: "Hiragana" or "Kanji+Hiragana"
+    var individual_star_labels_ruby_style = "Hiragana";
+    // Lines
+    var line_thickness = 2;
+    var constellation_lines_color = new Color(0.10, 0.30, 0.50);
+    var asterism_lines_color = new Color(0.7, 0.3, 0.1);
+    // Labels color
+    var constellation_labels_color = new Color(0.8, 0.8, 0.8);
+    var asterism_labels_color = new Color(0.8, 0.8, 0.8);
+    var star_labels_color = new Color(0.8, 0.8, 0.8);
+    var individual_star_labels_color = new Color(0.85, 0.85, 0.85);
+    // Stars, Milky Way, etc.
+    // 8m planetarium dome screen at Misato Observatory
+    var absolute_star_scale = 3.0;
+    // 9m telescope dome screen at Misato Observatory
+    //var absolute_star_scale = 1.4;
+    // common
+    var relative_star_scale = 0.7;
+    var milkyway_intensity = 1.0;
+    var milkyway_saturation = 1.0;
+    var landscape_transparency = 0.3;
+    var selected_object_info = "None";
+    // Saving power when lower time-rate (default is 18)
+    var min_fps = 10.0;
+    // To improve GUI response when 0 < Time Rate
+    var max_fps = 15.0;
+
+    // Sun and Moon scale
+    var sun_scale = 4.0;
+    var moon_scale = 4.0;
+
+    // Landscape for Common
+    //var landscape_id_default = "misato_observatory";
+
+    // Landscape for Urban
+    // Set the scenery around Wakayama University
+    var landscape_id_urban = "wakayama_university";
+
+    // Landscape for Rural (Countryside)
+    // Set the landscape to Guerlain (France)
+    var landscape_id_rural = "guereins";
+    // Set the landscape to Hurricane (Washington)
+    //var landscape_id_rural = "hurricane";
+    // Set the scenery at Misato Observatory
+    //var landscape_id_rural = "misato_observatory";
+
+  }
+
+}
+

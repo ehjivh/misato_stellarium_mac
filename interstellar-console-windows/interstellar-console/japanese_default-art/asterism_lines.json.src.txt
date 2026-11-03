@@ -1,0 +1,123 @@
+# Keep original
+
+      "id": "AST modern GDi",
+      "common_name": {"english": "Great Diamond"},
+      "lines": [[69673, 65474, 57632, 63125, 69673]]
+
+      "id": "AST modern STr",
+      "common_name": {"english": "Summer Triangle"},
+      "lines": [[91262, 97649, 102098, 91262]]
+
+      "id": "AST modern GSP",
+      "common_name": {"english": "Great Square of Pegasus"},
+      "lines": [[113963, 113881, 677, 1067, 113963]]
+
+      "id": "AST modern WTr",
+      "common_name": {"english": "Winter Triangle"},
+      "lines": [[32349, 37279, 27989, 32349]]
+
+      "id": "AST modern WHx",
+      "common_name": {"english": "Winter Hexagon (Winter Circle)"},
+      "lines": [[32349, 37279, 37826, 24608, 21421, 24436, 32349]]
+
+      "id": "AST modern NCr",
+      "common_name": {"english": "Northern Cross"},
+      "lines": [[102098, 100453, 98110, 95947], [102488, 100453, 97165]]
+
+      "id": "AST modern CoH",
+      "common_name": {"english": "Coathanger"},
+      "lines": [[95818, 95700, 95584, 95487, 95340, 95291], [95584, 95560, 95582, 95498, 95432]]
+
+      "id": "AST modern TrM",
+      "common_name": {"native": "Triangulum Minus", "english": "Lesser Triangle", "references": [31,33]},
+      "lines": [[11486, 10793, 10280, 11486]]
+
+      "id": "AST modern MCs",
+      "common_name": {"english": "Mini-Cassiopeia"},
+      "lines": [[97679, 97886, 98375, 98636, 99080]]
+
+      "id": "AST modern Ptr",
+      "common_name": {"english": "The Pointers"},
+      "lines": [[71683, 68702, 62434]]
+
+      "id": "AST modern HMG",
+      "common_name": {"english": "Head of Medusa Gorgon"},
+      "lines": [[14576, 13879, 14354, 14817, 14576]]
+
+      "id": "AST modern OrS",
+      "common_name": {"english": "Orion's Sword"},
+      "lines": [[26241, 26221, 26237]]
+
+      "id": "AST modern OSh",
+      "common_name": {"english": "Orion's Shield"},
+      "lines": [[22845, 22509, 22449, 22549, 22730, 22797, 23123]]
+
+      "id": "AST modern OrC",
+      "common_name": {"english": "Orion's Cudgel"},
+      "lines": [[27913, 28716, 29434, 29426, 29038, 27913]]
+
+      "id": "AST modern Tea",
+      "common_name": {"english": "Teapot"},
+      "lines": [[93506, 92041, 89931, 90185, 93506, 93864, 92855, 92041, 90496, 89931, 88635, 90185]]
+
+      "id": "AST modern Ter",
+      "common_name": {"native": "Terebellum", "english": "Auger"},
+      "lines": [[98066, 98688], [98353, 98162]]
+
+      "id": "AST modern FCr",
+      "common_name": {"english": "False Cross"},
+      "lines": [[42913, 45556], [45941, 41037]]
+
+      "id": "AST modern DCr",
+      "common_name": {"english": "Diamond Cross"},
+      "lines": [[45238, 52419], [48002, 50099]]
+
+      "id": "AST modern HCn",
+      "common_name": {"english": "Head of Centaurus", "references": [27]},
+      "lines": [[67153, 67457, 67669, 67786, 67153]]
+
+      "id": "AST modern BPN",
+      "common_name": {"native": "Taurus Poniatowii", "english": "The Bull of Poniatowski", "references": [29,30]},
+      "lines": [[88149, 88192, 88290, 88601, 88964]]
+
+# Changed to standard asterism lines in Japan
+
+      "id": "AST modern SpT",
+      "common_name": {"english": "Spring Triangle"},
+      "lines": [[69673, 65474, 57632, 69673]]
+
+      "id": "AST modern BDr",
+      "common_name": {"english": "Big Dipper (Plough)"},
+      "lines": [[67301, 65378, 62956, 59774, 58001, 53910, 54061]]
+
+      "id": "AST modern LDr",
+      "common_name": {"english": "Little Dipper"},
+      "lines": [[11767, 85822, 82080, 77055, 79822, 75097, 72607]]
+
+      "id": "AST modern Mlk",
+      "common_name": {"english": "Milk Dipper", "references": [30,32]},
+      "lines": [[89341, 90496, 92041, 92855, 93864, 93506]]
+
+# Appended standard asterism lines in Japan
+
+      "id": "AST modern SpC",
+      "common_name": {"english": "Spring Curve"},
+      "lines": [[67301, 68479, 68982, 69198, 69507, 69815, 69819, 69913, 69985, 69751, 69673, 69467, 69100, 68859, 68392, 68027, 67439, 66966, 66468, 65474]]
+
+      "id": "AST modern BD5",
+      "common_name": {"english": "Big Dipper to Polaris"},
+      "lines": [[53910, 54061, 11767]]
+
+      "id": "AST modern Cs5",
+      "common_name": {"english": "Cassiopeia to Polaris"},
+      "lines": [[4138, 3179], [4138, 6686], [4138, 4427, 11767]]
+
+      "id": "AST modern SqL",
+      "common_name": {"english": "Great Square to Polaris"},
+      "lines": [[113881, 11767], [677, 11767]]
+
+      "id": "AST modern LVg",
+      "common_name": {"english": "L of Virgo"},
+      "lines": [[63608, 63090, 61941, 60129, 57757]]
+
+EOF

@@ -1,0 +1,29 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Initialize settings of Planetary orbits
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+var orbit_color = new Color(0.0, 0.0, 0.0);
+SolarSystem.setMercuryOrbitColor(orbit_color.toVec3f());
+SolarSystem.setVenusOrbitColor(orbit_color.toVec3f());
+SolarSystem.setEarthOrbitColor(orbit_color.toVec3f());
+SolarSystem.setMarsOrbitColor(orbit_color.toVec3f());
+SolarSystem.setJupiterOrbitColor(orbit_color.toVec3f());
+SolarSystem.setSaturnOrbitColor(orbit_color.toVec3f());
+SolarSystem.setUranusOrbitColor(orbit_color.toVec3f());
+SolarSystem.setNeptuneOrbitColor(orbit_color.toVec3f());
+SolarSystem.setMoonsOrbitsColor(orbit_color.toVec3f());
+
+// Info of Orbit Color is found at
+// https://github.com/Stellarium/stellarium/blob/master/src/core/modules/SolarSystem.cpp
+
+SolarSystem.setOrbitColorStyle('major_planets_minor_types');
+SolarSystem.setFlagPermanentOrbits(true);
+SolarSystem.setFlagOrbitsWithMoons(false);
+SolarSystem.setFlagIsolatedOrbits(false);
+SolarSystem.setFlagPlanetsOrbitsOnly(true);
+SolarSystem.setFlagPlanetsOrbits(true);
+
+SolarSystem.setFlagOrbits(false);
+

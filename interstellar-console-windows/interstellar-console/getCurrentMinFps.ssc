@@ -1,0 +1,18 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Save Current MinFps
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./localConfig.ssc");
+
+const output_file = "_tmp_currentMinFps.isc.txt";
+
+core.resetOutput();
+
+core.output("MinFps," + core.getMinFps());
+core.output("SafeInitFactor," + safe_init_factor);
+
+// written in %HOMEDRIVE%%HOMEPATH%\AppData\Roaming\Stellarium
+core.saveOutputAs(output_file);
+

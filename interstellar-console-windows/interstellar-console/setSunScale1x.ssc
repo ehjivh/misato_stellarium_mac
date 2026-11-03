@@ -1,0 +1,20 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Set Sun Scale to 1x with set/unset halo
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+const sun_scale = 1.0;
+
+if ( SolarSystem.getSunScale() == sun_scale ) {
+  // Code to toggle Halo on/off
+  if ( SolarSystem.getFlagDrawSunHalo() == true ) {
+    SolarSystem.setFlagDrawSunHalo(false);
+  } else {
+    SolarSystem.setFlagDrawSunHalo(true);
+  }
+} else {
+  SolarSystem.setSunScale(sun_scale);
+}
+SolarSystem.setFlagSunScale(false);
+

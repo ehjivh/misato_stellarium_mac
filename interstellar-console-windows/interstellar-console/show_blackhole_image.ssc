@@ -1,0 +1,40 @@
+// 1. 画像をテクスチャとして読み込む
+// 画像ファイルはStellariumのユーザーデータディレクトリ、
+// もしくはスクリプトと同じディレクトリに配置することを推奨する。
+var image_texture = "../images/blackhole.jpg";
+
+// 2. 画像オブジェクトを作成する方法（複数のAPIに対応）
+var image;
+
+var texMgr = core.getTextureManager();
+image = texMgr.createTexture(image_texture);
+
+
+// 3. 画像オブジェクトのパラメータを設定する
+// J2000.0の赤経(RA)と赤緯(Dec)を度数で指定する
+// RA: 17h 00m 00s -> (17 + 0/60 + 0/3600) * 15 = 255.0度
+// Dec: -28d 33' 36" -> -28.56度
+var ra = 17.0 * 15.0; // 時間を度に変換
+var dec = -28.56;
+
+// 画像の表示サイズを度数で指定する（任意の大きさに変更可能）
+var image_size = 2.0; // 2度の大きさで表示
+
+// 画像の位置と大きさを設定
+image.setPosition(ra, dec);
+image.setSize(image_size);
+
+// 画像の透明度を設定（0.0-1.0）
+image.setAlpha(0.9);
+
+// 画像を表示
+image.setVisible(true);
+
+// 4. 画像が表示された位置に視点を移動
+core.moveToRaDec(ra / 15.0, dec); // RAを時間に戻して移動
+
+// ズームレベルを調整して画像がよく見えるようにする
+core.setFov(image_size * 2); // 画像サイズの2倍の視野角に設定
+
+// スクリプトの終了を待機する（任意）
+core.wait(3); // 3秒待機

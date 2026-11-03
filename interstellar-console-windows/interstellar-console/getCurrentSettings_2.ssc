@@ -1,0 +1,19 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Save Current Settings ID=0
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+const output_file = "_tmp_currentSettings_2.isc.txt";
+
+core.resetOutput();
+
+//
+
+include("./getCurrentSettings.ssc");
+
+//
+
+// written in %HOMEDRIVE%%HOMEPATH%\AppData\Roaming\Stellarium
+core.saveOutputAs(output_file);
+

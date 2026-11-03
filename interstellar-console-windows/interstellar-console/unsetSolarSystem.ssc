@@ -1,0 +1,18 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Unset flags for showing Solar System
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+if ( SolarSystem.getFlagPlanets() == true ) {
+  SolarSystem.setFlagPlanets(false);
+  var i, o_name;
+  for ( i=0 ; i <= 180 ; i++ ) {
+    o_name = "earth-orbit_" + i;
+    StelSkyLayerMgr.showLayer(o_name, false);
+  }
+  StelSkyLayerMgr.showLayer("earth-label_0", false);
+  StelSkyLayerMgr.showLayer("earth-label_1", false);
+  StelSkyLayerMgr.showLayer("earth-label_2", false);
+}
+

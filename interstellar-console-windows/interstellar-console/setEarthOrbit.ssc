@@ -1,0 +1,77 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Drawing Earth orbit
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getStellariumVersionNumber.inc");
+
+include("./localConfig.ssc");
+
+if ( 25 <= getStellariumVersionNumber() ) {
+
+  const earth_orbit_color = new Color(0.0, 0.5, 1.0);
+  SolarSystem.setEarthOrbitColor(earth_orbit_color.toVec3f());
+
+  // To confirm current planet
+  const curloc = core.getObserverLocationInfo();
+  const planet_str = curloc["planet"];
+
+  if ( planet_str != "Earth" ) {
+
+    SolarSystem.setFlagOrbits(true);
+
+  }
+
+}
+
+// Flag to display
+var flag_show = SolarSystem.getFlagPlanets();
+
+if ( flag_show == true ) {
+  StelSkyLayerMgr.setFlagShow(false);
+}
+
+// cleanup ...
+include("./unsetEarthOrbitOnEarth.ssc");
+
+//const dash_image = "dash_blue_1px.png";
+//const dash_size = 105;
+
+const square_image = "square_blue_1px.png";
+// length
+const dash_size_lon = 1.955;
+// width
+const dash_size_lat = 0.12;
+
+// Flag-object to indicate existence of objects (invisible)
+core.loadSkyImage("0000_earth-orbit", stellarium_script_dir + "/images/black.png", 0.0, -89.0, 1.0, 0, 2.5, -14, false, "AzAlt", true);
+
+//
+
+var sun_data = core.getObjectInfo("Sun");
+var sun_elon = sun_data["elong"];
+
+var i, o_name, lon;
+var x0, y0, x1, y1;
+const max_i = 45;
+const corr = 0.978;
+
+for ( i=0 ; i <= max_i ; i++ ) {
+
+  o_name = "earth-orbit_" + i;
+  lon = sun_elon + (4.0 * i - 90.0) * corr;
+
+  //core.loadSkyImage(o_name, stellarium_script_dir + "/images/" + dash_image, lon, 0, dash_size, 0, 2.5, -14, flag_show, "EclDate", true);
+  x0 = lon - dash_size_lon;
+  y0 = 0.0 - dash_size_lat;
+  x1 = lon + dash_size_lon;
+  y1 = 0.0 + dash_size_lat;
+  core.loadSkyImage(o_name, stellarium_script_dir + "/images/" + square_image,  x1,y0, x0,y0, x0,y1, x1,y1,  2.5, -14, flag_show, "EclDate", true);
+
+}
+
+if ( flag_show == true ) {
+  StelSkyLayerMgr.setFlagShow(true);
+}
+

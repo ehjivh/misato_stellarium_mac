@@ -1,0 +1,48 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Update cardinal points for Dome mode
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+// for stellarium_script_dir
+include("./localConfig.ssc");
+
+const lang = core.getAppLanguage();
+var arr_objkeys = StelSkyLayerMgr.getAllKeys();
+
+// az=6 is the GOTO style.
+const az = 6.2;
+const font_size = 160;
+
+//if ( lang.substring(0,2) == "ja" ) {
+
+if ( arr_objkeys.indexOf("Cardinal_E.ja") < 0 ) {
+
+  // Japanese
+
+  // Available coordinates: EqJ2000|EqDate|EclJ2000|EclDate|Gal(actic)|SuperG(alactic)|AzAlt
+  core.loadSkyImage("Cardinal_E.ja", stellarium_script_dir + "/images/east_ff5010_48px.ja.png",   90.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_N.ja", stellarium_script_dir + "/images/north_ff5010_48px.ja.png", 180.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_S.ja", stellarium_script_dir + "/images/south_ff5010_48px.ja.png",   0.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_W.ja", stellarium_script_dir + "/images/west_ff5010_48px.ja.png",  270.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+
+  const fnt_sz =  (114.0 / 48.0) * font_size;
+  core.loadSkyImage("Cardinal_E.ja_r", stellarium_script_dir + "/images/east-r_ff5010_114px.ja.png",   90.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_N.ja_r", stellarium_script_dir + "/images/north-r_ff5010_114px.ja.png", 180.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_S.ja_r", stellarium_script_dir + "/images/south-r_ff5010_114px.ja.png",   0.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_W.ja_r", stellarium_script_dir + "/images/west-r_ff5010_114px.ja.png",  270.0, az, fnt_sz, 0, 2.5, -14, false, "AzAlt", true);
+
+}
+
+if ( arr_objkeys.indexOf("Cardinal_E") < 0 ) {
+
+  // English
+
+  // Available coordinates: EqJ2000|EqDate|EclJ2000|EclDate|Gal(actic)|SuperG(alactic)|AzAlt
+  core.loadSkyImage("Cardinal_E", stellarium_script_dir + "/images/east_ff5010_48px.en.png",   90.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_N", stellarium_script_dir + "/images/north_ff5010_48px.en.png", 180.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_S", stellarium_script_dir + "/images/south_ff5010_48px.en.png",   0.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+  core.loadSkyImage("Cardinal_W", stellarium_script_dir + "/images/west_ff5010_48px.en.png",  270.0, az, font_size, 0, 2.5, -14, false, "AzAlt", true);
+
+}
+

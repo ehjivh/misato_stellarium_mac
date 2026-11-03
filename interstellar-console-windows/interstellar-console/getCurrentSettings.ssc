@@ -1,0 +1,87 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Save Current Settings
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagDomeMode.inc");
+include("./getFlagSaveAppLanguage.inc");
+
+var v;
+
+v = getFlagDomeMode();
+core.output("FlagDomeMode," + v);
+
+v = core.getAppLanguage();
+core.output("AppLanguage," + v);
+
+v = getFlagSaveAppLanguage();
+core.output("FlagSaveAppLanguage," + v);
+
+v = StelSkyDrawer.getRelativeStarScale();
+core.output("StelSkyDrawer.relativeStarScale," + v);
+v = StelSkyDrawer.getAbsoluteStarScale();
+core.output("StelSkyDrawer.absoluteStarScale," + v);
+v = MilkyWay.getIntensity();
+core.output("MilkyWay.intensity," + v);
+v = ZodiacalLight.getIntensity();
+core.output("ZodiacalLight.intensity," + v);
+
+v = LandscapeMgr.getLandscapeTransparency();
+core.output("LandscapeMgr.landscapeTransparency," + v);
+v = LandscapeMgr.getFlagLandscape();
+core.output("LandscapeMgr.flagLandscape," + v);
+
+v = core.getSkyCulture();
+core.output("SkyCulture," + v);
+
+var curloc = core.getObserverLocationInfo();
+core.output("Altitude," + curloc["altitude"]);
+core.output("Longitude," + curloc["longitude"]);
+core.output("Latitude," + curloc["latitude"]);
+core.output("Timezone," + curloc["timezone"]);
+core.output("Planet," + curloc["planet"]);
+
+v = core.getProjectionMode();
+core.output("ProjectionMode," + v);
+v = core.getDisplayGamma();
+core.output("DisplayGamma," + v);
+v = StelMovementMgr.getCurrentFov();
+core.output("ViewFov," + v);
+v = core.getViewAltitudeAngle();
+core.output("ViewAltitude," + v);
+v = core.getViewAzimuthAngle();
+core.output("ViewAzimuth," + v);
+
+var off_str = StelMovementMgr.getViewportOffsetTarget().toString();
+var arr_vals = off_str.replace(/[ \[\]]/g,"").split(",");
+core.output("ViewportX," + arr_vals[0]);
+core.output("ViewportY," + arr_vals[1]);
+
+core.output("DiskViewport," + core.getDiskViewport());
+
+core.output("TimeRate," + core.getTimeRate());
+
+core.output("MinFps," + core.getMinFps());
+core.output("MaxFps," + core.getMaxFps());
+
+v = StarMgr.getLabelsAmount();
+core.output("StarMgr.labelsAmount," + v);
+
+v = SolarSystem.getLabelsAmount();
+core.output("SolarSystem.labelsAmount," + v);
+v = SolarSystem.getPlanetScale();
+core.output("SolarSystem.planetScale," + v);
+v = SolarSystem.getMoonScale();
+core.output("SolarSystem.moonScale," + v);
+v = SolarSystem.getSunScale();
+core.output("SolarSystem.sunScale," + v);
+
+v = NebulaMgr.getHintsAmount();
+core.output("NebulaMgr.hintsAmount," + v);
+v = NebulaMgr.getLabelsAmount();
+core.output("NebulaMgr.labelsAmount," + v);
+
+v = SporadicMeteorMgr.getZHR();
+core.output("SporadicMeteorMgr.ZHR," + v);
+

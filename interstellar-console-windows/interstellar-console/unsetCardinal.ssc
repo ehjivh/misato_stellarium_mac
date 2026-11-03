@@ -1,0 +1,24 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Hide cardinal points
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+LandscapeMgr.setFlagCardinalPoints(false);
+LandscapeMgr.setFlagOrdinalPoints(false);
+
+var arr_objkeys = StelSkyLayerMgr.getAllKeys();
+
+if ( 0 <= arr_objkeys.indexOf("Cardinal_E") ) {
+  StelSkyLayerMgr.showLayer("Cardinal_E",false);
+  StelSkyLayerMgr.showLayer("Cardinal_N",false);
+  StelSkyLayerMgr.showLayer("Cardinal_S",false);
+  StelSkyLayerMgr.showLayer("Cardinal_W",false);
+}
+if ( 0 <= arr_objkeys.indexOf("Cardinal-r_E") ) {
+  StelSkyLayerMgr.showLayer("Cardinal-r_E",false);
+  StelSkyLayerMgr.showLayer("Cardinal-r_N",false);
+  StelSkyLayerMgr.showLayer("Cardinal-r_S",false);
+  StelSkyLayerMgr.showLayer("Cardinal-r_W",false);
+}
+

@@ -1,0 +1,37 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Removing Diurnal Motion of the Sun
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagSkyImage.inc");
+
+if ( getFlagSkyImage("0000_sun") == true ) {
+
+  var i_u, oname_u;
+
+  core.removeSkyImage("0000_sun");
+
+  for ( i_u=0 ; i_u < 90 ; i_u++ ) {
+
+    oname_u = "sun_diurnal0_" + i_u;
+    core.removeSkyImage(oname_u);
+
+  }
+
+  for ( i_u=0 ; i_u < 90 ; i_u++ ) {
+
+    oname_u = "sun_diurnal1_" + i_u;
+    core.removeSkyImage(oname_u);
+
+  }
+
+  for ( i_u=0 ; i_u < 90 ; i_u++ ) {
+
+    oname_u = "sun_diurnal2_" + i_u;
+    core.removeSkyImage(oname_u);
+
+  }
+
+}
+

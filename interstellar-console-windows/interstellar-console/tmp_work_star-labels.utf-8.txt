@@ -1,0 +1,28 @@
+######## Output is UTF-8 ########
+#### LANG = ja_JP
+"日", "月", "水星", "金星​", "土", "火星", "木星", "土星", "天王星", "海王星", "冥王星"
+"北極星", "ミザール​", "アルコル", "プレアデス", "スピカ​", "アークトゥルス", "レグルス​", "デネボラ​", "コルカロリ", "ベガ​", "アルタイル​", "デネブ​", "アルビレオ", "アンタレス​", "フォーマルハウト​", "ディフダ​", "アルフェラッツ​", "ミラ​", "ベテルギウス​", "リゲル​", "シリウス​", "アルデバラン​", "ポルックス​", "カストル​", "カペラ​", "プロキオン​", "カノープス​", "リギル・ケンタウルス​", "アクルクス"
+#### LANG = en_US
+"Sun", "Moon", "Mercury", "Venus​", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"
+"Polaris", "Mizar​", "Alcor", "Pleiades", "Spica​", "Arcturus", "Regulus​", "Denebola​", "Cor Caroli", "Vega​", "Altair​", "Deneb", "Albireo", "Antares​", "Fomalhaut​", "Diphda​", "Alpheratz​", "Mira​", "Betelgeuse​", "Rigel​", "Sirius​", "Aldebaran​", "Pollux​", "Castor​", "Capella​", "Procyon​", "Canopus​", "Rigil Kentaurus​", "Acrux"
+#### LANG = fr_FR
+"Soleil", "Lune", "Mercure", "Vénus​", "Terre", "Mars", "Jupiter", "Saturne", "Uranus", "Neptune", "Pluton"
+"Étoile Polaire", "Mizar​", "Alcor", "Pléiades", "Spica​", "Arcturus", "Regulus​", "Denebola​", "Cor Caroli", "Véga​", "Altaïr​", "Deneb", "Albireo", "Antarès​", "Fomalhaut​", "Diphda​", "Alpheratz​", "Mira​", "Bételgeuse​", "Rigel​", "Sirius​", "Aldébaran​", "Pollux​", "Castor​", "Capella​", "Procyon​", "Canopus​", "Rigil Kentaurus​", "Acrux"
+#### LANG = es_ES
+"Sol", "Luna", "Mercurio", "Venus​", "Tierra", "Marte", "Júpiter", "Saturno", "Urano", "Neptuno", "Plutón"
+"Estrella Polar", "Mizar​", "Alcor", "Pléyades", "Spica​", "Arturo", "Régulo​", "Denébola​", "Cor Caroli", "Vega​", "Altair​", "Deneb", "Albireo", "Antares​", "Fomalhaut​", "Diphda​", "Alpheratz​", "Mira​", "Betelgeuse​", "Rigel​", "Sirio​", "Aldebarán​", "Pollux​", "Castor​", "Capella​", "Proción​", "Canopo​", "Rigil Kentaurus​", "Acrux"
+#### LANG = it_IT
+"Sole", "Luna", "Mercurio", "Venere​", "Terra", "Marte", "Giove", "Saturno", "Urano", "Nettuno", "Plutone"
+"Stella Polare", "Mizar​", "Alcor", "Pleiadi", "Spica​", "Arturo", "Regolo​", "Denebola​", "Cor Caroli", "Vega​", "Altair​", "Deneb", "Albireo", "Antares​", "Fomalhaut​", "Diphda​", "Alpheratz​", "Mira​", "Betelgeuse​", "Rigel​", "Sirio​", "Aldebaran​", "Polluce​", "Castore​", "Capella​", "Procione​", "Canopus​", "Rigil Kentaurus​", "Acrux"
+#### LANG = pt_PT
+"Sol", "Lua", "Mercúrio", "Vénus​", "Terra", "Marte", "Júpiter", "Saturno", "Urano", "Neptuno", "Plutão"
+"Polar", "Mizar​", "Alcor", "Pleiades", "Spica​", "Arcturus", "Regulus​", "Denebola​", "Cor Caroli", "Vega​", "Altair​", "Deneb", "Albireo", "Antares​", "Fomalhaut​", "Diphda​", "Alpheratz​", "Mira​", "Betelgeuse​", "Rigel​", "Sirius​", "Aldebaran​", "Pollux​", "Castor​", "Capella​", "Procyon​", "Canopus​", "Rigil Kentaurus​", "Acrux"
+#### LANG = de_DE
+"Sonne", "Mond", "Merkur", "Venus​", "Erde", "Mars", "Jupiter", "Saturn", "Uranus", "Neptun", "Pluto"
+"Polarstern", "Mizar​", "Alcor", "Plejaden", "Spica​", "Arcturus", "Regulus​", "Denebola​", "Cor Caroli", "Vega​", "Altair​", "Deneb", "Albireo", "Antares​", "Fomalhaut​", "Diphda​", "Alpheratz​", "Mira​", "Betelgeuse", "Rigel​", "Sirius​", "Aldebaran​", "Pollux​", "Castor​", "Capella​", "Prokyon​", "Canopus​", "Rigil Kentaurus​", "Acrux"
+#### LANG = ru_RU
+"Солнце", "Луна", "Меркурий", "Венера​", "Земля", "Марс", "Юпитер", "Сатурн", "Уран", "Нептун", "Плутон"
+"Полярная", "Мицар​", "Алькор", "Плеяды", "Спика​", "Арктур", "Регул", "Денебола​", "Кор Кароли [Сердце Карла]", "Вега​", "Альтаир​", "Денеб", "Альбирео", "Антарес", "Фомальгаут​", "Дифда​", "Альферац​", "Мира​", "Бетельгейзе", "Ригель​", "Сириус​", "Альдебаран​", "Поллукс​", "Кастор​", "Капелла​", "Процион​", "Канопус​", "Ригиль Кентаурус​", "Акрукс"
+#### LANG = zh_TW
+"太陽", "月球", "水星", "金星​", "地球", "火星", "木星", "土星", "天王星", "海王星", "冥王星"
+"勾陳一[北極星]", "開陽[北斗六]", "輔", "昴宿星團", "角宿一", "大角", "軒轅十四", "五帝座一", "常陳一", "織女一​", "河鼓二", "天津四", "輦道增七", "心宿二", "北落師門", "土司空", "壁宿二", "蒭藁增二", "參宿四​", "參宿七", "Sirius", "畢宿五", "北河三", "北河二", "五車二​", "Procyon", "Canopus", "南門二", "十字架二"

@@ -1,0 +1,27 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Removing Earth orbit
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getStellariumVersionNumber.inc");
+
+if ( 25 <= getStellariumVersionNumber() ) {
+
+  const earth_orbit_color = new Color(0.0, 0.0, 0.0);
+  SolarSystem.setEarthOrbitColor(earth_orbit_color.toVec3f());
+
+  // To confirm current planet
+  const curloc = core.getObserverLocationInfo();
+  const planet_str = curloc["planet"];
+
+  if ( planet_str != "Earth" ) {
+
+    SolarSystem.setFlagOrbits(true);
+
+  }
+
+}
+
+include("./unsetEarthOrbitOnEarth.ssc");
+

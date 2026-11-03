@@ -1,0 +1,16 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Set/Unset flag for showing Moons orbits
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+if ( SolarSystem.getFlagOrbitsWithMoons() == false ) {
+  var orbit_color = new Color(0.5, 0.5, 0.5);
+  SolarSystem.setMoonsOrbitsColor(orbit_color.toVec3f());
+  SolarSystem.setFlagOrbitsWithMoons(true);
+} else {
+  SolarSystem.setFlagOrbitsWithMoons(false);
+}
+
+SolarSystem.setFlagOrbits(true);
+

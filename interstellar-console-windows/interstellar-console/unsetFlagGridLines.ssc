@@ -1,0 +1,70 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Unset flags for showing gridlines
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+GridLinesMgr.setFlagGridlines(false);
+
+StelSkyLayerMgr.showLayer("ecl_January", false);
+StelSkyLayerMgr.showLayer("ecl_February", false);
+StelSkyLayerMgr.showLayer("ecl_March", false);
+StelSkyLayerMgr.showLayer("ecl_April", false);
+StelSkyLayerMgr.showLayer("ecl_May", false);
+StelSkyLayerMgr.showLayer("ecl_June", false);
+StelSkyLayerMgr.showLayer("ecl_July", false);
+StelSkyLayerMgr.showLayer("ecl_August", false);
+StelSkyLayerMgr.showLayer("ecl_September", false);
+StelSkyLayerMgr.showLayer("ecl_October", false);
+StelSkyLayerMgr.showLayer("ecl_November", false);
+StelSkyLayerMgr.showLayer("ecl_December", false);
+StelSkyLayerMgr.showLayer("ecl_tic00", false);
+StelSkyLayerMgr.showLayer("ecl_tic01", false);
+StelSkyLayerMgr.showLayer("ecl_tic02", false);
+StelSkyLayerMgr.showLayer("ecl_tic03", false);
+StelSkyLayerMgr.showLayer("ecl_tic04", false);
+StelSkyLayerMgr.showLayer("ecl_tic05", false);
+StelSkyLayerMgr.showLayer("ecl_tic06", false);
+StelSkyLayerMgr.showLayer("ecl_tic07", false);
+StelSkyLayerMgr.showLayer("ecl_tic08", false);
+StelSkyLayerMgr.showLayer("ecl_tic09", false);
+StelSkyLayerMgr.showLayer("ecl_tic10", false);
+StelSkyLayerMgr.showLayer("ecl_tic11", false);
+StelSkyLayerMgr.showLayer("ecl_tic12", false);
+StelSkyLayerMgr.showLayer("ecl_tic13", false);
+StelSkyLayerMgr.showLayer("ecl_tic14", false);
+StelSkyLayerMgr.showLayer("ecl_tic15", false);
+StelSkyLayerMgr.showLayer("ecl_tic16", false);
+StelSkyLayerMgr.showLayer("ecl_tic17", false);
+StelSkyLayerMgr.showLayer("ecl_tic18", false);
+StelSkyLayerMgr.showLayer("ecl_tic19", false);
+StelSkyLayerMgr.showLayer("ecl_tic20", false);
+StelSkyLayerMgr.showLayer("ecl_tic21", false);
+StelSkyLayerMgr.showLayer("ecl_tic22", false);
+StelSkyLayerMgr.showLayer("ecl_tic23", false);
+StelSkyLayerMgr.showLayer("ecl_tic24", false);
+StelSkyLayerMgr.showLayer("ecl_tic25", false);
+StelSkyLayerMgr.showLayer("ecl_tic26", false);
+StelSkyLayerMgr.showLayer("ecl_tic27", false);
+StelSkyLayerMgr.showLayer("ecl_tic28", false);
+StelSkyLayerMgr.showLayer("ecl_tic29", false);
+StelSkyLayerMgr.showLayer("ecl_tic30", false);
+StelSkyLayerMgr.showLayer("ecl_tic31", false);
+StelSkyLayerMgr.showLayer("ecl_tic32", false);
+StelSkyLayerMgr.showLayer("ecl_tic33", false);
+StelSkyLayerMgr.showLayer("ecl_tic34", false);
+StelSkyLayerMgr.showLayer("ecl_tic35", false);
+
+var i, oname;
+
+for ( i=0 ; i < 180 ; i++ ) {
+
+  oname = "sun_diurnal0_" + i;
+  StelSkyLayerMgr.showLayer(oname, false);
+  oname = "sun_diurnal1_" + i;
+  StelSkyLayerMgr.showLayer(oname, false);
+  oname = "sun_diurnal2_" + i;
+  StelSkyLayerMgr.showLayer(oname, false);
+
+}
+

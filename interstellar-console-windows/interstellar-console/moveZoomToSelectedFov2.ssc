@@ -1,0 +1,10 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Zoom to DSO
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./moveZoomToSelected.inc");
+
+moveZoomToSelected(2.0);
+

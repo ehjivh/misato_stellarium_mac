@@ -1,0 +1,22 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Hide DSO images
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+// Note: このファイルはUTF-8で記述されています
+//
+
+var key_str;
+var arr_objkeys = StelSkyLayerMgr.getAllKeys();
+
+// -v24
+key_str = "Nebulae";
+if ( 0 <= arr_objkeys.indexOf(key_str) ) {
+  StelSkyLayerMgr.showLayer(key_str, false);
+}
+
+// v25-
+key_str = "星雲";
+if ( 0 <= arr_objkeys.indexOf(key_str) ) {
+  StelSkyLayerMgr.showLayer(key_str, false);
+}
+

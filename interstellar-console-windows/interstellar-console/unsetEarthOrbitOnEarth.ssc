@@ -1,0 +1,25 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Removing Earth orbit on Earth
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagSkyImage.inc");
+
+
+if ( getFlagSkyImage("0000_earth-orbit") == true ) {
+
+  core.removeSkyImage("0000_earth-orbit");
+
+  const max_i_ue = 45;
+  var i_ue, o_name_ue;
+
+  for ( i_ue=0 ; i_ue <= max_i_ue ; i_ue++ ) {
+
+    o_name_ue = "earth-orbit_" + i_ue;
+    core.removeSkyImage(o_name_ue);
+
+  }
+
+}
+

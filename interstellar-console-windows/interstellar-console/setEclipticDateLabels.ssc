@@ -1,0 +1,524 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Drawing ecliptic dates labels and tics
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./localConfig.ssc");
+
+// Flag to display
+var flag_show = GridLinesMgr.getFlagGridlines();
+
+if ( flag_show == true ) {
+  StelSkyLayerMgr.setFlagShow(false);
+}
+
+// cleanup ...
+include("./unsetEclipticDateLabels.ssc");
+
+
+// Settings for drawing ...
+
+//const tic_image = "tic_yellow_1px.png";
+//const tic_size_m = 60;
+//const tic_size_l = 75;
+
+const square_image = "square_yellow_1px.png";
+// width
+const tic_size_m_lon = 0.13;
+const tic_size_l_lon = 0.13;
+// length
+const tic_size_m_lat = 0.5;
+const tic_size_l_lat = 0.75;
+
+// Note: 24pix per 1.0deg 
+const label_size_lon = 2.66;
+const label_size_lat = label_size_lon * (24.0 / 64.0);
+const label_offset_lat = 2.1;
+
+const lang = core.getAppLanguage();
+const lang0 = lang.substring(0,2);
+
+
+// Flag-object to indicate existence of objects (invisible)
+core.loadSkyImage("0000_ecl", stellarium_script_dir + "/images/black.png", 0.0, -89.0, 1.0, 0, 2.5, -14, false, "AzAlt", true);
+
+// objnames and filenames
+
+var oname0 = new Array("ecl_January","ecl_February","ecl_March","ecl_April","ecl_May","ecl_June","ecl_July","ecl_August","ecl_September","ecl_October","ecl_November","ecl_December");
+var oname1 = new Array("ecl_tic00","ecl_tic03","ecl_tic06","ecl_tic09","ecl_tic12","ecl_tic15", "ecl_tic18","ecl_tic21","ecl_tic24","ecl_tic27","ecl_tic30","ecl_tic33");
+var oname2 = new Array("ecl_tic01","ecl_tic04","ecl_tic07","ecl_tic10","ecl_tic13","ecl_tic16", "ecl_tic19","ecl_tic22","ecl_tic25","ecl_tic28","ecl_tic31","ecl_tic34");
+var oname3 = new Array("ecl_tic02","ecl_tic05","ecl_tic08","ecl_tic11","ecl_tic14","ecl_tic17", "ecl_tic20","ecl_tic23","ecl_tic26","ecl_tic29","ecl_tic32","ecl_tic35");
+
+if ( lang0 == "ja" || lang0 == "zh" ) {
+  // Japanese, Taiwan and China
+  var fname = new Array("jan_64x24px.ja.png","feb_64x24px.ja.png","mar_64x24px.ja.png","apr_64x24px.ja.png","may_64x24px.ja.png","jun_64x24px.ja.png", "jul_64x24px.ja.png","aug_64x24px.ja.png","sep_64x24px.ja.png","oct_64x24px.ja.png","nov_64x24px.ja.png","dec_64x24px.ja.png");
+} else if ( lang0 == "fr" ) {
+  // French
+  var fname = new Array("jan_64x24px.fr.png","feb_64x24px.fr.png","mar_64x24px.fr.png","apr_64x24px.fr.png","may_64x24px.fr.png","jun_64x24px.fr.png", "jul_64x24px.fr.png","aug_64x24px.fr.png","sep_64x24px.fr.png","oct_64x24px.en.png","nov_64x24px.en.png","dec_64x24px.fr.png");
+} else if ( lang0 == "es" ) {
+  // Spanish
+  var fname = new Array("jan_64x24px.es.png","feb_64x24px.en.png","mar_64x24px.en.png","apr_64x24px.es.png","may_64x24px.en.png","jun_64x24px.en.png", "jul_64x24px.en.png","aug_64x24px.es.png","sep_64x24px.en.png","oct_64x24px.en.png","nov_64x24px.en.png","dec_64x24px.es.png");
+} else if ( lang0 == "it" ) {
+  // Italian
+  var fname = new Array("jan_64x24px.it.png","feb_64x24px.en.png","mar_64x24px.en.png","apr_64x24px.en.png","may_64x24px.it.png","jun_64x24px.it.png", "jul_64x24px.it.png","aug_64x24px.es.png","sep_64x24px.it.png","oct_64x24px.it.png","nov_64x24px.en.png","dec_64x24px.es.png");
+} else if ( lang0 == "pt" ) {
+  // Portuguese
+  var fname = new Array("jan_64x24px.en.png","feb_64x24px.pt.png","mar_64x24px.en.png","apr_64x24px.es.png","may_64x24px.fr.png","jun_64x24px.en.png", "jul_64x24px.en.png","aug_64x24px.es.png","sep_64x24px.pt.png","oct_64x24px.pt.png","nov_64x24px.en.png","dec_64x24px.pt.png");
+} else if ( lang0 == "de" ) {
+  // German
+  var fname = new Array("jan_64x24px.en.png","feb_64x24px.en.png","mar_64x24px.de.png","apr_64x24px.en.png","may_64x24px.fr.png","jun_64x24px.de.png", "jul_64x24px.de.png","aug_64x24px.en.png","sep_64x24px.fr.png","oct_64x24px.de.png","nov_64x24px.en.png","dec_64x24px.pt.png");
+} else if ( lang0 == "ru" ) {
+  // Russian
+  var fname = new Array("jan_64x24px.ru.png","feb_64x24px.ru.png","mar_64x24px.ru.png","apr_64x24px.ru.png","may_64x24px.ru.png","jun_64x24px.ru.png", "jul_64x24px.ru.png","aug_64x24px.ru.png","sep_64x24px.ru.png","oct_64x24px.ru.png","nov_64x24px.ru.png","dec_64x24px.ru.png");
+} else {
+  // English
+  var fname = new Array("jan_64x24px.en.png","feb_64x24px.en.png","mar_64x24px.en.png","apr_64x24px.en.png","may_64x24px.en.png","jun_64x24px.en.png", "jul_64x24px.en.png","aug_64x24px.en.png","sep_64x24px.en.png","oct_64x24px.en.png","nov_64x24px.en.png","dec_64x24px.en.png");
+}
+
+// Get today's info
+
+var today = core.getDate("utc");
+var jd_today = core.getJDay(today,"utc");
+var sundata_today = core.getObjectInfo("Sun");
+var sign = today.substring(0,1);
+var year_str, month_str, year, month, flag_leap_year;
+
+year = 0;
+if ( sign == "-" ) {
+  year_str = today.substring(0,5);
+  year -= parseInt(year_str.substring(1,1+1)) * 1000;
+  year -= parseInt(year_str.substring(2,2+1)) * 100;
+  year -= parseInt(year_str.substring(3,3+1)) * 10;
+  year -= parseInt(year_str.substring(4,4+1)) * 1;
+  month_str = today.substring(6,6+2);
+} else {
+  year_str = today.substring(0,4);
+  year += parseInt(year_str.substring(0,0+1)) * 1000;
+  year += parseInt(year_str.substring(1,1+1)) * 100;
+  year += parseInt(year_str.substring(2,2+1)) * 10;
+  year += parseInt(year_str.substring(3,3+1)) * 1;
+  month_str = today.substring(5,5+2);
+}
+month = 0;
+month += parseInt(month_str.substring(0,0+1)) * 10;
+month += parseInt(month_str.substring(1,1+1)) * 1;
+
+var j_test = core.jdFromDateString(year_str + "-03-01T00:00:00","utc") - core.jdFromDateString(year_str + "-02-28T00:00:00","utc");
+if ( 1.5 < j_test ) {
+  flag_leap_year = true;
+} else {
+  flag_leap_year = false;
+}
+
+// distance to Sun and elon of Sun
+// 
+// site for calculating perihelion
+// https://eco.mtk.nao.ac.jp/cgi-bin/koyomi/cande/phenomena_fy.cgi
+// 1350/12/15
+// 1800/1/1
+// 2600/1/15
+
+var distance = new Array();
+var sun_elon = new Array();
+
+if ( -219 <= year && year < 381 ) {
+    // Year: 0081  leap: No
+  distance[0] = 0.9872619867179898;
+  distance[1] = 0.9952104470870731;
+  distance[2] = 1.0035318137731115;
+  distance[3] = 1.011657136952347;
+  distance[4] = 1.0164630235322643;
+  distance[5] = 1.0170407185831016;
+  distance[6] = 1.0132124219385417;
+  distance[7] = 1.0057185310642274;
+  distance[8] = 0.9965852581713515;
+  distance[9] = 0.9885503488236375;
+  distance[10] = 0.9834239319415281;
+  distance[11] = 0.9829592036822881;
+  if ( flag_leap_year == false ) {
+    sun_elon[0] = 279.94786157523185;
+    sun_elon[1] = 311.2601800941669;
+    sun_elon[2] = 339.11503303164363;
+    sun_elon[3] = 9.424593190479444;
+    sun_elon[4] = 38.3042631905304;
+    sun_elon[5] = 67.87379825061049;
+    sun_elon[6] = 96.46776718241287;
+    sun_elon[7] = 126.25059843321229;
+    sun_elon[8] = 156.48227393859884;
+    sun_elon[9] = 186.26417977949384;
+    sun_elon[10] = 217.53743439572256;
+    sun_elon[11] = 248.10072807905837;
+  } else {
+    // Year: 0084  leap: Yes
+    sun_elon[0] = 279.20748899446505;
+    sun_elon[1] = 310.53003955715644;
+    sun_elon[2] = 339.38549566874985;
+    sun_elon[3] = 9.691887775960279;
+    sun_elon[4] = 38.56799719029051;
+    sun_elon[5] = 68.13315536343981;
+    sun_elon[6] = 96.72435866169695;
+    sun_elon[7] = 126.50689910234014;
+    sun_elon[8] = 156.74168764812993;
+    sun_elon[9] = 186.5294481502432;
+    sun_elon[10] = 217.80951660282852;
+    sun_elon[11] = 248.37791122586287;
+  }
+} else if ( 381 <= year && year < 981 ) {
+    // Year: 0681  leap: No
+  distance[0] = 0.9862582699547199;
+  distance[1] = 0.9935897462187051;
+  distance[2] = 1.0017575251803807;
+  distance[3] = 1.0101995287835628;
+  distance[4] = 1.015680554417368;
+  distance[5] = 1.0171511020177617;
+  distance[6] = 1.0141612923352157;
+  distance[7] = 1.0072976871542223;
+  distance[8] = 0.9983815421371224;
+  distance[9] = 0.9900885905256923;
+  distance[10] = 0.9842570976739222;
+  distance[11] = 0.9828766035801023;
+  if ( flag_leap_year == false ) {
+    sun_elon[0] = 284.2532694665262;
+    sun_elon[1] = 315.6315789843026;
+    sun_elon[2] = 343.5779274376878;
+    sun_elon[3] = 13.99421544215968;
+    sun_elon[4] = 42.956216898416656;
+    sun_elon[5] = 72.56870740215106;
+    sun_elon[6] = 101.15566842127149;
+    sun_elon[7] = 130.8822527513814;
+    sun_elon[8] = 161.0204334817991;
+    sun_elon[9] = 190.69809521739327;
+    sun_elon[10] = 221.87849082575676;
+    sun_elon[11] = 252.39382918194062;
+  } else {
+    // Year: 684  leap: Yes
+    sun_elon[0] = 283.51329304381204;
+    sun_elon[1] = 314.8969996471246;
+    sun_elon[2] = 343.8440444215612;
+    sun_elon[3] = 14.256533054173868;
+    sun_elon[4] = 43.217966351254525;
+    sun_elon[5] = 72.8321212203464;
+    sun_elon[6] = 101.42209463615106;
+    sun_elon[7] = 131.1515911065557;
+    sun_elon[8] = 161.29237206846997;
+    sun_elon[9] = 190.97287252213704;
+    sun_elon[10] = 222.15644928111627;
+    sun_elon[11] = 252.6736708476367;
+  }
+} else if ( 981 <= year && year <= 1581 ) {  // -1582/10/14 Julian calendars
+    // Year: 1281  leap: No
+  distance[0] = 0.9855564401127448;
+  distance[1] = 0.992192509736151;
+  distance[2] = 1.0000810238675844;
+  distance[3] = 1.0086707694554797;
+  distance[4] = 1.014691960465734;
+  distance[5] = 1.0169762363950476;
+  distance[6] = 1.0148245699388583;
+  distance[7] = 1.0086539402830206;
+  distance[8] = 1.0000683067772476;
+  distance[9] = 0.9916513903522342;
+  distance[10] = 0.9852391302178549;
+  distance[11] = 0.9830176707563301;
+  if ( flag_leap_year == false ) {
+    sun_elon[0] = 288.6084478520926;
+    sun_elon[1] = 320.0339664042758;
+    sun_elon[2] = 348.05981273333026;
+    sun_elon[3] = 18.57812631500095;
+    sun_elon[4] = 47.62787738139247;
+    sun_elon[5] = 77.29703903680365;
+    sun_elon[6] = 105.89376791031204;
+    sun_elon[7] = 135.58082215165592;
+    sun_elon[8] = 165.63798050119587;
+    sun_elon[9] = 195.21706401444519;
+    sun_elon[10] = 226.30249586907343;
+    sun_elon[11] = 256.7597192679026;
+  } else {
+    // Year: 1284  leap: Yes
+    sun_elon[0] = 287.8741365549709;
+    sun_elon[1] = 319.3090960521431;
+    sun_elon[2] = 348.3389518196946;
+    sun_elon[3] = 18.850640210487786;
+    sun_elon[4] = 47.89488304228284;
+    sun_elon[5] = 77.56051722467568;
+    sun_elon[6] = 106.15595486450412;
+    sun_elon[7] = 135.84325043576015;
+    sun_elon[8] = 165.90228751189193;
+    sun_elon[9] = 195.48450562527654;
+    sun_elon[10] = 226.57410846046926;
+    sun_elon[11] = 257.0343739835064;
+  }
+} else if ( 1583 <= year && year < 1983 ) {  // 1582/10/15- Gregorian calendars
+    // Year: 1783  leap: No
+  distance[0] = 0.9837475816091394;
+  distance[1] = 0.9883499438091626;
+  distance[2] = 0.9953729545089016;
+  distance[3] = 1.0042197440157217;
+  distance[4] = 1.0116232031477295;
+  distance[5] = 1.016096015921025;
+  distance[6] = 1.0162849842846735;
+  distance[7] = 1.0121599291155536;
+  distance[8] = 1.0046979323641847;
+  distance[9] = 0.9961440707507114;
+  distance[10] = 0.988310218867847;
+  distance[11] = 0.9838129751417691;
+  if ( flag_leap_year == false ) {
+    sun_elon[0] = 280.5614747150332;
+    sun_elon[1] = 312.1078142544191;
+    sun_elon[2] = 340.3466435416205;
+    sun_elon[3] = 11.150945146036687;
+    sun_elon[4] = 40.452306320435;
+    sun_elon[5] = 70.29308918618193;
+    sun_elon[6] = 98.93223629449882;
+    sun_elon[7] = 128.5264126858454;
+    sun_elon[8] = 158.37101169082914;
+    sun_elon[9] = 187.6773956903747;
+    sun_elon[10] = 218.48645422989455;
+    sun_elon[11] = 248.75840498859273;
+  } else {
+    // Year: 1784  leap: Yes
+    sun_elon[0] = 280.31608656245135;
+    sun_elon[1] = 311.86465626921233;
+    sun_elon[2] = 341.11171544516475;
+    sun_elon[3] = 11.904915178425739;
+    sun_elon[4] = 41.19513332872385;
+    sun_elon[5] = 71.0254296923516;
+    sun_elon[6] = 99.65916313334593;
+    sun_elon[7] = 129.25319943299056;
+    sun_elon[8] = 159.10414004498512;
+    sun_elon[9] = 188.42173961702738;
+    sun_elon[10] = 219.24293557740543;
+    sun_elon[11] = 249.52373115526595;
+  }
+} else if ( 1983 <= year && year < 2383 ) {
+    // Year: 2183  leap: No
+  distance[0] = 0.9835292733523296;
+  distance[1] = 0.9871480431789773;
+  distance[2] = 0.9935659273094554;
+  distance[3] = 1.002286055707912;
+  distance[4] = 1.0100817013019212;
+  distance[5] = 1.0153750105516444;
+  distance[6] = 1.0165249558578904;
+  distance[7] = 1.0133241403614612;
+  distance[8] = 1.0064845090788899;
+  distance[9] = 0.9980962224205268;
+  distance[10] = 0.9899208288824077;
+  distance[11] = 0.9846704345596299;
+  if ( flag_leap_year == false ) {
+    sun_elon[0] = 280.4587950497447;
+    sun_elon[1] = 312.0221170289877;
+    sun_elon[2] = 340.3309757592374;
+    sun_elon[3] = 11.247543262131773;
+    sun_elon[4] = 40.662083985577745;
+    sun_elon[5] = 70.59214556370821;
+    sun_elon[6] = 99.2714985294461;
+    sun_elon[7] = 128.85030451175496;
+    sun_elon[8] = 158.62657553908733;
+    sun_elon[9] = 187.8317355041162;
+    sun_elon[10] = 218.5242576820113;
+    sun_elon[11] = 248.70272963554015;
+  } else {
+    // Year: 2184  leap: Yes
+    sun_elon[0] = 280.2112838307821;
+    sun_elon[1] = 311.77482863694803;
+    sun_elon[2] = 341.09003334769454;
+    sun_elon[3] = 11.991547325527637;
+    sun_elon[4] = 41.39217183209292;
+    sun_elon[5] = 71.3121870062825;
+    sun_elon[6] = 99.98777580806674;
+    sun_elon[7] = 129.56926003011;
+    sun_elon[8] = 159.3539866014199;
+    sun_elon[9] = 188.57049320822293;
+    sun_elon[10] = 219.276548155034;
+    sun_elon[11] = 249.46533664791227;
+  }
+}
+
+// for pseudo calculation :-)
+
+const f_av = 360.0 / 365.7;
+
+// Go!
+
+if ( distance.length == 12 && sun_elon.length == 12 ) {  // data exist ...
+
+  var m, m_str, y, y_str, i, f;
+  var offset_elon = 0.0;
+
+  y = year;
+  if ( y < 0 ) {
+     y_str = "0000" + (-1 * y);
+     y_str = "-" + y_str.substring(y_str.length - 4, y_str.length);
+  } else {
+     y_str = "0000" + y;
+     y_str = y_str.substring(y_str.length - 4, y_str.length);
+  }
+
+  for ( i = 0 ; i < 13 ; i++ ) {
+
+    if ( i == 0 ) {
+      m = month;  // today's month
+    } else {
+      m = i;      // 1...12
+    }
+
+    if ( m < 10 ) {
+      m_str = "0" + m;
+    } else {
+      m_str = "" + m;
+    }
+
+    // for Pseudo calculation ...
+    f = f_av * (1.0 / Math.pow(distance[m - 1], 1.5));
+
+    if ( i == 0 ) {
+      // get offset of sun_elon
+      var jd01 = core.jdFromDateString(y_str + "-" + m_str + "-01T00:00:00","utc");
+      var el = sundata_today["elong"] - f * (jd_today - jd01);
+      offset_elon = el - sun_elon[m - 1];
+    } else {
+
+      var base = sun_elon[m - 1] + offset_elon;
+      var x0, y0, x1, y1;
+
+      // Tics
+
+      //core.loadSkyImage(oname1[m-1], stellarium_script_dir + "/images/" + tic_image, base, 0, tic_size_l, 0, 2.5, -14, flag_show, "EclDate", true);
+      x0 = base - tic_size_l_lon;
+      y0 = 0.0 - tic_size_l_lat;
+      x1 = base + tic_size_l_lon;
+      y1 = 0.0 + tic_size_l_lat;
+      core.loadSkyImage(oname1[m-1], stellarium_script_dir + "/images/" + square_image,  x1,y0, x0,y0, x0,y1, x1,y1,  2.5, -14, flag_show, "EclDate", true);
+
+      //core.loadSkyImage(oname2[m-1], stellarium_script_dir + "/images/" + tic_image, base + 10*f, 0, tic_size_m, 0, 2.5, -14, flag_show, "EclDate", true);
+      x0 = base + 10*f - tic_size_m_lon;
+      y0 = 0.0 - tic_size_m_lat;
+      x1 = base + 10*f + tic_size_m_lon;
+      y1 = 0.0 + tic_size_m_lat;
+      core.loadSkyImage(oname2[m-1], stellarium_script_dir + "/images/" + square_image, x1,y0, x0,y0, x0,y1, x1,y1,  2.5, -14, flag_show, "EclDate", true);
+
+      //core.loadSkyImage(oname3[m-1], stellarium_script_dir + "/images/" + tic_image, base + 20*f, 0, tic_size_m, 0, 2.5, -14, flag_show, "EclDate", true);
+      x0 = base + 20*f - tic_size_m_lon;
+      x1 = base + 20*f + tic_size_m_lon;
+      core.loadSkyImage(oname3[m-1], stellarium_script_dir + "/images/" + square_image, x1,y0, x0,y0, x0,y1, x1,y1,  2.5, -14, flag_show, "EclDate", true);
+
+      // Label
+
+      x0 = (base + 15*f) - label_size_lon;
+      y0 = label_offset_lat - label_size_lat;
+      x1 = (base + 15*f) + label_size_lon;
+      y1 = label_offset_lat + label_size_lat;
+      core.loadSkyImage(oname0[m-1], stellarium_script_dir + "/images/" + fname[m-1], x1,y0, x0,y0, x0,y1, x1,y1,  2.5, -14, flag_show, "EclDate", true);
+
+    }
+
+  }
+
+} else {  // no data exist ... tics are not written
+
+  var m, m_str, y, y_str, i;
+
+  y = year;
+  if ( y < 0 ) {
+     y_str = "0000" + (-1 * y);
+     y_str = "-" + y_str.substring(y_str.length - 4, y_str.length);
+  } else {
+     y_str = "0000" + y;
+     y_str = y_str.substring(y_str.length - 4, y_str.length);
+  }
+
+  for ( i = 0 ; i < 12 ; i++ ) {
+
+    var x0, y0, x1, y1;
+
+    m = i + 1;  // 1..12
+    if ( m < 10 ) {
+      m_str = "0" + m;
+    } else {
+      m_str = "" + m;
+    }
+
+    var jd01 = core.jdFromDateString(y_str + "-" + m_str + "-01T00:00:00","utc");
+    var base = sundata_today["elong"] - f_av * (jd_today - jd01);
+
+    x0 = (base + 15*f_av) - label_size_lon;
+    y0 = label_offset_lat - label_size_lat;
+    x1 = (base + 15*f_av) + label_size_lon;
+    y1 = label_offset_lat + label_size_lat;
+    core.loadSkyImage(oname0[m-1], stellarium_script_dir + "/images/" + fname[m-1], x1,y0, x0,y0, x0,y1, x1,y1,  2.5, -14, flag_show, "EclDate", true);
+
+  }
+
+}
+
+if ( flag_show == true ) {
+  StelSkyLayerMgr.setFlagShow(true);
+}
+
+
+// debug
+//LabelMgr.deleteAllLabels();
+//LabelMgr.labelHorizon("[" + y_str + "][" + m_str + "]", 180, 20,  true, 24, "#994040");
+
+
+//
+// code to generate DATA
+//
+
+if ( false ) {
+
+//
+
+core.output("--------------------------------");
+//core.output("[" + y_str + "][" + m_str + "]");
+//core.output("[" + today + "]");
+
+var _el = new Array();
+var _dt = new Array();
+var _sun_data, _year_str, _i, _j, _jd;
+var _mnames = new Array("01","02","03","04","05","06","07","08","09","10","11","12");
+var _ynames = new Array("0081","0084", "0681","0684", "1281","1284", "1783","1784", "2183","2184");
+
+// 1352, 2604 ... leapY
+
+for ( _j=0 ; _j < _ynames.length ; _j++ ) {
+  _year_str = _ynames[_j];
+  _jd = core.jdFromDateString(_year_str + "-03-01T00:00:00","utc") - core.jdFromDateString(_year_str + "-02-28T00:00:00","utc");
+  if ( 1.5 < _jd ) {
+    core.output("    // Year: " + _year_str + "  leap: Yes");
+  } else {
+    core.output("    // Year: " + _year_str + "  leap: No");
+  }
+
+  for ( _i=0 ; _i < _mnames.length ; _i++ ) {
+
+    core.wait(0.2);
+    core.setDate(_year_str +"-" + _mnames[_i] + "-01T00:00:00", "utc");
+    core.wait(0.4);
+    _sun_data = core.getObjectInfo("Sun");
+    _el[_i] = _sun_data["elong"];
+
+    core.wait(0.2);
+    core.setDate(_year_str +"-" + _mnames[_i] + "-15T00:00:00", "utc");
+    core.wait(0.4);
+    _sun_data = core.getObjectInfo("Sun");
+    _dt[_i] = _sun_data["distance"];
+
+  }
+
+  if ( _jd < 1.5 ) {
+    for ( _i=0 ; _i < _mnames.length ; _i++ ) {
+      core.output("  distance[" + _i + "] = " + _dt[_i] + ";");
+    }
+  }
+  for ( _i=0 ; _i < _mnames.length ; _i++ ) {
+    core.output("    sun_elon[" + _i + "] = " + _el[_i] + ";");
+  }
+
+
+}
+
+//
+
+} // if (...) 
+

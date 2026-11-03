@@ -1,0 +1,48 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Location Settings for The White House
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./setFlagSaveAppLanguage.inc");
+
+// Set the Application Language when using ISC.
+// If you do not configure the following, the language settings in config.ini
+// will be applied upon first startup.
+//core.setAppLanguage("en_US");
+//core.setAppLanguage("en_GB");
+//core.setAppLanguage("fr_FR");
+//core.setAppLanguage("es_ES");
+//core.setAppLanguage("it_IT");
+//core.setAppLanguage("it_PT");
+//core.setAppLanguage("de_DE");
+//core.setAppLanguage("ru_RU");
+//core.setAppLanguage("zh_TW");
+
+// Enable this line to save AppLanguage value to [app_locale, sky_locale] of config.ini.
+// For Stellarium-24.4, using core.setAppLanguage() requires this line 
+// and a restart of ISC+Stellarium.
+//setFlagSaveAppLanguage(true);
+
+// longitude. E is +ve. values out of the range -180..180
+const lon_h = -77;
+const lon_m = 2;
+const lon_s = 11.8;
+
+// latitude. N is +ve. values out of the range -90..90
+const lat_d = +38;
+const lat_m = 53;
+const lat_s = 51.6;
+
+// altitude in meters.
+const altitude = 21.0;
+
+const lon = lon_h + (lon_m/60.0) + (lon_s/3600.0);
+const lat = lat_d + (lat_m/60.0) + (lat_s/3600.0);
+
+core.setObserverLocation(lon, lat, altitude, 0.0, "Our Observatory", "Earth");
+
+// Set 1 to 2nd arg to keep timezone of 1st arg when using core.setObserverLocation()
+core.setTimezone("UTC-05:00", 1);
+//core.setTimezone("UTC-04:00", 1);
+

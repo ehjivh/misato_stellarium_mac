@@ -1,0 +1,37 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Output Moon[rise,set,age]
+// Author: Misato Observatory, Wakayama, Japan
+// License: Public Domain
+//
+// Description: Most of the code for computing twilight is reused from 
+//              [Rise and Set times.ssc] Version: 6.0.  Thanks to Qam1 !
+//
+
+const output_file = "_tmp_MoonTime.isc.txt";
+
+core.resetOutput();
+
+//
+//  Sun[rise,set] and Moon[rise,set]
+//
+//  Returned member data of core.getObjectInfo() are found in
+//  https://github.com/Stellarium/stellarium/blob/master/src/core/StelObject.hpp
+//
+
+var s;
+var moon_data = core.getObjectInfo("Moon");
+s = moon_data["rise"];
+var moonrise = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = moon_data["set"];
+var moonset = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+s = moon_data["transit"];
+var moontransit = s.replace(/[hms]/g,":").replace(/:$/,"").replace(/0*(\d+)/g,"$1").replace(/[-]+/g,"-");
+
+core.output("MoonRise," + moonrise);
+core.output("MoonSet," + moonset);
+core.output("MoonTransit," + moontransit);
+core.output("MoonAge," + moon_data["age"]);
+
+// written in %HOMEDRIVE%%HOMEPATH%\AppData\Roaming\Stellarium
+core.saveOutputAs(output_file);
+

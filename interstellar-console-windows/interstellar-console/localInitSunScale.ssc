@@ -1,0 +1,25 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Default Sun Scale
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+const sun_scale = 4.0;
+const flag_toggle_sun_halo = false;
+
+if ( SolarSystem.getSunScale() == sun_scale ) {
+  // Code to toggle Halo on/off
+  if ( SolarSystem.getFlagDrawSunHalo() == true ) {
+    SolarSystem.setFlagDrawSunHalo(false);
+  } else {
+    SolarSystem.setFlagDrawSunHalo(true);
+  }
+} else {
+  SolarSystem.setSunScale(sun_scale);
+}
+SolarSystem.setFlagSunScale(true);
+
+if ( flag_toggle_sun_halo == false ) {
+  SolarSystem.setFlagDrawSunHalo(false);
+}
+

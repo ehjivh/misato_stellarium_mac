@@ -1,0 +1,28 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Select all ecliptic constellations
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getStellariumVersionNumber.inc");
+
+if ( 25 <= getStellariumVersionNumber() ) {
+
+  // v25-
+  var constellation_ecn = new Array("Ram","Bull","Twins","Crab","Lion","Maiden","Scales","Scorpion","Archer","Capricornus","Water Bearer","Fishes");
+  var i_ecn;
+  for ( i_ecn=0 ; i_ecn < constellation_ecn.length ; i_ecn++ ) {
+    ConstellationMgr.selectConstellation(constellation_ecn[i_ecn]);
+  }
+
+} else {
+
+  // -v24
+  var constellation_ecn = new Array("Aquarius","Aries","Cancer","Capricornus","Gemini","Leo","Libra","Pisces","Sagittarius","Scorpius","Taurus","Virgo");
+  var i_ecn;
+  for ( i_ecn=0 ; i_ecn < constellation_ecn.length ; i_ecn++ ) {
+    ConstellationMgr.selectConstellation(constellation_ecn[i_ecn]);
+  }
+
+}
+

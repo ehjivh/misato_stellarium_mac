@@ -1,0 +1,20 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Set Moon Scale to 1x with set/unset halo
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+const moon_scale = 1.0;
+
+if ( SolarSystem.getMoonScale() == moon_scale ) {
+  // Code to toggle Halo on/off
+  if ( SolarSystem.getFlagDrawMoonHalo() == true ) {
+    SolarSystem.setFlagDrawMoonHalo(false);
+  } else {
+    SolarSystem.setFlagDrawMoonHalo(true);
+  }
+} else {
+  SolarSystem.setMoonScale(moon_scale);
+}
+SolarSystem.setFlagMoonScale(false);
+

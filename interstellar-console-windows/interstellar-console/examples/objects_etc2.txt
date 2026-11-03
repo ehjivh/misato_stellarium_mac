@@ -1,0 +1,10 @@
+Jupiter
+Saturn
+-
+Uranus
+Neptune
+-
+Pluto
+Cyg_X1,HD226868
+Sgr_A*,HD316319
+

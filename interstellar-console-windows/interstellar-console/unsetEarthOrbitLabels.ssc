@@ -1,0 +1,18 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Removing Labels for Earth orbit
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagSkyImage.inc");
+
+if ( getFlagSkyImage("0000_earth-label") == true ) {
+
+  core.removeSkyImage("0000_earth-label");
+
+  core.removeSkyImage("earth-label_0");
+  core.removeSkyImage("earth-label_1");
+  core.removeSkyImage("earth-label_2");
+
+}
+

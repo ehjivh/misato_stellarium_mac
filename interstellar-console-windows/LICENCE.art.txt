@@ -1,0 +1,7 @@
+Copyright (C) 2025-2026 Misato Observatory and Marin Tsunemi
+
+Using constellation art files in art/ directory is licenced only for Interstellar Console.
+
+Distribution without Interstellar Console is not permitted.
+If you want to use them with a software other than Interstellar Console, please contact us.
+

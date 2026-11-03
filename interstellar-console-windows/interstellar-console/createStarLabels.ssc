@@ -1,0 +1,262 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Create Star Labels
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+//
+// Convert R, G, and B values between 0.1 and 1.0
+// to a hex color code string starting with "#".
+//
+function rgbToHexString( in_r, in_g, in_b ) {
+
+  var r, g, b, r_str, b_str, g_str;
+
+  r = Math.floor( in_r * 255 );
+  g = Math.floor( in_g * 255 );
+  b = Math.floor( in_b * 255 );
+
+  r_str = "0" + r.toString(16);
+  g_str = "0" + g.toString(16);
+  b_str = "0" + b.toString(16);
+
+  return "#" + r_str.slice(-2) + g_str.slice(-2) + b_str.slice(-2);
+
+}
+
+include("./getFlagDomeMode.inc");
+
+//
+// *_font_size and *_labels_color are defined in this file:
+//
+include("./localConfig.ssc");
+
+
+//
+// Main
+//
+
+const output_file = "_tmp_starLabels.isc.txt";
+
+const fontsize = star_font_size;
+// A hex string usable as HTML color
+const hex_color = individual_star_labels_color.toVec3f().toHex();
+// If flagGravityLabels is True, the labels will only be placed correctly if the "side" value is set to "NE".
+const side = "NE";
+// Setting this to negative, the distance will change depending on the scale of the object. (default is -1.0)
+const distance_planets = -1.0;
+const distance_stellar = -1.0;
+
+// In Dome Mode, labels overlap with stars or are positioned too close to them;
+// adjust their placement by adding spacing.
+var label_space0 = "";
+if ( getFlagDomeMode() == true ) {
+  label_space0 = " ";
+}
+
+var flag_visible = false;
+var id, i;
+
+core.resetOutput();
+
+//
+
+const lang = core.getAppLanguage();
+
+//
+// CSV files containing star names for each language can be generated 
+// using "create_star-labels_csv.tcl".
+//
+// Usage is as follows:
+//   $ tclsh create_star-labels_csv.tcl > tmp_work_star-labels.utf-8.txt
+//
+
+var names0 = new Array("Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto");
+var keys0  = new Array();
+for ( i=0 ; i < names0.length ; i++ ) {
+  keys0[i] = names0[i].replace(/\s+/g, "");
+}
+
+var labels0_ja = new Array("太陽", "月", "水星", "金星", "地球", "火星", "木星", "土星", "天王星", "海王星", "冥王星");
+var labels0    = new Array("Sun", "Moon", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto");
+
+for ( i=0 ; i < names0.length ; i++ ) {
+  id = LabelMgr.labelObject(label_space0 + labels0[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+  core.output(keys0[i] + "," + id);
+}
+for ( i=0 ; i < names0.length ; i++ ) {
+  id = LabelMgr.labelObject(label_space0 + labels0_ja[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+  core.output(keys0[i] + ".ja," + id);
+}
+
+if ( individual_star_labels_ruby_style == "Kanji+Hiragana" ) {
+  var labels0_ja_r = new Array("太陽（たいよう）", "月（つき）", "水星（すいせい）", "金星（きんせい）", "地球（ちきゅう）", "火星（かせい）", "木星（もくせい）", "土星（どせい）", "天王星（てんのうせい）", "海王星（かいおうせい）",  "冥王星（めいおうせい）");
+} else {
+  var labels0_ja_r = new Array("たいよう", "つき", "すいせい", "きんせい", "ちきゅう", "かせい", "もくせい", "どせい", "てんのうせい", "かいおうせい", "めいおうせい");
+}
+
+for ( i=0 ; i < names0.length ; i++ ) {
+  id = LabelMgr.labelObject(label_space0 + labels0_ja_r[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+  core.output(keys0[i] + ".ja^," + id);
+}
+
+//
+
+var names1 = new Array("Polaris", "Mizar", "M45", "Spica", "Arcturus", "Regulus", "Denebola", "Cor Caroli", "Vega", "Altair", "Deneb", "Albireo", "Antares", "Fomalhaut", "Diphda", "Alpheratz", "Mira", "Betelgeuse", "Rigel", "Sirius", "Aldebaran", "Pollux", "Castor", "Capella", "Procyon", "Canopus", "Rigil Kentaurus", "Acrux");
+var keys1  = new Array();
+for ( i=0 ; i < names1.length ; i++ ) {
+  keys1[i] = names1[i].replace(/\s+/g, "");
+}
+
+var labels1_ja = new Array("北極星", "ミザール,アルコル", "すばる", "スピカ", "アークトゥルス", "レグルス", "デネボラ", "コル・カロリ", "ベガ", "アルタイル", "デネブ", "アルビレオ", "アンタレス", "フォーマルハウト", "デネブ・カイトス", "アルフェラッツ", "ミラ", "ベテルギウス", "リゲル", "シリウス", "アルデバラン", "ポルックス", "カストル", "カペラ", "プロキオン", "カノープス", "リギル・ケンタウルス", "アクルックス");
+var labels1 = new Array("Polaris", "Mizar,Alcor", "Pleiades", "Spica", "Arcturus", "Regulus", "Denebola", "Cor Caroli", "Vega", "Altair", "Deneb", "Albireo", "Antares", "Fomalhaut", "Diphda", "Alpheratz", "Mira", "Betelgeuse", "Rigel", "Sirius", "Aldebaran", "Pollux", "Castor", "Capella", "Procyon", "Canopus", "Rigil Kentaurus", "Acrux");
+
+for ( i=0 ; i < names1.length ; i++ ) {
+  id = LabelMgr.labelObject(label_space0 + labels1[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+  core.output(keys1[i] + "," + id);
+}
+for ( i=0 ; i < names1.length ; i++ ) {
+  id = LabelMgr.labelObject(label_space0 + labels1_ja[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+  core.output(keys1[i] + ".ja," + id);
+}
+
+if ( individual_star_labels_ruby_style == "Kanji+Hiragana" ) {
+  label_polaris = "北極星（ほっきょくせい）";
+} else {
+  label_polaris = "ほっきょくせい";
+}
+
+var names1r  = new Array("Polaris");
+var labels1_ja_r = new Array(label_polaris);
+
+for ( i=0 ; i < names1r.length ; i++ ) {
+  id = LabelMgr.labelObject(label_space0 + labels1_ja_r[i], names1r[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+  core.output(names1r[i] + ".ja^," + id);
+}
+
+
+//
+
+// French "fr"
+var labels0_fr = new Array("Soleil","Lune","Mercure","Vénus","Terre","Mars","Jupiter","Saturne","Uranus","Neptune","Pluton");
+var labels1_fr = new Array("Étoile Polaire","Mizar,Alcor","Pléiades","Spica","Arcturus","Regulus","Denebola","Cor Caroli","Véga","Altaïr","Deneb","Albireo","Antarès","Fomalhaut","Diphda","Alpheratz","Mira","Bételgeuse","Rigel","Sirius","Aldébaran","Pollux","Castor","Capella","Procyon","Canopus","Rigil Kentaurus","Acrux");
+for ( i=0 ; i < names0.length && i < labels0_fr.length ; i++ ) {
+  if ( labels0_fr[i] != labels0[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels0_fr[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+    core.output(keys0[i] + ".fr," + id);
+  }
+}
+for ( i=0 ; i < names1.length && i < labels1_fr.length ; i++ ) {
+  if ( labels1_fr[i] != labels1[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels1_fr[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+    core.output(keys1[i] + ".fr," + id);
+  }
+}
+
+// Spanish "es"
+var labels0_es = new Array("Sol","Luna","Mercurio","Venus","Tierra","Marte","Júpiter","Saturno","Urano","Neptuno","Plutón");
+var labels1_es = new Array("Estrella Polar","Mizar,Alcor","Pléyades","Spica​","Arturo","Régulo","Denébola","Cor Caroli","Vega","Altair","Deneb","Albireo","Antares","Fomalhaut","Diphda","Alpheratz","Mira","Betelgeuse","Rigel","Sirio","Aldebarán","Pollux","Castor","Capella","Proción","Canopo","Rigil Kentaurus","Acrux");
+for ( i=0 ; i < names0.length && i < labels0_es.length ; i++ ) {
+  if ( labels0_es[i] != labels0[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels0_es[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+    core.output(keys0[i] + ".es," + id);
+  }
+}
+for ( i=0 ; i < names1.length && i < labels1_es.length ; i++ ) {
+  if ( labels1_es[i] != labels1[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels1_es[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+    core.output(keys1[i] + ".es," + id);
+  }
+}
+
+// Italian "it"
+var labels0_it = new Array("Sole","Luna","Mercurio","Venere","Terra","Marte","Giove","Saturno","Urano","Nettuno","Plutone");
+var labels1_it = new Array("Stella Polare","Mizar,Alcor","Pleiadi","Spica","Arturo","Regolo","Denebola","Cor Caroli","Vega","Altair","Deneb","Albireo","Antares","Fomalhaut","Diphda","Alpheratz","Mira","Betelgeuse","Rigel","Sirio","Aldebaran","Polluce","Castore","Capella","Procione","Canopus","Rigil Kentaurus","Acrux");
+for ( i=0 ; i < names0.length && i < labels0_it.length ; i++ ) {
+  if ( labels0_it[i] != labels0[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels0_it[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+    core.output(keys0[i] + ".it," + id);
+  }
+}
+for ( i=0 ; i < names1.length && i < labels1_it.length ; i++ ) {
+  if ( labels1_it[i] != labels1[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels1_it[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+    core.output(keys1[i] + ".it," + id);
+  }
+}
+
+// Portuguese "pt"
+var labels0_pt = new Array("Sol", "Lua", "Mercúrio", "Vénus", "Terra", "Marte", "Júpiter", "Saturno", "Urano", "Neptuno", "Plutão");
+var labels1_pt = new Array("Polar", "Mizar,Alcor", "Pleiades", "Spica", "Arcturus", "Regulus", "Denebola", "Cor Caroli", "Vega", "Altair", "Deneb", "Albireo", "Antares", "Fomalhaut", "Diphda", "Alpheratz", "Mira", "Betelgeuse", "Rigel", "Sirius", "Aldebaran", "Pollux", "Castor", "Capella", "Procyon", "Canopus", "Rigil Kentaurus", "Acrux");
+for ( i=0 ; i < names0.length && i < labels0_pt.length ; i++ ) {
+  if ( labels0_pt[i] != labels0[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels0_pt[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+    core.output(keys0[i] + ".pt," + id);
+  }
+}
+for ( i=0 ; i < names1.length && i < labels1_pt.length ; i++ ) {
+  if ( labels1_pt[i] != labels1[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels1_pt[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+    core.output(keys1[i] + ".pt," + id);
+  }
+}
+
+// German "de"
+var labels0_de = new Array("Sonne","Mond","Merkur","Venus","Erde","Mars","Jupiter","Saturn","Uranus","Neptun","Pluto");
+var labels1_de = new Array("Polarstern","Mizar,Alcor","Plejaden","Spica","Arcturus","Regulus","Denebola","Cor Caroli","Vega","Altair","Deneb","Albireo","Antares","Fomalhaut","Diphda","Alpheratz","Mira","Betelgeuse","Rigel","Sirius","Aldebaran","Pollux","Castor","Capella","Prokyon","Canopus","Rigil Kentaurus","Acrux");
+for ( i=0 ; i < names0.length && i < labels0_de.length ; i++ ) {
+  if ( labels0_de[i] != labels0[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels0_de[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+    core.output(keys0[i] + ".de," + id);
+  }
+}
+for ( i=0 ; i < names1.length && i < labels1_de.length ; i++ ) {
+  if ( labels1_de[i] != labels1[i] ) {
+    id = LabelMgr.labelObject(label_space0 + labels1_de[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+    core.output(keys1[i] + ".de," + id);
+  }
+}
+
+// Russian "ru"
+var labels0_ru = new Array("Солнце", "Луна", "Меркурий", "Венера", "Земля", "Марс", "Юпитер", "Сатурн", "Уран", "Нептун", "Плутон");
+var labels1_ru = new Array("Полярная", "Мицар, Алькор", "Плеяды", "Спика", "Арктур", "Регул", "Денебола", "Кор Кароли", "Вега", "Альтаир", "Денеб", "Альбирео", "Антарес", "Фомальгаут", "Дифда", "Альферац", "Мира", "Бетельгейзе", "Ригель", "Сириус", "Альдебаран", "Поллукс", "Кастор", "Капелла", "Процион", "Канопус", "Ригиль Кентаурус", "Акрукс");
+for ( i=0 ; i < names0.length && i < labels0_ru.length ; i++ ) {
+    id = LabelMgr.labelObject(label_space0 + labels0_ru[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+    core.output(keys0[i] + ".ru," + id);
+}
+for ( i=0 ; i < names1.length && i < labels1_ru.length ; i++ ) {
+    id = LabelMgr.labelObject(label_space0 + labels1_ru[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+    core.output(keys1[i] + ".ru," + id);
+}
+
+// Taiwan "zh"
+var labels0_zh = new Array("太陽", "月球", "水星", "金星", "地球", "火星", "木星", "土星", "天王星", "海王星", "冥王星");
+var labels1_zh = new Array("勾陳一[北極星]", "開陽,輔", "昴宿星團", "角宿一", "大角", "軒轅十四", "五帝座一", "常陳一", "織女一", "河鼓二", "天津四", "輦道增七", "心宿二", "北落師門", "土司空", "壁宿二", "蒭藁增二", "參宿四", "參宿七", "天狼", "畢宿五", "北河三", "北河二", "五車二", "南河三", "老人", "南門二", "十字架二");
+for ( i=0 ; i < names0.length && i < labels0_zh.length ; i++ ) {
+    id = LabelMgr.labelObject(label_space0 + labels0_zh[i], names0[i], flag_visible, fontsize, hex_color, side, distance_planets, "TextOnly", false, 0);
+    core.output(keys0[i] + ".zh," + id);
+}
+for ( i=0 ; i < names1.length && i < labels1_zh.length ; i++ ) {
+    id = LabelMgr.labelObject(label_space0 + labels1_zh[i], names1[i], flag_visible, fontsize, hex_color, side, distance_stellar, "TextOnly", false, 0);
+    core.output(keys1[i] + ".zh," + id);
+}
+
+//
+
+
+// これはちゃんと取得できるようだ
+//const color_cardinal = LandscapeMgr.getColorCardinalPoints();
+//const color_cardinal_hex = color_cardinal.toVec3f().toHex();
+// cardinal のフォントサイズではない。とすれば、何？
+// (LandscapeMgr.setLabelFontSize(32); などとしても、cardinal の大きさは変わらない)
+//const font_size_cardinal = LandscapeMgr.getLabelFontSize();
+
+// 文字の基準位置は常に左下で、指定できないので使い物にならない
+//id = LabelMgr.labelHorizon("みなみ", 180, 0, flag_visible, font_size_cardinal, color_cardinal_hex, false, 0);
+//core.output("S^," + id);
+
+//
+
+// written in %HOMEDRIVE%%HOMEPATH%\AppData\Roaming\Stellarium
+core.saveOutputAs(output_file);
+

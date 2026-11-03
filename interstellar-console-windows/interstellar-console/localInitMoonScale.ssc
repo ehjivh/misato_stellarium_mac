@@ -1,0 +1,25 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Default Moon Scale
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+const moon_scale = 4.0;
+const flag_toggle_moon_halo = false;
+
+if ( SolarSystem.getMoonScale() == moon_scale ) {
+  // Code to toggle Halo on/off
+  if ( SolarSystem.getFlagDrawMoonHalo() == true ) {
+    SolarSystem.setFlagDrawMoonHalo(false);
+  } else {
+    SolarSystem.setFlagDrawMoonHalo(true);
+  }
+} else {
+  SolarSystem.setMoonScale(moon_scale);
+}
+SolarSystem.setFlagMoonScale(true);
+
+if ( flag_toggle_moon_halo == false ) {
+  SolarSystem.setFlagDrawMoonHalo(false);
+}
+

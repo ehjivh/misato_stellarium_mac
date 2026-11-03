@@ -1,0 +1,14 @@
+//
+// Name: INTERSTELLAR CONSOLE -- Unset Flag of Dome Mode
+// Author: Misato Observatory, Wakayama, Japan
+// License: GPL (General Public License)
+//
+
+include("./getFlagSkyImage.inc");
+
+if ( getFlagSkyImage("0000_dome") == true ) {
+
+  core.removeSkyImage("0000_dome");
+
+}
+
