@@ -7,8 +7,18 @@
 # "interstellar-console/", "art/" and VERSION.txt).
 #
 
-cd "$(dirname "$0")" || exit 1
-PKG_ROOT="$(pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -d "$SCRIPT_DIR/interstellar-console" ]; then
+  # 配布パッケージ内: setup_mac.command がパッケージルートにある
+  PKG_ROOT="$SCRIPT_DIR"
+elif [ -d "$SCRIPT_DIR/../interstellar-console-windows/interstellar-console" ]; then
+  # リポジトリ内: macos/ から実行した場合
+  PKG_ROOT="$(cd "$SCRIPT_DIR/../interstellar-console-windows" && pwd)"
+else
+  echo "ERROR: interstellar-console directory not found. Run this from the package root."
+  exit 1
+fi
+cd "$PKG_ROOT" || exit 1
 
 STEL_APP="/Applications/Stellarium.app"
 STEL_RES="$STEL_APP/Contents/Resources"
@@ -154,7 +164,9 @@ xattr -cr "$STEL_APP" 2>/dev/null
 # 3. Launchers on the Desktop
 ############################################################
 
-bash "$PKG_ROOT/make_launchers.sh" "$HOME/Desktop" "$SRC/src"
+LAUNCHER="$SCRIPT_DIR/make_launchers.sh"
+[ -f "$LAUNCHER" ] || LAUNCHER="$PKG_ROOT/make_launchers.sh"
+bash "$LAUNCHER" "$HOME/Desktop" "$SRC/src"
 
 if [ "$LANGSEL" = "ja" ]; then
   msg "セットアップ完了！"

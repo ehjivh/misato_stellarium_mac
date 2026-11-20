@@ -92,7 +92,7 @@ if [ -d $SRC_DIR ]; then
   rm -rf $PKG_WORK_DIR/interstellar-console/milkyway/old $PKG_WORK_DIR/interstellar-console/milkyway/work
   rm -f $PKG_WORK_DIR/interstellar-console/*.ps1 $PKG_WORK_DIR/interstellar-console/*.exe
   # Location of setup_mac.command / make_launchers.sh (override with MACOS_DIR)
-  MACOS_DIR=${MACOS_DIR:-`dirname $0`/macos}
+  MACOS_DIR=${MACOS_DIR:-`dirname $0`/../../../macos}
   if [ -d $MACOS_DIR ]; then
     cp -p $MACOS_DIR/setup_mac.command $MACOS_DIR/make_launchers.sh $PKG_WORK_DIR/
     chmod +x $PKG_WORK_DIR/setup_mac.command $PKG_WORK_DIR/make_launchers.sh

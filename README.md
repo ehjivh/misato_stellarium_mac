@@ -81,7 +81,16 @@ cd interstellar-console-windows
 ```
 
 Windows 用 ZIP に加えて `interstellar-console_macos_<バージョン>.zip` が作成されます。
-`setup_mac.command` の場所は環境変数 `MACOS_DIR` で変更できます。
+`setup_mac.command` の場所は環境変数 `MACOS_DIR` で変更できます（既定値はリポジトリの `macos/`）。
+
+## Mac 版のパス修正と診断ログ
+
+2026-11-20 に、リポジトリ内での実行時にパスが解決できない問題を2件修正しました。
+
+- `macos/setup_mac.command`: パッケージルートの解決方法を変更し、リポジトリの `macos/` から実行しても隣の `interstellar-console-windows/` を正しく参照します。ランチャー生成もスクリプトと同じフォルダを優先します。
+- `interstellar-console-windows/interstellar-console/src/mk_pkg.sh`: `MACOS_DIR` の既定値をリポジトリの `macos/` に修正し、macOS フルパッケージの ZIP に `setup_mac.command` と `make_launchers.sh` が入るようにしました。
+
+修正の詳細と、Mac 実機での診断ログの取得手順は [Mac版パス修正と診断ログ手順書.md](Mac版パス修正と診断ログ手順書.md) を参照してください。
 
 ## Windows 版更新への追従
 
