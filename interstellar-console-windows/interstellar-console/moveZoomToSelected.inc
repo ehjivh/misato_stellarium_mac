@@ -4,9 +4,12 @@
 // License: GPL (General Public License)
 //
 
+// NOTE: The function is assigned inside the guard, not declared,
+// because Stellarium 25.x (QJSEngine) does not expose a function
+// declared inside a block outside that block.
 if (typeof moveZoomToSelected === 'undefined') {
 
-  function moveZoomToSelected( fov )
+  moveZoomToSelected = function( fov )
   {
 
     core.setTimeRate(0.0);
@@ -21,7 +24,7 @@ if (typeof moveZoomToSelected === 'undefined') {
 
     return 0;
 
-  }
+  };
 
 }
 

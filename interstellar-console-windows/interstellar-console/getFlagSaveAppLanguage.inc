@@ -4,9 +4,12 @@
 // License: GPL (General Public License)
 //
 
+// NOTE: The function is assigned inside the guard, not declared,
+// because Stellarium 25.x (QJSEngine) does not expose a function
+// declared inside a block outside that block.
 if (typeof getFlagSaveAppLanguage === 'undefined') {
 
-  function getFlagSaveAppLanguage()
+  getFlagSaveAppLanguage = function()
   {
 
     var arr_objtst = StelSkyLayerMgr.getAllKeys();
@@ -18,7 +21,7 @@ if (typeof getFlagSaveAppLanguage === 'undefined') {
 
     return flag_existence;
 
-  }
+  };
 
 }
 

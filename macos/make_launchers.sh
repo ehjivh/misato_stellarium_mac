@@ -28,7 +28,7 @@ make_app() {
   cat > "$APP/Contents/MacOS/launcher" <<EOF
 #!/bin/bash
 # Finder does not pass /opt/homebrew/bin through PATH.
-export PATH="/opt/homebrew/bin:/usr/local/bin:\$PATH"
+export PATH="/opt/homebrew/bin:/opt/homebrew/opt/tcl-tk@8/bin:/opt/homebrew/opt/tcl-tk/bin:/usr/local/bin:\$PATH"
 
 ISC_DIR="\$HOME/Library/Application Support/Stellarium/scripts/interstellar-console"
 if [ -f "\$ISC_DIR/tcl-path.txt" ]; then

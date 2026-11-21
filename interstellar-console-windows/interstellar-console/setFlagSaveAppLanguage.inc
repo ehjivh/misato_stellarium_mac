@@ -7,9 +7,12 @@
 // for stellarium_script_dir
 include("./localConfig.ssc");
 
+// NOTE: The function is assigned inside the guard, not declared,
+// because Stellarium 25.x (QJSEngine) does not expose a function
+// declared inside a block outside that block.
 if (typeof setFlagSaveAppLanguage === 'undefined') {
 
-  function setFlagSaveAppLanguage( flag )
+  setFlagSaveAppLanguage = function( flag )
   {
 
     var arr_objtst = StelSkyLayerMgr.getAllKeys();
@@ -33,7 +36,7 @@ if (typeof setFlagSaveAppLanguage === 'undefined') {
 
     return flag;
 
-  }
+  };
 
 }
 

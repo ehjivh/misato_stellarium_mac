@@ -64,7 +64,7 @@ case "$STEL_VER" in
   *)    VER_DIR="25.4"; MW_ORIG="milkyway.orig-v25.4.png" ;;
 esac
 
-export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH="/opt/homebrew/bin:/opt/homebrew/opt/tcl-tk@8/bin:/opt/homebrew/opt/tcl-tk/bin:/usr/local/bin:$PATH"
 for c in wish tclsh curl; do
   command -v $c >/dev/null 2>&1 || fail "'$c' was not found. Please run: brew install tcl-tk"
 done
@@ -159,6 +159,14 @@ fi
 
 # Avoid Gatekeeper / signature trouble after touching the bundle
 xattr -cr "$STEL_APP" 2>/dev/null
+
+# Record where tclsh was found, so the Finder-launched .app bundles
+# (whose PATH lacks Homebrew's keg-only directories) can find Tcl/Tk 8.6+.
+TCLSH_BIN="$(command -v tclsh || true)"
+if [ -n "$TCLSH_BIN" ]; then
+  dirname "$TCLSH_BIN" > "$DEST_DIR/tcl-path.txt"
+  echo "Tcl/Tk path recorded in tcl-path.txt: $(dirname "$TCLSH_BIN")"
+fi
 
 ############################################################
 # 3. Launchers on the Desktop
