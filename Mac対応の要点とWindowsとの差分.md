@@ -121,6 +121,14 @@ if (typeof getFlagDomeMode === 'undefined') {
 - `localConfig.ssc` の二重 include が絡むとみられる `SyntaxError: Identifier lang has already been declared` が、初期化中の1スクリプトで残っている。初期化は継続し完走するため致命的ではないが、そのスクリプトの後半が実行されていない可能性がある
 - Dome モード（`-dome`）の Mac 実機確認は未実施である（確認済みは Navigation モード）
 
+## 6. 環境確認スクリプト
+
+本書の要件が満たされているかは、`macos/check_mac_env.sh` で機械的に確認できる。今回の不具合のように「ファイルはあるのに動かない」状態を、起動前に切り分けるためのものである。
+
+- 使い方：`bash macos/check_mac_env.sh [--live | --static]`。FAIL が1件でもあれば終了コード 1 を返す
+- 静的確認（グループ A / B）：OS とアーキテクチャ、Stellarium の版、Tcl/Tk 8.6 以上の解決、配置先の必須ファイル、`.inc` 6件が代入形式であること、`tcl-path.txt` の指す先、Desktop ランチャー4件、星座絵、ja.qm、config.ini の RemoteControl 設定（`autostart = true`）
+- 実動確認（グループ C、Stellarium 起動中のみ）：RemoteControl の応答、テスト用スクリプトで `getFlagDomeMode` の `typeof` が `function` になること（2.6 の不具合の確定テスト）、`getCurrentMinFps.ssc` を実行して結果ファイルに `SafeInitFactor` が新たに書かれること
+
 ## 付記 ― 経緯
 
 | 日付 | 内容 | commit |
