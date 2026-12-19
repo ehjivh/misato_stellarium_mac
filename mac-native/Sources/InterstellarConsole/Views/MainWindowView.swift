@@ -13,6 +13,34 @@ struct MainWindowView: View {
         viewModel.settings.useLargeGUI
     }
 
+    private enum ActiveSheet: Identifiable {
+        case date
+        case media
+
+        var id: String {
+            switch self {
+            case .date: return "date"
+            case .media: return "media"
+            }
+        }
+    }
+
+    private var activeSheet: Binding<ActiveSheet?> {
+        Binding(
+            get: {
+                if viewModel.showDateSheet { return .date }
+                if viewModel.showMediaSheet { return .media }
+                return nil
+            },
+            set: { newValue in
+                if newValue == nil {
+                    viewModel.showDateSheet = false
+                    viewModel.showMediaSheet = false
+                }
+            }
+        )
+    }
+
     var body: some View {
         VStack(spacing: 4) {
             // 上部バー（.fr_guitab 相当）
@@ -38,14 +66,17 @@ struct MainWindowView: View {
         .padding(6)
         .background(ISCTheme.background)
         .frame(minWidth: 960, minHeight: 620)
-        .sheet(isPresented: $viewModel.showDateSheet) {
-            DatePanelStubView(large: large) {
-                viewModel.showDateSheet = false
-            }
-        }
-        .sheet(isPresented: $viewModel.showMediaSheet) {
-            MediaPanelStubView(large: large, isHostMode: viewModel.activeMode.isHostMode) {
-                viewModel.showMediaSheet = false
+        // 同一 View への .sheet 重ね掛けは片方が表示されないことがあるため、単一の sheet(item:) に集約する
+        .sheet(item: activeSheet) { sheet in
+            switch sheet {
+            case .date:
+                DatePanelStubView(large: large) {
+                    viewModel.showDateSheet = false
+                }
+            case .media:
+                MediaPanelStubView(large: large, isHostMode: viewModel.activeMode.isHostMode) {
+                    viewModel.showMediaSheet = false
+                }
             }
         }
     }

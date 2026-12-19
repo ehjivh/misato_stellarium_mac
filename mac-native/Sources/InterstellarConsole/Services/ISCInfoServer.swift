@@ -106,6 +106,9 @@ final class ISCInfoServer: @unchecked Sendable {
                         let message = "待ち受け失敗: \(error.localizedDescription)"
                         self.onStateChange(.failed(message))
                         self.onLog("[8091] \(message)")
+                        // cancel() で .cancelled が飛び .stopped に上書きされるのを防ぐ
+                        self.listener?.stateUpdateHandler = nil
+                        self.listener?.newConnectionHandler = nil
                         self.listener?.cancel()
                         self.listener = nil
                     case .cancelled:
