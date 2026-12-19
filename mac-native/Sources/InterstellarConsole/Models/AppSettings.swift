@@ -1,0 +1,84 @@
+import Foundation
+
+/// アプリ設定（JSON 永続化対象）
+/// 既存の ~/Library/Application Support/Stellarium/ 配下（config.ini 等）と衝突しないよう、
+/// 専用サブディレクトリ isc-mac-native/settings.json に保存する。
+struct AppSettings: Codable, Equatable, Sendable {
+    /// Stellarium RemoteControl のベース URL（既定 http://localhost:8090）
+    var stellariumBaseURL: String
+    /// ISC Info Server の待ち受けポート（既定 8091）
+    var infoServerPort: UInt16
+    /// ISC Info Server のドキュメントルート（Stellarium の入出力ディレクトリ）
+    var infoServerRootPath: String
+    /// Stellarium 内の ISC スクリプトディレクトリ名（localConfig.ssc の stellarium_script_dir 相当）
+    var scriptDirectoryName: String
+    /// 引数未指定時に使う起動モード
+    var defaultLaunchMode: LaunchMode
+    /// Large GUI 表示フラグ
+    var useLargeGUI: Bool
+    /// 外部エディタ利用フラグ（Host 版 Tcl 既定値に合わせて true）
+    var useExternalEditor: Bool
+    /// Stellarium 表示言語設定（Options 欄の Lang）
+    var appLanguage: String
+    /// Host モード起動時に ISC Info Server（8091）を自動起動するかどうか
+    var autoStartInfoServer: Bool
+
+    /// macOS における Stellarium 入出力ディレクトリ既定値（system-proc.tcl 互換）
+    static var defaultStellariumIODirectoryPath: String {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library")
+            .appendingPathComponent("Application Support")
+            .appendingPathComponent("Stellarium")
+            .path
+    }
+
+    /// 既定設定
+    static let `default` = AppSettings(
+        stellariumBaseURL: "http://localhost:8090",
+        infoServerPort: 8091,
+        infoServerRootPath: defaultStellariumIODirectoryPath,
+        scriptDirectoryName: "interstellar-console",
+        defaultLaunchMode: .navi,
+        useLargeGUI: false,
+        useExternalEditor: true,
+        appLanguage: "ja_JP",
+        autoStartInfoServer: true
+    )
+
+    init(
+        stellariumBaseURL: String,
+        infoServerPort: UInt16,
+        infoServerRootPath: String,
+        scriptDirectoryName: String,
+        defaultLaunchMode: LaunchMode,
+        useLargeGUI: Bool,
+        useExternalEditor: Bool,
+        appLanguage: String,
+        autoStartInfoServer: Bool
+    ) {
+        self.stellariumBaseURL = stellariumBaseURL
+        self.infoServerPort = infoServerPort
+        self.infoServerRootPath = infoServerRootPath
+        self.scriptDirectoryName = scriptDirectoryName
+        self.defaultLaunchMode = defaultLaunchMode
+        self.useLargeGUI = useLargeGUI
+        self.useExternalEditor = useExternalEditor
+        self.appLanguage = appLanguage
+        self.autoStartInfoServer = autoStartInfoServer
+    }
+
+    /// 将来フェーズで設定項目が増減しても既存 settings.json を安全に読めるようにする
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let fallback = AppSettings.default
+        self.stellariumBaseURL = try container.decodeIfPresent(String.self, forKey: .stellariumBaseURL) ?? fallback.stellariumBaseURL
+        self.infoServerPort = try container.decodeIfPresent(UInt16.self, forKey: .infoServerPort) ?? fallback.infoServerPort
+        self.infoServerRootPath = try container.decodeIfPresent(String.self, forKey: .infoServerRootPath) ?? fallback.infoServerRootPath
+        self.scriptDirectoryName = try container.decodeIfPresent(String.self, forKey: .scriptDirectoryName) ?? fallback.scriptDirectoryName
+        self.defaultLaunchMode = try container.decodeIfPresent(LaunchMode.self, forKey: .defaultLaunchMode) ?? fallback.defaultLaunchMode
+        self.useLargeGUI = try container.decodeIfPresent(Bool.self, forKey: .useLargeGUI) ?? fallback.useLargeGUI
+        self.useExternalEditor = try container.decodeIfPresent(Bool.self, forKey: .useExternalEditor) ?? fallback.useExternalEditor
+        self.appLanguage = try container.decodeIfPresent(String.self, forKey: .appLanguage) ?? fallback.appLanguage
+        self.autoStartInfoServer = try container.decodeIfPresent(Bool.self, forKey: .autoStartInfoServer) ?? fallback.autoStartInfoServer
+    }
+}
