@@ -100,33 +100,114 @@ ctest --preset linux
   - 非 `GET` → `501 Not Implemented`
   - ポート競合などで起動できない場合はログに警告を出し、アプリ本体はそのまま継続します
 
-## 配布手順と Qt ライセンス（LGPL v3）
+## インストーラー
 
-### Windows
+本プロジェクトは CMake の `install()` / `CPack` と、各 OS 向けの Qt 展開ツールを組み合わせてインストーラーを生成します。
+
+> **重要:** **CPack 単体では Qt 本体の DLL / framework / プラグインは同梱されません。**  
+> Windows では `windeployqt`、macOS では `macdeployqt` を先に実行してから `cpack` を呼んでください。`packaging/` 配下のスクリプトを使うとこの順序をまとめて実行できます。
+
+### 成果物の命名規則
+
+パッケージ名は `InterstellarConsole`、ベンダー名は `Misato Observatory`、バージョンは `native-qt/CMakeLists.txt` の `project(... VERSION ...)` から自動取得します。
+
+| OS | 形式 | ファイル名規則 |
+| --- | --- | --- |
+| Windows | NSIS インストーラー | `InterstellarConsole-<version>-windows-x64.exe`（環境に応じ `x86` / `arm64`） |
+| macOS | DMG ディスクイメージ | `InterstellarConsole-<version>-macos.dmg` |
+| Linux（検証用） | TGZ アーカイブ | `InterstellarConsole-<version>-linux-<arch>.tar.gz` |
+
+いずれのパッケージにも `README.md` と Qt の LGPL v3 案内ファイル（`packaging/LICENSE.Qt.txt`）が同梱されます。
+
+### Windows（NSIS `.exe` インストーラー）
+
+前提：CMake 3.21 以上、Qt 6.4 以上、Visual Studio 2022（または MinGW-w64）、NSIS 3.03 以上（`makensis.exe`）。  
+なお、NSIS が未導入の環境でも CMake の configure は失敗しません（既定ジェネレータが `ZIP` に切り替わります）。
+
+#### 生成手順
+
+`native-qt/` ディレクトリで PowerShell を開き、`packaging\windows\build-installer.ps1` を実行します。
 
 ```powershell
-C:\Qt\<version>\msvc2022_64\bin\windeployqt.exe --release build\windows-msvc\Release\interstellar-console.exe
+# MSVC 2022 を使う場合（既定）
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1 -QtDir "C:\Qt\<version>\msvc2022_64"
+
+# 環境変数 QT_DIR を指定する場合
+$env:QT_DIR = "C:\Qt\<version>\msvc2022_64"
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1
+
+# MinGW を使う場合
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1 -QtDir "C:\Qt\<version>\mingw_64" -Preset windows-mingw
 ```
 
-MinGW 版を使う場合は対応する `mingw_64\bin\windeployqt.exe` を実行してください。
+Windows の既定の実行ポリシーではローカルの `.ps1` がブロックされる場合があります。上記のように `-ExecutionPolicy Bypass` で一時回避するか、必要に応じて `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を設定してください。
 
-### macOS
+インストーラーはスタートメニューショートカット、任意のデスクトップショートカット（インストールオプションのチェックボックスで切替）、アンインストーラー、日本語／英語表示（Windows の表示言語に応じて自動選択）を備えます。既定のインストール先は `C:\Program Files\InterstellarConsole`（`bin\interstellar-console.exe`）です。
+
+#### SmartScreen 警告とコード署名
+
+- 現在配布するインストーラーは **未署名** です。そのため Windows で実行すると Microsoft Defender SmartScreen が「Windows によって PC が保護されました」と警告を表示する場合があります。
+- 配布元を信頼できる場合に限り、「詳細情報」→「実行」でインストールを進められます。
+- 外部へ広く一般配布する場合や組織端末での警告を抑止したい場合は、**コード署名証明書（EV または OV）による `signtool` 署名が必要** です（内部検証や限定配布のみなら未署名でも動作します）。
+
+### macOS（DMG ディスクイメージ）
+
+前提：CMake 3.21 以上、Qt 6.4 以上（`bin/macdeployqt` を含む）、Xcode Command Line Tools。  
+`CMakeLists.txt` の `MACOSX_BUNDLE` 設定と `packaging/macos/Info.plist.in` により、Bundle Identifier（`jp.misato.interstellar-console`）、表示名（`Interstellar Console`）、最小 macOS バージョン（既定 `12.0`）が設定されます。
+
+#### 生成手順
+
+`native-qt/` ディレクトリで `packaging/macos/build-dmg.sh` を実行します。
 
 ```bash
-/opt/homebrew/opt/qt/bin/macdeployqt build/macos/interstellar-console.app
+# 引数で Qt パスを渡す場合（例: Homebrew Qt）
+./packaging/macos/build-dmg.sh /opt/homebrew/opt/qt
+
+# 環境変数 QT_DIR で渡す場合（例: Qt Online Installer）
+QT_DIR="$HOME/Qt/<version>/macos" ./packaging/macos/build-dmg.sh
 ```
 
-配布前にコード署名と公証（notarization）を行う場合は、環境に合わせた証明書で実施してください。
+スクリプトは `macdeployqt` を **`-dmg` オプションなし** で実行して `.app` バンドル内に Qt framework / プラグインを展開し、その後 `cpack -G DragNDrop` で DMG を 1 つだけ生成します（DMG の二重生成を避け、`/Applications` シンボリックリンク・`README.md`・`LICENSE.Qt.txt` をまとめて配置するため）。
+
+#### Gatekeeper 警告・コード署名・公証（Notarization）
+
+- 現在生成される `.app` / `.dmg` は **未署名・未公証** です。そのため macOS で開くと Gatekeeper により「開発元を検証できないため開けません」等の警告が表示される場合があります。
+- 手元で動作を確認する場合は、Finder で右クリック（Control+クリック）→「開く」、または「システム設定」→「プライバシーとセキュリティ」から許可して起動します。
+- 外部へ一般配布する場合は、**Apple Developer ID Application 証明書によるコード署名と、`notarytool` による公証（および `stapler staple`）が実質必須** です。手順の概要は次の通りです。
+  1. `macdeployqt` 実行後の `.app` を `codesign --deep --force --options runtime --timestamp` で署名する。
+  2. `cpack -G DragNDrop` で DMG を作成し、DMG 自体も `codesign` で署名する。
+  3. `xcrun notarytool submit <dmg> --wait` で Apple へ提出し、承認後に `xcrun stapler staple <dmg>` でチケットを添付する。
+
+### Linux（CPack TGZ によるパッケージ検証）
+
+Linux ではインストーラー形式の配布は対象外ですが、CMake / `install()` / `CPack` 構成の確認として TGZ を生成できます。
+
+```bash
+cmake --preset linux
+cmake --build --preset linux
+ctest --preset linux
+(cd build/linux && cpack -G TGZ)
+tar -tzvf build/linux/InterstellarConsole-*-linux-*.tar.gz
+```
+
+### GitHub Actions での自動生成
+
+Windows / macOS のマトリクスビルド・テスト・インストーラー生成・Release 添付用のワークフロー案を [`packaging/github-actions-build.yml`](packaging/github-actions-build.yml) に用意しています。
+
+- 有効化する際は、リポジトリ直下の `.github/workflows/build-native-qt.yml` へコピーしてください（push 経路の制約により `native-qt/packaging/` に配置しています）。
+- `main` ブランチへの push / PR / 手動実行では成果物（`.exe` / `.dmg`）が Actions Artifact として保存されます。
+- `v*` 形式のタグ push 時には、`contents: write` 権限を用いて GitHub Release へ成果物と `SHA256SUMS.txt` が自動添付されます。
+- 署名・公証用の Secrets は未設定でもそのまま動作し（未署名成果物を生成）、必要な Secrets を登録した場合のみ署名・公証ステップが実行されます。登録する Secret 名の一覧はワークフローファイル冒頭コメントを参照してください。
 
 ### Qt LGPL v3 に関する前提
 
 - 本アプリは **Qt 6 を動的リンク** して配布する前提です（`windeployqt` / `macdeployqt` は DLL / framework を同梱する形式）。
-- 配布物には LGPL v3 のライセンス文・Qt 使用表記を含め、利用者が Qt ライブラリを差し替えられる状態（動的リンク維持）を保ってください。
-- 静的リンクで配布する場合は、Qt 商用ライセンスまたは GPL/LGPL の再リンク義務への対応が必要になります。
+- 同梱する [`packaging/LICENSE.Qt.txt`](packaging/LICENSE.Qt.txt) にはライセンス種別・LGPL v3 本文と Qt ソースコードの入手先・同梱時の注意を記載しています（Qt 本体のライセンス全文は複製していません）。
+- 配布時は動的リンクを維持し、利用者が Qt 共有ライブラリを差し替えられる状態を保ってください。静的リンクで配布する場合は、Qt 商用ライセンスまたは LGPL v3 の再リンク義務への対応が必要です。
 
 ## 既知の制限（フェーズ1時点）
 
-- Windows / macOS 実機でのビルド、`windeployqt` / `macdeployqt` によるパッケージ化は本環境（Linux）では未検証です。
+- Windows / macOS 実機でのビルド、`windeployqt` / `macdeployqt` による展開、NSIS インストーラー（`.exe`）・DMG 生成、および `packaging/windows/build-installer.ps1`・`packaging/macos/build-dmg.sh`・GitHub Actions ワークフローの実運用は本環境（Linux）では未検証です。
 - 起動中の実機 Stellarium との HTTP 通信は未検証です（URL 生成・フォームエンコード・JSON パースを単体テストで検証済み）。
 - `General` / `Constellation`（上記結線済みを除く）/ 季節別 4 種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` の大半のボタンは骨格配置のみで未結線です。
 - `日時` GUI、`Media` GUI、`isc-scheduler`、`date-monitor`、`black-mask`、`isc-prepare`、Remote モードの自動追従、Stellarium の起動・終了制御は未実装です。

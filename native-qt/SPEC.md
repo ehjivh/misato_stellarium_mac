@@ -103,3 +103,24 @@ Tcl 版実測値を QSS で一括適用する。
 - `reference/`、ルートの `INVENTORY.md`・`SPEC.md` は変更しない。
 - 個人情報・認証情報・実ネットワークアドレスをコードやドキュメントに書かない。
 - 既存 `.ssc` / `.inc` の仕様変更を前提にしない。
+
+## 10. 配布方式の決定事項
+
+- **パッケージ共通仕様**
+  - CMake / `install()` / `CPack` でパッケージ設定を一元管理する。
+  - パッケージ名は `InterstellarConsole`、ベンダー名は `Misato Observatory`、バージョンは `project(... VERSION ...)` から取得する。
+  - CPack 単体では Qt 本体の DLL / framework / プラグインは同梱されないため、`windeployqt` / `macdeployqt` を先に実行してから `cpack` を呼ぶ前提とする。
+  - LGPL v3 対応として、Qt の動的リンクを維持し、ライセンス全文を複製しない案内ファイル（`packaging/LICENSE.Qt.txt`）と `README.md` を各パッケージに同梱する。
+- **Windows：NSIS 採用理由**
+  - 採用形式：CPack `NSIS` ジェネレータ（`InterstellarConsole-<version>-windows-<arch>.exe`）。
+  - 理由：WiX 等と比べて導入・保守が軽く、GitHub Actions（`windows-latest`）で扱いやすい。スタートメニューショートカット、任意のデスクトップショートカット、アンインストーラー、Windows 表示言語に応じた日本語／英語対応を標準テンプレートだけで実現できるため。
+  - `makensis` が無い環境でも CMake の configure が失敗しないよう、未検出時は既定ジェネレータを `ZIP` へ切り替える。
+  - CPack 既定の NSIS テンプレートは ANSI モードのため、UTF-8 日本語ライセンス表示の文字化けを避ける目的でライセンスページ表示を省略し、`LICENSE.Qt.txt` の同梱とスタートメニューリンクで案内する。
+- **macOS：DMG 方式**
+  - 採用形式：カスタム `packaging/macos/Info.plist.in`（Bundle Identifier、表示名、最小 macOS バージョン `12.0` 等）＋ `macdeployqt`（`-dmg` なし）＋ CPack `DragNDrop`（`InterstellarConsole-<version>-macos.dmg`）。
+  - 理由：`macdeployqt -dmg` と `CPack DragNDrop` を併用すると DMG が二重生成されるため、前者で `.app` への Qt 展開のみを行い、後者で `/Applications` リンク・`README.md`・`LICENSE.Qt.txt` をまとめて DMG 化する単一方式とした。これにより命名規則とボリューム名を CMake 側で一元管理でき、将来 `.app` への `codesign` を間に挟みやすい。
+- **コード署名・公証の方針**
+  - 当面は **未署名・未公証** とし、Windows SmartScreen / macOS Gatekeeper の警告が出る前提と回避方法を README に明記する。
+  - 将来対応として、GitHub Actions ワークフロー案（`packaging/github-actions-build.yml`）に Secrets 設定時のみ署名・公証を実行する条件分岐をあらかじめ組み込む。
+- **Linux**
+  - インストーラー配布対象外。CPack `TGZ`（`InterstellarConsole-<version>-linux-<arch>.tar.gz`）で `install()` / `CPack` 構成を検証する。

@@ -4,6 +4,18 @@ build-*/
 cmake-build-*/
 CMakeUserPresets.json
 
+# パッケージ・インストーラー生成物
+_CPack_Packages/
+CPackConfig.cmake
+CPackSourceConfig.cmake
+windeploy/
+dist/
+*.exe
+*.dmg
+*.tar.gz
+*.tgz
+*.zip
+
 # エディタ・OS 固有ファイル
 .DS_Store
 Thumbs.db

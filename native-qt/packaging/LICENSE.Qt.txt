@@ -1,0 +1,40 @@
+Interstellar Console - Qt 6 ライセンス表記・入手先案内
+======================================================
+
+Interstellar Console（Qt 6 Widgets 版）は、GUI・ネットワーク・テスト等の
+基盤として Qt 6（Qt6Core / Qt6Gui / Qt6Widgets / Qt6Network 等）を利用しています。
+
+本ファイルはライセンス全文を複製せず、ライセンス種別・入手先・配布時の
+同梱方法のみを案内するものです。
+
+1. ライセンス種別
+-----------------
+Qt 6 オープンソース版の主要モジュール（Widgets / Network 等）は、
+GNU Lesser General Public License v3.0（LGPL v3）等の条件の下で提供されています。
+正確な適用条件は、利用した Qt バージョンおよび各モジュールに付属する
+ライセンス文書を確認してください。
+
+2. ライセンス全文およびソースコードの入手先
+--------------------------------------------
+- GNU LGPL v3.0 本文（HTML）:
+  https://www.gnu.org/licenses/lgpl-3.0.html
+- GNU LGPL v3.0 本文（テキスト）:
+  https://www.gnu.org/licenses/lgpl-3.0.txt
+- Qt ライセンス案内（公式）:
+  https://www.qt.io/licensing/
+- Qt 公式ソースコードアーカイブ:
+  https://download.qt.io/official_releases/qt/
+
+3. 動的リンク配布と同梱時の注意
+-------------------------------
+- 本アプリは Qt 6 を動的リンク（Windows: DLL、macOS: framework）で利用する
+  前提でビルド・配布されます。
+- 利用者が Qt 共有ライブラリを互換バージョンへ差し替えられる状態（動的リンク維持）
+  を保ってください。静的リンクで配布する場合は、Qt 商用ライセンスまたは
+  LGPL v3 の再リンク義務への対応が必要です。
+- バイナリパッケージを一般配布する際は、ビルドに用いた Qt インストール先の
+  Licenses/ ディレクトリ（LGPL v3 本文や ThirdParty 通知等）を確認し、
+  必要に応じて該当ライセンス文書を配布物へ同梱してください。
+- Windows では windeployqt、macOS では macdeployqt を使って Qt ランタイムを
+  同梱します（CPack 単体では Qt の DLL / framework / プラグインは入りません）。
+- 本アプリは Qt 本体のコードを改変していません。
