@@ -1,0 +1,17 @@
+# ビルド生成物
+build/
+build-*/
+cmake-build-*/
+CMakeUserPresets.json
+
+# エディタ・OS 固有ファイル
+.DS_Store
+Thumbs.db
+*.user
+*.user.*
+.vscode/
+.idea/
+
+# 実行時データ
+isc_io/
+isc_remote/

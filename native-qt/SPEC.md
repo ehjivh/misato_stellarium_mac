@@ -1,0 +1,105 @@
+# Interstellar Console クロスプラットフォーム・ネイティブ版（Qt 6）仕様書 v0.1
+
+## 1. 目的
+
+既存 Tcl/Tk 版 Interstellar Console（ISC）の GUI を、**Windows と macOS の両方で動く単一コードベースのネイティブアプリ**として再実装する。
+既存の Tcl 版（`reference/`）および Stellarium 内で動く `.ssc` / `.inc` スクリプトは変更せず、そのまま共有利用する。
+成果物はすべて `native-qt/` 配下に配置する。
+
+## 2. 前提と規模
+
+- 置き換え対象は Tcl 層（`misato-gui.tcl`、`date-gui.tcl`、`media-gui.tcl`、`iscserv.tcl` など計 18 ファイル）。
+- Stellarium 側の `.ssc` / `.inc` スクリプト仕様の変更は前提にしない。
+- 完全同等化はフェーズ 1〜4 に分けて段階的に進める。
+
+## 3. 技術選定と理由
+
+採用技術：**Qt 6 Widgets（C++17）+ CMake**（使用モジュール：`Widgets` / `Network` / `Test` のみ。QML・サードパーティ依存なし）。
+
+### 選定理由
+
+1. **Stellarium 本体との整合性**：Stellarium 自体が Qt（C++）製であり、ビルド環境・配布形態（`windeployqt` / `macdeployqt`）・保守スキルの整合が高い。
+2. **Tcl/Tk 版レイアウトとの相性**：Tk の `labelframe`＋ボタン列タブ＋高密度フォームを、`QGroupBox` とレイアウトマネージャ、一括スタイルシート（QSS）で素直に再現できる。
+3. **標準ライブラリだけで完結**：`QNetworkAccessManager`、`QTcpServer`、`QSettings`、`QtTest` が標準で揃い、サードパーティ依存ゼロを満たせる。
+4. **単一コードベース**：Windows / macOS（＋ Linux 開発環境）を同じ C++17 ソースと CMake プロジェクトでビルド・テストできる。
+
+### 他候補との比較（簡潔版）
+
+| 技術候補 | 利点 | 本件での課題 | 判定 |
+| --- | --- | --- | --- |
+| **Qt 6 Widgets（C++17）** | 単一コードベース、Stellarium と同系統、Tk 風高密度 UI に強い、標準機能だけで完結 | LGPL v3 動的リンク配布の配慮が必要 | **採用** |
+| **Tauri（Rust + WebView）** | 軽量でクロスプラットフォーム | Web フロントエンド＋Node/npm 依存が増え、デスクトップ固有の同期や高密度パネル設計が二重化する | 不採用 |
+| **Avalonia（.NET / C#）** | 単一コードベースで XAML ベース | .NET ランタイム同梱・配布構成が増え、Stellarium の Qt/C++ 文化圏から離れる | 不採用 |
+| **SwiftUI + WinUI 3** | 各 OS で最もネイティブな見た目 | コードベースが 2 つになり保守コストが倍増する（画面・通信・サーバを二重実装） | 不採用 |
+
+## 4. アーキテクチャ（フェーズ1）
+
+```
+[ISC Qt 版 (native-qt)] --HTTP 8090--> [Stellarium RemoteControl]
+   |                                        |
+   |  GET  /api/main/status                 | .ssc / direct を実行
+   |  POST /api/scripts/run                 v
+   |  POST /api/scripts/direct       [scripts/interstellar-console/]
+   |
+   +-- ISC Info Server (HTTP 8091, QTcpServer)
+       host モード（navi/dome/gui）で自動起動、remote モードでは起動しない
+       GET /               -> "ok\r\n"
+       GET /new_remote_id  -> isc_remote/1..9 の排他割当（IP 単位）
+       GET /<path>         -> IO ディレクトリ内ファイル配信（.. 防御付き）
+       非 GET              -> 501 Not Implemented
+```
+
+### レイヤー構成
+
+- `src/core/`：起動モード引数解析（`LaunchMode`）、`QSettings` 永続化（`AppSettingsStore`）
+- `src/network/`：`StellariumClient`（非同期 HTTP、5 秒タイムアウト、URL・フォームエンコードの純粋関数、JSON 要約パーサ）
+- `src/server/`：`IscInfoServer`（`QTcpServer`、起動時 `isc_remote/1..9` 掃除、IPv4-mapped IPv6 正規化、パストラバーサル拒否）
+- `src/ui/`：`Theme`（QSS ダークテーマ）、`MainWindow`、各パネル（`QGroupBox` ベース）
+- `tests/`：Qt Test 4 スイート（ネットワーク・サーバ・引数/設定・UI スモーク）
+
+## 5. UI 同等性（ダークテーマ配色）
+
+Tcl 版実測値を QSS で一括適用する。
+
+| 要素 | 色 |
+| --- | --- |
+| 背景 | `#000000` |
+| 通常ボタン背景 / 文字 | `#383838` / `#ff6060` |
+| 選択中タブ背景 / 文字 | `#d08000` / `#000000` |
+| ラベル文字 | `#ff5050` |
+| セクション見出し背景 / 文字 | `#501010` / `#ff7070` |
+| 入力欄背景 / 文字 | `#303030` / `#ffe000` |
+| 終了ボタン（`終`）背景 / 文字 | `#701010` / `#ff9090` |
+| `Reload` ボタン背景 | `#203060` |
+
+上部バー（`GUI` フレーム＋`Selection` 8 タブ）、中央パネル群（タブごとに `INVENTORY.md` の構成どおり切替）、下部バー（`Log / Send or Exec an SSC`＋`Options`）で構成する。
+
+## 6. 設定の永続化
+
+`QSettings("MisatoObservatory", "InterstellarConsole")` を使い、以下を保存・復元する。
+
+- Stellarium 接続先ホスト / ポート / スクリプトディレクトリ
+- ISC Info Server ポート / IO ディレクトリ（既定 `<アプリ実行ディレクトリ>/isc_io`）
+- 起動モード（`navi` / `dome` / `gui` / `remote`）
+- Large GUI（フォント拡大）
+- 外部 Editor フラグ、App Language
+- ウィンドウサイズ
+
+## 7. 送信の安全性制約
+
+- `POST /api/scripts/direct` および `run` は `application/x-www-form-urlencoded; charset=utf-8` でパーセントエンコードして送信する。
+- `direct` に複数行（`\n` / `\r`）を送ると Stellarium がクラッシュする恐れがあるため、送信前に拒否してログへ理由を出す。
+- 複数命令が必要なボタン（星座絵 `1`〜`5` など）はキュー経由で 1 行ずつ順序送信する。
+
+## 8. フェーズ計画
+
+- **フェーズ1**：棚卸し対応付け、CMake プロジェクト、全パネル配置、ダークテーマ、`StellariumClient` 基盤＋主要ボタン結線、`ISC Info Server` 互換、設定永続化、単体テスト、ドキュメント
+- **フェーズ2**：Selection 系全ボタンの `.ssc` / `direct` 結線、`objects_*.txt` 読込、HTML 整形
+- **フェーズ3**：`date-gui.tcl` / `media-gui.tcl` の同等実装
+- **フェーズ4**：`isc-scheduler` / `isc-prepare` / `date-monitor` / `black-mask` / プロセス管理 / Remote 詳細 / Dome 詳細 / 日英切替
+
+## 9. 制約
+
+- `reference/`、ルートの `INVENTORY.md`・`SPEC.md` は変更しない。
+- 個人情報・認証情報・実ネットワークアドレスをコードやドキュメントに書かない。
+- 既存 `.ssc` / `.inc` の仕様変更を前提にしない。

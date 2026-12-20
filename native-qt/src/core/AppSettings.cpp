@@ -1,0 +1,99 @@
+#include "core/AppSettings.h"
+
+namespace isc {
+namespace {
+
+constexpr const char *kKeyHost = "connection/host";
+constexpr const char *kKeyPort = "connection/port";
+constexpr const char *kKeyScriptDir = "connection/scriptDir";
+constexpr const char *kKeyInfoServerPort = "server/port";
+constexpr const char *kKeyIoDirectory = "server/ioDirectory";
+constexpr const char *kKeyMode = "app/mode";
+constexpr const char *kKeyLargeGui = "ui/largeGui";
+constexpr const char *kKeyExternalEditor = "ui/externalEditor";
+constexpr const char *kKeyAppLanguage = "ui/appLanguage";
+constexpr const char *kKeyWindowSize = "ui/windowSize";
+
+quint16 readPort(const QSettings &settings, const char *key, quint16 fallback)
+{
+    bool ok = false;
+    const int value = settings.value(QLatin1String(key), fallback).toInt(&ok);
+    if (!ok || value <= 0 || value > 65535) {
+        return fallback;
+    }
+    return static_cast<quint16>(value);
+}
+
+} // namespace
+
+AppSettingsData AppSettingsStore::load(const QString &defaultIoDirectory)
+{
+    QSettings settings(QString::fromLatin1(kOrganizationName),
+                       QString::fromLatin1(kApplicationName));
+    return loadFrom(settings, defaultIoDirectory);
+}
+
+void AppSettingsStore::save(const AppSettingsData &data)
+{
+    QSettings settings(QString::fromLatin1(kOrganizationName),
+                       QString::fromLatin1(kApplicationName));
+    saveTo(settings, data);
+    settings.sync();
+}
+
+AppSettingsData AppSettingsStore::loadFrom(QSettings &settings, const QString &defaultIoDirectory)
+{
+    AppSettingsData data;
+
+    const QString host = settings.value(QLatin1String(kKeyHost), data.stellariumHost).toString().trimmed();
+    data.stellariumHost = host.isEmpty() ? QStringLiteral("localhost") : host;
+
+    data.stellariumPort = readPort(settings, kKeyPort, 8090);
+
+    const QString scriptDir = settings.value(QLatin1String(kKeyScriptDir), data.scriptDir).toString().trimmed();
+    data.scriptDir = scriptDir.isEmpty() ? QStringLiteral("interstellar-console") : scriptDir;
+
+    data.infoServerPort = readPort(settings, kKeyInfoServerPort, 8091);
+
+    const QString ioDir = settings.value(QLatin1String(kKeyIoDirectory), QString()).toString().trimmed();
+    data.ioDirectory = ioDir.isEmpty() ? defaultIoDirectory : ioDir;
+
+    LaunchMode mode = LaunchMode::Gui;
+    const QString modeText = settings.value(QLatin1String(kKeyMode), QStringLiteral("gui")).toString();
+    if (launchModeFromString(modeText, &mode)) {
+        data.launchMode = mode;
+    }
+
+    data.largeGui = settings.value(QLatin1String(kKeyLargeGui), false).toBool();
+    data.externalEditor = settings.value(QLatin1String(kKeyExternalEditor), false).toBool();
+
+    const QString lang = settings.value(QLatin1String(kKeyAppLanguage), data.appLanguage).toString().trimmed();
+    if (!lang.isEmpty()) {
+        data.appLanguage = lang;
+    }
+
+    const QSize size = settings.value(QLatin1String(kKeyWindowSize), data.windowSize).toSize();
+    if (size.isValid() && size.width() >= 640 && size.height() >= 480) {
+        data.windowSize = size;
+    }
+
+    return data;
+}
+
+void AppSettingsStore::saveTo(QSettings &settings, const AppSettingsData &data)
+{
+    settings.setValue(QLatin1String(kKeyHost), data.stellariumHost.trimmed());
+    settings.setValue(QLatin1String(kKeyPort), static_cast<int>(data.stellariumPort));
+    settings.setValue(QLatin1String(kKeyScriptDir), data.scriptDir.trimmed());
+    settings.setValue(QLatin1String(kKeyInfoServerPort), static_cast<int>(data.infoServerPort));
+    settings.setValue(QLatin1String(kKeyIoDirectory), data.ioDirectory.trimmed());
+    settings.setValue(QLatin1String(kKeyMode), launchModeToString(data.launchMode));
+    settings.setValue(QLatin1String(kKeyLargeGui), data.largeGui);
+    settings.setValue(QLatin1String(kKeyExternalEditor), data.externalEditor);
+    settings.setValue(QLatin1String(kKeyAppLanguage), data.appLanguage);
+    if (data.windowSize.isValid()) {
+        settings.setValue(QLatin1String(kKeyWindowSize), data.windowSize);
+    }
+}
+
+} // namespace isc
