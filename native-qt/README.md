@@ -80,7 +80,7 @@ ctest --preset linux
 | `--mode remote` | Remote モード（`終` ボタン非表示、Info Server は起動しない） |
 | `-h`, `--help` | 使い方を表示して終了 |
 
-設定タブ（Configuration パネル）で変更した接続先（既定 `http://localhost:8090`）、スクリプトディレクトリ（既定 `interstellar-console`）、Info Server ポート（既定 `8091`）、IO ディレクトリ（既定 `<実行ファイル配置先>/isc_io`）、起動モード、Large GUI（フォント拡大）、ウィンドウサイズは `QSettings`（組織名 `MisatoObservatory` / アプリ名 `InterstellarConsole`）へ保存されます。
+設定タブ（Configuration パネル）で変更した接続先（既定 `http://localhost:8090`）、スクリプトディレクトリ（既定 `interstellar-console`）、Info Server ポート（既定 `8091`）、IO ディレクトリ（既定 `<QStandardPaths::AppDataLocation>/isc_io`、`isc_remote/` もこの配下に作成）、起動モード、Large GUI（フォント拡大）、ウィンドウサイズは `QSettings`（組織名 `MisatoObservatory` / アプリ名 `InterstellarConsole`）へ保存されます。MSIX パッケージのようにインストール先が読み取り専用の環境でも問題なく動作するよう、実行ファイル隣には書き込みません（NSIS 版・ポータブル実行でも同じ既定値を使用し、設定タブから任意の場所へ変更できます）。
 
 ## フェーズ1で動作する主な機能
 
@@ -114,6 +114,7 @@ ctest --preset linux
 | OS | 形式 | ファイル名規則 |
 | --- | --- | --- |
 | Windows | NSIS インストーラー | `InterstellarConsole-<version>-windows-x64.exe`（環境に応じ `x86` / `arm64`） |
+| Windows | MSIX パッケージ | `InterstellarConsole-<version>-windows-x64.msix` |
 | macOS | DMG ディスクイメージ | `InterstellarConsole-<version>-macos.dmg` |
 | Linux（検証用） | TGZ アーカイブ | `InterstellarConsole-<version>-linux-<arch>.tar.gz` |
 
@@ -149,6 +150,156 @@ Windows の既定の実行ポリシーではローカルの `.ps1` がブロッ�
 - 現在配布するインストーラーは **未署名** です。そのため Windows で実行すると Microsoft Defender SmartScreen が「Windows によって PC が保護されました」と警告を表示する場合があります。
 - 配布元を信頼できる場合に限り、「詳細情報」→「実行」でインストールを進められます。
 - 外部へ広く一般配布する場合や組織端末での警告を抑止したい場合は、**コード署名証明書（EV または OV）による `signtool` 署名が必要** です（内部検証や限定配布のみなら未署名でも動作します）。
+
+### Windows（MSIX 配布）
+
+既存の Win32（Qt 6 Widgets）アプリをコード変更（UWP 化）せずに **Desktop Bridge（フルトラスト方式）** でそのままパッケージ化します。マニフェスト雛形は [`packaging/windows/msix/AppxManifest.xml.in`](packaging/windows/msix/AppxManifest.xml.in)、生成スクリプトは [`packaging/windows/build-msix.ps1`](packaging/windows/build-msix.ps1) にあります。
+
+MSIX のインストール先（`C:\Program Files\WindowsApps\...`）は **読み取り専用** です。そのため本アプリでは設定を `QSettings`（Windows レジストリ／AppData 仮想化）、IO ディレクトリ（`isc_io/` およびその配下の `isc_remote/`）の既定値を `QStandardPaths::AppDataLocation` 配下に統一しており、実行ファイル隣には書き込みません（NSIS 版・ポータブル実行でも同じ既定値で動作します）。
+
+#### NSIS（`.exe`）との使い分け
+
+| 観点 | NSIS（`.exe`） | MSIX（`.msix`） |
+| --- | --- | --- |
+| 配布経路 | Web ダウンロード、共有フォルダ、USB 等の直接配布 | 自己署名によるサイドローディング、自己ホスト `.appinstaller`、将来的に Microsoft Store |
+| 更新方法 | 新版インストーラーを手動再実行して上書き | `.appinstaller`（自己ホスト）または Microsoft Store による差分更新・自動更新 |
+| アンインストール時のデータ残存 | `QSettings`（レジストリ）と AppData 配下の `isc_io/` は残る | MSIX 管理下の仮想化領域・パッケージデータは削除される（明示的に別パスを指定した `isc_io/` は残る） |
+| 書き込み先 | 既定は `QStandardPaths::AppDataLocation/isc_io`（Program Files へは書かない） | インストール先は読み取り専用。`QSettings` と `AppDataLocation/isc_io` を使用 |
+| コード署名 | 未署名でも実行可能（SmartScreen 警告あり） | **署名必須**（未署名パッケージは Windows にインストールできない） |
+
+#### アイコン画像の準備（必要サイズ一覧と生成手順）
+
+リポジトリ内に既存のアイコンアセットがないため、プレースホルダ画像は置いていません。パッケージ生成前に、以下の PNG ファイルを `native-qt/packaging/windows/msix/Assets/` へ配置してください。
+
+| ファイル名 | 必須 / 任意 | サイズ (px) | 用途 |
+| --- | --- | --- | --- |
+| `StoreLogo.png` | **必須** | 50 × 50 | アプリ一覧・Store 向けロゴ（`<Properties><Logo>`） |
+| `Square44x44Logo.png` | **必須** | 44 × 44 | タスクバー・アプリ一覧アイコン |
+| `Square150x150Logo.png` | **必須** | 150 × 150 | スタートメニューの中サイズタイル |
+| `Wide310x150Logo.png` | 任意 | 310 × 150 | ワイドタイル（マニフェストへ `<uap:DefaultTile Wide310x150Logo=...>` を追加した場合） |
+| `*.scale-200.png` 等 | 任意 | 各基準の 200% | 高 DPI ディスプレイ向けの鮮明化（例: `Square150x150Logo.scale-200.png` は 300 × 300） |
+
+正方形の高解像度マスター画像（例: `icon-1024.png`、背景透過推奨）からの生成例を示します。
+
+```bash
+# ImageMagick を使う場合
+mkdir -p native-qt/packaging/windows/msix/Assets
+magick icon-1024.png -resize 50x50   native-qt/packaging/windows/msix/Assets/StoreLogo.png
+magick icon-1024.png -resize 44x44   native-qt/packaging/windows/msix/Assets/Square44x44Logo.png
+magick icon-1024.png -resize 150x150 native-qt/packaging/windows/msix/Assets/Square150x150Logo.png
+```
+
+```bash
+# Python（Pillow）を使う場合
+python3 - <<'EOF'
+from pathlib import Path
+from PIL import Image
+
+out = Path("native-qt/packaging/windows/msix/Assets")
+out.mkdir(parents=True, exist_ok=True)
+src = Image.open("icon-1024.png").convert("RGBA")
+for name, size in [
+    ("StoreLogo.png", (50, 50)),
+    ("Square44x44Logo.png", (44, 44)),
+    ("Square150x150Logo.png", (150, 150)),
+]:
+    src.resize(size, Image.Resampling.LANCZOS).save(out / name)
+EOF
+```
+
+#### 自己署名証明書の作成手順
+
+当面は自己署名証明書で署名して配布する想定です。証明書（`.pfx` / `.cer`）とパスワードは **絶対にリポジトリへコミットしない** でください（`.gitignore` にも登録済み）。
+
+> `Subject` の値（例: `CN=Misato Observatory`）は、`AppxManifest.xml` の `Publisher` 属性と **完全一致** させる必要があります。
+
+```powershell
+# 1. コード署名用の自己署名証明書を作成（CurrentUser ストア）
+$cert = New-SelfSignedCertificate `
+    -Type Custom `
+    -Subject "CN=Misato Observatory" `
+    -KeyUsage DigitalSignature `
+    -FriendlyName "Interstellar Console MSIX Dev Cert" `
+    -CertStoreLocation "Cert:\CurrentUser\My" `
+    -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}") `
+    -NotAfter (Get-Date).AddYears(2)
+
+# 2. 署名者用の PFX（秘密鍵を含む）を書き出す（厳重保管・配布禁止）
+$password = Read-Host -Prompt "PFX のパスワードを入力" -AsSecureString
+Export-PfxCertificate `
+    -Cert $cert `
+    -FilePath "C:\path\to\outside-repo\isc-msix.pfx" `
+    -Password $password
+
+# 3. 利用者配布用の公開証明書（.cer、秘密鍵なし）を書き出す
+Export-Certificate `
+    -Cert $cert `
+    -FilePath "C:\path\to\outside-repo\isc-msix.cer"
+```
+
+#### 生成手順
+
+前提：CMake 3.21 以上、Qt 6.4 以上（`bin\windeployqt.exe` を含む）、Visual Studio 2022（または MinGW-w64）、Windows 10/11 SDK（`makeappx.exe` / `signtool.exe`）、および上記 `Assets\` 配下の必須アイコン PNG 3 種。
+
+`native-qt/` ディレクトリで PowerShell を開き、`packaging\windows\build-msix.ps1` を実行します。`makeappx.exe` / `signtool.exe` は `PATH` および `Windows Kits\10\bin` 配下を自動探索します（明示指定は `-WindowsSdkBinDir` または環境変数 `WINDOWS_SDK_BIN_DIR`）。
+
+```powershell
+# 署名付き生成（パスワードは環境変数 MSIX_CERT_PASSWORD のみで渡す）
+$env:QT_DIR = "C:\Qt\<version>\msvc2022_64"
+$env:MSIX_CERT_PATH = "C:\path\to\outside-repo\isc-msix.pfx"
+$env:MSIX_CERT_PASSWORD = "<PFX パスワード>"
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-msix.ps1
+
+# 証明書未指定（パッケージ構造の確認のみ・警告が出る／そのままではインストール不可）
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-msix.ps1 -QtDir "C:\Qt\<version>\msvc2022_64"
+```
+
+スクリプトは MSVC ビルド時に MSIX 内で実行できない `vc_redist` インストーラを混入させないため、`windeployqt` に `--no-compiler-runtime` を付けています。クリーンな Windows 環境で VC++ ランタイム不足が発生する場合は、事前に Microsoft Visual C++ 2015–2022 再頒布可能パッケージ（x64）を導入するか、Store 配布時に `Microsoft.VCLibs` フレームワーク依存をマニフェストへ追加してください。
+
+実行ポリシーでブロックされる場合は、上記のように `-ExecutionPolicy Bypass` で一時回避するか、`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を設定してください。
+
+#### インストール手順（自己署名時の証明書信頼登録と注意）
+
+自己署名証明書で署名した `.msix` をインストールするには、先に利用者側の端末で **公開証明書（`.cer` のみ）** を信頼登録する必要があります。
+
+```powershell
+# 管理者権限の PowerShell で実行（推奨: 影響範囲が狭い TrustedPeople）
+Import-Certificate -FilePath ".\isc-msix.cer" -CertStoreLocation "Cert:\LocalMachine\TrustedPeople"
+
+# 環境やポリシーによって TrustedPeople で解決しない場合は Root を使う選択肢もある
+# Import-Certificate -FilePath ".\isc-msix.cer" -CertStoreLocation "Cert:\LocalMachine\Root"
+```
+
+**安全性上の注意：**
+- `TrustedPeople`（信頼されたユーザー）は対象の発行元パッケージに限定して信頼するため、`Root`（信頼されたルート証明機関）より影響範囲が小さく安全です。原則として `TrustedPeople` を優先してください。
+- `Root` へ登録した証明書は TLS やコード署名全般で広く信頼されてしまいます。秘密鍵（`.pfx`）を **絶対に利用者へ配布せず**、署名者端末・CI Secrets のみで厳重管理してください。
+- 証明書の利用を終えた端末や漏洩が疑われる場合は、証明書マネージャー（`certlm.msc`）または `Remove-Item` で速やかに削除してください。
+
+証明書登録後、`.msix` をダブルクリック（App Installer が起動）するか、PowerShell で次を実行してインストールします。
+
+```powershell
+Add-AppxPackage -Path ".\InterstellarConsole-<version>-windows-x64.msix"
+```
+
+#### Microsoft Store 配布へ進む場合の前提
+
+一般向け配布で自己署名証明書の信頼登録を避ける場合、将来候補として Microsoft Store 配布があります。
+
+- Microsoft Partner Center での開発者アカウント登録とアプリ名の予約が必要。
+- `AppxManifest.xml` の `<Identity>`（`Name` / `Publisher`）と `<PublisherDisplayName>` を、Partner Center が発行する値へ変更する。
+- Store へ提出（`.msix` / `.msixupload`）した後の **コード署名は Microsoft Store 側が行う** ため、自己署名証明書や利用者側の信頼登録は不要になる。
+- Desktop Bridge（`runFullTrust` 制限付き機能）を使うため、提出時に理由説明と追加審査が入る。
+- 依存関係として `Microsoft.VCLibs.140.00.UWPDesktop` 等の明示が必要になる場合がある。
+
+#### `.appinstaller` による自動更新（自己ホスト）の概要
+
+Microsoft Store を使わず、天文台内サーバや自社 HTTPS サーバで自動更新を運用する選択肢として `.appinstaller` ファイル配布があります。
+
+- 構成：`InterstellarConsole.appinstaller`（XML）を Web サーバに置き、その中に自身の URI（`Uri`）と最新 `.msix` の URI（`MainPackage`）、更新チェック方針（例: `<UpdateSettings><OnLaunch HoursBetweenUpdateChecks="0" /></UpdateSettings>`）を記述する。
+- 配布条件：
+  - `.msix` は利用者端末で信頼済みの証明書（自己署名 `.cer` 登録済み、または商用コード署名証明書）で署名すること。
+  - ホスティングサーバは **HTTPS**（推奨）、適切な MIME タイプ（`.msix` → `application/msix`、`.appinstaller` → `application/appinstaller`）、およびバイト範囲リクエスト（`Accept-Ranges: bytes`）に対応すること。
+- 利用者は最初に `.appinstaller` を開いてインストールすれば、以降は起動時などに更新版が自動検知・適用されます。
 
 ### macOS（DMG ディスクイメージ）
 
@@ -195,9 +346,10 @@ tar -tzvf build/linux/InterstellarConsole-*-linux-*.tar.gz
 Windows / macOS のマトリクスビルド・テスト・インストーラー生成・Release 添付用のワークフロー案を [`packaging/github-actions-build.yml`](packaging/github-actions-build.yml) に用意しています。
 
 - 有効化する際は、リポジトリ直下の `.github/workflows/build-native-qt.yml` へコピーしてください（push 経路の制約により `native-qt/packaging/` に配置しています）。
-- `main` ブランチへの push / PR / 手動実行では成果物（`.exe` / `.dmg`）が Actions Artifact として保存されます。
+- `main` ブランチへの push / PR / 手動実行では成果物（`.exe` / `.msix` / `.dmg`）が Actions Artifact として保存されます（MSIX 用は `build-msix` ジョブ → Artifact 名 `installer-windows-msix`）。
 - `v*` 形式のタグ push 時には、`contents: write` 権限を用いて GitHub Release へ成果物と `SHA256SUMS.txt` が自動添付されます。
-- 署名・公証用の Secrets は未設定でもそのまま動作し（未署名成果物を生成）、必要な Secrets を登録した場合のみ署名・公証ステップが実行されます。登録する Secret 名の一覧はワークフローファイル冒頭コメントを参照してください。
+- 署名・公証用の Secrets は未設定でもそのまま動作し（未署名成果物を生成）、必要な Secrets を登録した場合のみ署名・公証ステップが実行されます。MSIX 署名には `WINDOWS_MSIX_CERT_PFX_BASE64` / `WINDOWS_MSIX_CERT_PASSWORD`（任意で `WINDOWS_MSIX_PUBLISHER` / `WINDOWS_MSIX_TIMESTAMP_URL`）を使い、未設定時は未署名 MSIX の生成と警告に留めます。登録する Secret 名の一覧はワークフローファイル冒頭コメントを参照してください。
+- `build-msix` ジョブを有効に動かすには、リポジトリ内の `native-qt/packaging/windows/msix/Assets/` に必須アイコン PNG 3 種を配置しておく必要があります。
 
 ### Qt LGPL v3 に関する前提
 
@@ -207,7 +359,7 @@ Windows / macOS のマトリクスビルド・テスト・インストーラー�
 
 ## 既知の制限（フェーズ1時点）
 
-- Windows / macOS 実機でのビルド、`windeployqt` / `macdeployqt` による展開、NSIS インストーラー（`.exe`）・DMG 生成、および `packaging/windows/build-installer.ps1`・`packaging/macos/build-dmg.sh`・GitHub Actions ワークフローの実運用は本環境（Linux）では未検証です。
+- Windows / macOS 実機でのビルド、`windeployqt` / `macdeployqt` による展開、NSIS インストーラー（`.exe`）・MSIX パッケージ（`.msix`）・DMG 生成、および `packaging/windows/build-installer.ps1`・`packaging/windows/build-msix.ps1`（`makeappx` / `signtool`）・`packaging/macos/build-dmg.sh`・自己署名証明書の作成と信頼登録・Windows 上での MSIX インストール・GitHub Actions ワークフローの実運用は本環境（Linux）では未検証です。
 - 起動中の実機 Stellarium との HTTP 通信は未検証です（URL 生成・フォームエンコード・JSON パースを単体テストで検証済み）。
 - `General` / `Constellation`（上記結線済みを除く）/ 季節別 4 種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` の大半のボタンは骨格配置のみで未結線です。
 - `日時` GUI、`Media` GUI、`isc-scheduler`、`date-monitor`、`black-mask`、`isc-prepare`、Remote モードの自動追従、Stellarium の起動・終了制御は未実装です。

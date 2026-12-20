@@ -1,7 +1,10 @@
 #include "core/AppSettings.h"
 #include "core/LaunchMode.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -14,6 +17,7 @@ private slots:
     void helpOption();
     void invalidArguments();
     void settingsRoundTrip();
+    void defaultIoDirectoryUsesAppDataLocation();
 };
 
 void TestLaunchMode::defaultArguments()
@@ -108,6 +112,44 @@ void TestLaunchMode::settingsRoundTrip()
     QCOMPARE(loaded.externalEditor, saved.externalEditor);
     QCOMPARE(loaded.appLanguage, saved.appLanguage);
     QCOMPARE(loaded.windowSize, saved.windowSize);
+}
+
+void TestLaunchMode::defaultIoDirectoryUsesAppDataLocation()
+{
+    QCoreApplication::setOrganizationName(QString::fromLatin1(isc::kOrganizationName));
+    QCoreApplication::setApplicationName(QString::fromLatin1(isc::kApplicationName));
+
+    const QString expectedBase = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString fallbackBase = expectedBase.isEmpty() ? QDir::homePath() : expectedBase;
+    const QString expectedIoDir = QDir::cleanPath(QDir(fallbackBase).filePath(QStringLiteral("isc_io")));
+    const QString actualIoDir = QDir::cleanPath(isc::AppSettingsStore::defaultIoDirectory());
+    QCOMPARE(actualIoDir, expectedIoDir);
+
+    const QString appDir = QDir::cleanPath(QCoreApplication::applicationDirPath());
+    if (!expectedBase.isEmpty() && QDir::cleanPath(expectedBase) != appDir) {
+        const QString appDirPrefix = appDir.endsWith(QLatin1Char('/')) ? appDir : appDir + QLatin1Char('/');
+        QVERIFY(!actualIoDir.startsWith(appDirPrefix));
+    }
+
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QString emptyIniPath = tempDir.filePath(QStringLiteral("empty.ini"));
+    QSettings emptySettings(emptyIniPath, QSettings::IniFormat);
+    const isc::AppSettingsData fallbackLoaded = isc::AppSettingsStore::loadFrom(emptySettings, actualIoDir);
+    QCOMPARE(fallbackLoaded.ioDirectory, actualIoDir);
+
+    const QString customIniPath = tempDir.filePath(QStringLiteral("custom.ini"));
+    const QString customIoDir = tempDir.filePath(QStringLiteral("custom_isc_io"));
+    isc::AppSettingsData customSaved;
+    customSaved.ioDirectory = customIoDir;
+    {
+        QSettings writer(customIniPath, QSettings::IniFormat);
+        isc::AppSettingsStore::saveTo(writer, customSaved);
+        writer.sync();
+    }
+    QSettings reader(customIniPath, QSettings::IniFormat);
+    const isc::AppSettingsData customLoaded = isc::AppSettingsStore::loadFrom(reader, actualIoDir);
+    QCOMPARE(customLoaded.ioDirectory, customIoDir);
 }
 
 QTEST_MAIN(TestLaunchMode)

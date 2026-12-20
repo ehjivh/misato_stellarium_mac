@@ -79,7 +79,7 @@ Tcl 版実測値を QSS で一括適用する。
 `QSettings("MisatoObservatory", "InterstellarConsole")` を使い、以下を保存・復元する。
 
 - Stellarium 接続先ホスト / ポート / スクリプトディレクトリ
-- ISC Info Server ポート / IO ディレクトリ（既定 `<アプリ実行ディレクトリ>/isc_io`）
+- ISC Info Server ポート / IO ディレクトリ（既定 `<QStandardPaths::AppDataLocation>/isc_io`。`isc_remote/` もその配下へ作成。MSIX の読み取り専用インストール先への書き込みを避けつつ NSIS 版・ポータブル実行とも共通化し、設定タブで任意パスへ変更可能）
 - 起動モード（`navi` / `dome` / `gui` / `remote`）
 - Large GUI（フォント拡大）
 - 外部 Editor フラグ、App Language
@@ -111,16 +111,18 @@ Tcl 版実測値を QSS で一括適用する。
   - パッケージ名は `InterstellarConsole`、ベンダー名は `Misato Observatory`、バージョンは `project(... VERSION ...)` から取得する。
   - CPack 単体では Qt 本体の DLL / framework / プラグインは同梱されないため、`windeployqt` / `macdeployqt` を先に実行してから `cpack` を呼ぶ前提とする。
   - LGPL v3 対応として、Qt の動的リンクを維持し、ライセンス全文を複製しない案内ファイル（`packaging/LICENSE.Qt.txt`）と `README.md` を各パッケージに同梱する。
-- **Windows：NSIS 採用理由**
-  - 採用形式：CPack `NSIS` ジェネレータ（`InterstellarConsole-<version>-windows-<arch>.exe`）。
-  - 理由：WiX 等と比べて導入・保守が軽く、GitHub Actions（`windows-latest`）で扱いやすい。スタートメニューショートカット、任意のデスクトップショートカット、アンインストーラー、Windows 表示言語に応じた日本語／英語対応を標準テンプレートだけで実現できるため。
-  - `makensis` が無い環境でも CMake の configure が失敗しないよう、未検出時は既定ジェネレータを `ZIP` へ切り替える。
-  - CPack 既定の NSIS テンプレートは ANSI モードのため、UTF-8 日本語ライセンス表示の文字化けを避ける目的でライセンスページ表示を省略し、`LICENSE.Qt.txt` の同梱とスタートメニューリンクで案内する。
+- **Windows：NSIS（`.exe`）＋ MSIX（`.msix`）の併用**
+  - **NSIS（`.exe`）**：CPack `NSIS` ジェネレータ（`InterstellarConsole-<version>-windows-<arch>.exe`）。WiX 等と比べて導入・保守が軽く、GitHub Actions（`windows-latest`）で扱いやすい。スタートメニューショートカット、任意のデスクトップショートカット、アンインストーラー、Windows 表示言語に応じた日本語／英語対応を標準テンプレートだけで実現できる。`makensis` 未検出時は既定ジェネレータを `ZIP` へ切り替える。CPack 既定の NSIS テンプレートは ANSI モードのため、UTF-8 日本語ライセンス表示の文字化けを避ける目的でライセンスページ表示を省略し、`LICENSE.Qt.txt` の同梱とスタートメニューリンクで案内する。
+  - **MSIX（`.msix`）**：Win32 アプリを UWP 化せずそのまま包む **Desktop Bridge（フルトラスト方式）** を採用する（`EntryPoint="Windows.FullTrustApplication"`、`desktop:Extension Category="windows.fullTrustProcess"`、`rescap:Capability Name="runFullTrust"`）。マニフェスト雛形は `packaging/windows/msix/AppxManifest.xml.in`（`Windows.Desktop` MinVersion `10.0.17763.0`＝Windows 10 1809 以降目安、`ja-JP` / `en-US`）、生成スクリプトは `packaging/windows/build-msix.ps1` とする。
+  - **書き込み先**：MSIX のインストール先は読み取り専用のため、設定は `QSettings`（レジストリ／AppData）、IO ディレクトリ（`isc_io/` および `isc_remote/`）の既定値は `QStandardPaths::AppDataLocation` 配下に統一し、実行ファイル隣には書き込まない。
+  - **アイコンアセット**：リポジトリにプレースホルダ画像を置かず、`packaging/windows/msix/Assets/` に実アセットを配置してパッケージを生成する。
+  - **自動更新**：Store 非経由の自己ホスト型 `.appinstaller` ファイル配布を選択肢として位置づける。
 - **macOS：DMG 方式**
   - 採用形式：カスタム `packaging/macos/Info.plist.in`（Bundle Identifier、表示名、最小 macOS バージョン `12.0` 等）＋ `macdeployqt`（`-dmg` なし）＋ CPack `DragNDrop`（`InterstellarConsole-<version>-macos.dmg`）。
   - 理由：`macdeployqt -dmg` と `CPack DragNDrop` を併用すると DMG が二重生成されるため、前者で `.app` への Qt 展開のみを行い、後者で `/Applications` リンク・`README.md`・`LICENSE.Qt.txt` をまとめて DMG 化する単一方式とした。これにより命名規則とボリューム名を CMake 側で一元管理でき、将来 `.app` への `codesign` を間に挟みやすい。
 - **コード署名・公証の方針**
-  - 当面は **未署名・未公証** とし、Windows SmartScreen / macOS Gatekeeper の警告が出る前提と回避方法を README に明記する。
-  - 将来対応として、GitHub Actions ワークフロー案（`packaging/github-actions-build.yml`）に Secrets 設定時のみ署名・公証を実行する条件分岐をあらかじめ組み込む。
+  - **NSIS（`.exe`）/ macOS（`.dmg`）**：当面は未署名・未公証とし、Windows SmartScreen / macOS Gatekeeper の警告が出る前提と回避方法を README に明記する。
+  - **MSIX（`.msix`）**：署名が必須のため、**当面は自己署名証明書で配布**（利用者側で公開証明書 `.cer` の信頼登録を行う）し、**Microsoft Store 配布は将来候補**（Store 側が署名、`Identity` の割当値への変更・`runFullTrust` 審査が必要）とする。証明書・パスワードはリポジトリに含めず、環境変数／GitHub Actions Secrets 経由でのみ受け取る。
+  - GitHub Actions ワークフロー案（`packaging/github-actions-build.yml`）に Secrets 設定時のみ署名・公証を実行する条件分岐をあらかじめ組み込む（MSIX は未設定時は未署名生成＋警告）。
 - **Linux**
   - インストーラー配布対象外。CPack `TGZ`（`InterstellarConsole-<version>-linux-<arch>.tar.gz`）で `install()` / `CPack` 構成を検証する。

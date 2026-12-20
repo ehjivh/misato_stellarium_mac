@@ -231,4 +231,32 @@ else()
     set(CPACK_PACKAGE_FILE_NAME "InterstellarConsole-${PROJECT_VERSION}-linux-${CMAKE_SYSTEM_PROCESSOR}")
 endif()
 
+# ------------------------------------------------------------------------------
+# Windows MSIX マニフェスト雛形設定
+# 注意:
+#   - ISC_MSIX_PUBLISHER は署名証明書の Subject と完全一致が必須。
+#   - ISC_MSIX_VERSION は MSIX 仕様上 4 桁（Major.Minor.Build.Revision）が必須。
+#   - 非 Windows 環境でも XML 妥当性検証ができるよう、ここで展開ファイルを生成する。
+# ------------------------------------------------------------------------------
+if(WIN32)
+    set(_ISC_DEFAULT_MSIX_ARCH "${ISC_WIN_ARCH}")
+else()
+    set(_ISC_DEFAULT_MSIX_ARCH "x64")
+endif()
+
+set(ISC_MSIX_IDENTITY_NAME "MisatoObservatory.InterstellarConsole"
+    CACHE STRING "MSIX Identity の Name（Store 提出時は Partner Center 割当値に合わせる）")
+set(ISC_MSIX_PUBLISHER "CN=Misato Observatory"
+    CACHE STRING "MSIX Identity の Publisher（署名証明書の Subject と完全一致が必須）")
+set(ISC_MSIX_VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}.0"
+    CACHE STRING "MSIX Identity の Version（Major.Minor.Build.Revision の 4 桁形式）")
+set(ISC_MSIX_PROCESSOR_ARCHITECTURE "${_ISC_DEFAULT_MSIX_ARCH}"
+    CACHE STRING "MSIX Identity の ProcessorArchitecture（x64 / arm64 / x86）")
+
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/msix/AppxManifest.xml.in"
+    "${CMAKE_BINARY_DIR}/packaging/msix/AppxManifest.xml"
+    @ONLY
+)
+
 include(CPack)

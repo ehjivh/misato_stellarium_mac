@@ -10,10 +10,18 @@
 #   - Secrets がすべて設定されている場合のみ、署名（および macOS 公証）ステップを実行する。
 #
 # 必要な GitHub Actions Secrets 一覧（名前のみ。値はリポジトリ設定に登録すること）:
-#   [Windows コード署名]
+#   [Windows コード署名（NSIS インストーラー）]
 #     - WINDOWS_CODESIGN_PFX_BASE64   : コード署名用 PFX 証明書ファイルを Base64 エンコードした文字列
 #     - WINDOWS_CODESIGN_PASSWORD     : PFX 証明書のパスワード
 #     - WINDOWS_CODESIGN_TIMESTAMP_URL: 任意。タイムスタンプサーバ URL（未指定時は省略）
+#   [Windows MSIX 署名]
+#     - WINDOWS_MSIX_CERT_PFX_BASE64  : MSIX 署名用 PFX 証明書（自己署名またはコード署名証明書）の Base64 文字列
+#     - WINDOWS_MSIX_CERT_PASSWORD    : 上記 PFX 証明書のパスワード
+#     - WINDOWS_MSIX_PUBLISHER        : 任意。証明書の Subject と一致する Publisher（未指定時は "CN=Misato Observatory"）
+#     - WINDOWS_MSIX_TIMESTAMP_URL    : 任意。タイムスタンプサーバ URL（未指定時は省略）
+#     ※ 未設定時は未署名 MSIX を生成して警告を出す（そのままではインストール不可）。
+#     ※ build-msix ジョブの実行には native-qt/packaging/windows/msix/Assets/ 配下の
+#        必須アイコン PNG（StoreLogo.png / Square44x44Logo.png / Square150x150Logo.png）が前提。
 #   [macOS コード署名・公証]
 #     - APPLE_CERTIFICATE_P12_BASE64  : Developer ID Application 証明書 (.p12) の Base64 文字列
 #     - APPLE_CERTIFICATE_PASSWORD    : .p12 証明書のパスワード
@@ -316,9 +324,69 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  build-msix:
+    name: Build (windows-msix)
+    runs-on: windows-latest
+
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+
+      - name: Qt 6 を導入（バージョン固定）
+        uses: jurplel/install-qt-action@v4.1.0
+        with:
+          version: '6.8.1'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2022_64'
+          cache: true
+
+      - name: MSIX パッケージ生成（Windows）
+        shell: pwsh
+        working-directory: native-qt
+        env:
+          QT_DIR: ${{ env.QT_ROOT_DIR }}
+          WINDOWS_MSIX_CERT_PFX_BASE64: ${{ secrets.WINDOWS_MSIX_CERT_PFX_BASE64 }}
+          MSIX_CERT_PASSWORD: ${{ secrets.WINDOWS_MSIX_CERT_PASSWORD }}
+          MSIX_PUBLISHER: ${{ secrets.WINDOWS_MSIX_PUBLISHER }}
+          MSIX_TIMESTAMP_URL: ${{ secrets.WINDOWS_MSIX_TIMESTAMP_URL }}
+        run: |
+          $pfxPath = $null
+          try {
+            if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_MSIX_CERT_PFX_BASE64)) {
+              $pfxPath = Join-Path $env:RUNNER_TEMP "msix-cert.pfx"
+              [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_MSIX_CERT_PFX_BASE64))
+              $env:MSIX_CERT_PATH = $pfxPath
+            } else {
+              Write-Host "::warning::WINDOWS_MSIX_CERT_PFX_BASE64 が未設定のため、未署名の MSIX を生成します（このままではインストールできません）。"
+              Remove-Item Env:MSIX_CERT_PATH -ErrorAction SilentlyContinue
+            }
+
+            powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-msix.ps1 -Preset windows-msvc
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            if ($pfxPath) {
+              Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: MSIX 成果物を dist/ へ配置
+        shell: pwsh
+        run: |
+          New-Item -Path dist -ItemType Directory -Force | Out-Null
+          Copy-Item "native-qt\build\windows-msvc\InterstellarConsole-*-windows-*.msix" -Destination dist\
+          Get-ChildItem dist\
+
+      - name: MSIX 成果物をアップロード
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows-msix
+          path: dist/*.msix
+          if-no-files-found: error
+
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, build-msix]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     # タグ push 時に Release 作成・添付を行うための権限

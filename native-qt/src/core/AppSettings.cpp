@@ -1,5 +1,8 @@
 #include "core/AppSettings.h"
 
+#include <QDir>
+#include <QStandardPaths>
+
 namespace isc {
 namespace {
 
@@ -25,6 +28,15 @@ quint16 readPort(const QSettings &settings, const char *key, quint16 fallback)
 }
 
 } // namespace
+
+QString AppSettingsStore::defaultIoDirectory()
+{
+    QString baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    if (baseDir.isEmpty()) {
+        baseDir = QDir::homePath();
+    }
+    return QDir(baseDir).filePath(QStringLiteral("isc_io"));
+}
 
 AppSettingsData AppSettingsStore::load(const QString &defaultIoDirectory)
 {

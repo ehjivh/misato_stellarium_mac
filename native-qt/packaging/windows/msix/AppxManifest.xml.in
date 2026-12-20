@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Interstellar Console (Qt 6) Windows MSIX マニフェスト雛形（Desktop Bridge / Win32 フルトラスト方式）
+
+  CMake の configure_file(... @ONLY) または packaging/windows/build-msix.ps1 で
+  以下の @...@ プレースホルダを置換して AppxManifest.xml を生成する。
+    - @ISC_MSIX_IDENTITY_NAME@
+    - @ISC_MSIX_PUBLISHER@
+    - @ISC_MSIX_VERSION@
+    - @ISC_MSIX_PROCESSOR_ARCHITECTURE@
+
+  注意:
+    1. Publisher の値は署名に使用する証明書の Subject と完全一致が必須。
+       一致しない場合、makeappx / signtool またはインストール時に失敗する。
+    2. Version は MSIX 仕様上 4 桁（Major.Minor.Build.Revision）が必須。
+    3. Microsoft Store へ提出する場合は、Partner Center で割り当てられた
+       Identity の Name / Publisher 値へ差し替える必要がある。
+    4. アイコン画像（Assets\*.png）はリポジトリにプレースホルダを置かない。
+       実アセットを packaging/windows/msix/Assets/ へ配置してビルドすること
+       （必要サイズ一覧と生成手順は native-qt/README.md の「MSIX 配布」節を参照）。
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  IgnorableNamespaces="uap rescap desktop">
+
+  <!-- Identity: Publisher は署名証明書の Subject と完全一致させること -->
+  <Identity
+    Name="@ISC_MSIX_IDENTITY_NAME@"
+    Publisher="@ISC_MSIX_PUBLISHER@"
+    Version="@ISC_MSIX_VERSION@"
+    ProcessorArchitecture="@ISC_MSIX_PROCESSOR_ARCHITECTURE@" />
+
+  <Properties>
+    <DisplayName>Interstellar Console</DisplayName>
+    <PublisherDisplayName>Misato Observatory</PublisherDisplayName>
+    <!-- 50x50 PNG を packaging/windows/msix/Assets/StoreLogo.png として配置すること -->
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <!-- MinVersion 10.0.17763.0 は Windows 10 1809 以降を目安としている -->
+    <TargetDeviceFamily
+      Name="Windows.Desktop"
+      MinVersion="10.0.17763.0"
+      MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="ja-JP" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <!-- Desktop Bridge により既存の Win32 実行ファイルをそのまま起動する -->
+    <Application
+      Id="InterstellarConsole"
+      Executable="bin\interstellar-console.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Interstellar Console"
+        Description="Interstellar Console (Qt 6) - Misato Observatory"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile ShortName="ISC" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Desktop Bridge による Win32 フルトラスト実行の宣言 -->
+        <desktop:Extension
+          Category="windows.fullTrustProcess"
+          Executable="bin\interstellar-console.exe" />
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Win32 フルトラストアプリの実行に必須（Microsoft Store 提出時は追加審査対象） -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

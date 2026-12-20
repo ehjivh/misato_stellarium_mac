@@ -27,3 +27,14 @@ Thumbs.db
 # 実行時データ
 isc_io/
 isc_remote/
+
+# MSIX パッケージ・ステージング・証明書（誤コミット防止）
+msix-staging/
+packaging/windows/msix/AppxManifest.xml
+*.msix
+*.msixbundle
+*.appx
+*.appinstaller
+*.pfx
+*.cer
+*.pvk

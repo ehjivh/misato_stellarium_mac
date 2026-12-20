@@ -27,6 +27,10 @@ struct AppSettingsData {
 // QSettings を用いた設定の読み書き
 class AppSettingsStore {
 public:
+    // MSIX 等の読み取り専用インストール先への書き込みを避けるため、
+    // QStandardPaths::AppDataLocation 配下の isc_io を既定値として返す。
+    static QString defaultIoDirectory();
+
     static AppSettingsData load(const QString &defaultIoDirectory);
     static void save(const AppSettingsData &data);
 

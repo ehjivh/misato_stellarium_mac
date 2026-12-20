@@ -6,7 +6,6 @@
 
 #include <QApplication>
 #include <QCoreApplication>
-#include <QDir>
 #include <QTextStream>
 
 int main(int argc, char *argv[])
@@ -27,7 +26,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    const QString defaultIoDir = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("isc_io"));
+    const QString defaultIoDir = isc::AppSettingsStore::defaultIoDirectory();
     isc::AppSettingsData settings = isc::AppSettingsStore::load(defaultIoDir);
 
     // 起動引数 --mode の指定があればそれを優先し、未指定時は既定（gui）または保存値を使う
