@@ -10,6 +10,11 @@
 #   - Qt 6.4 以上（bin/macdeployqt を含む）
 #   - Xcode Command Line Tools（Apple Clang / hdiutil）
 #
+# アイコンアセット（配置済み）:
+#   packaging/macos/AppIcon.icns は配置済みであり、CMakeLists.txt
+#   （MACOSX_BUNDLE_ICON_FILE / MACOSX_PACKAGE_LOCATION Resources）により
+#   interstellar-console.app へ自動的に組み込まれます。
+#
 # macdeployqt と CPack DragNDrop の使い分け理由:
 #   macdeployqt に -dmg を付けて実行し、さらに cpack -G DragNDrop を呼ぶと
 #   DMG が二重生成されてしまう。本スクリプトでは macdeployqt を「-dmg なし」で
@@ -60,6 +65,12 @@ if [[ ! -f "${LICENSE_QT}" ]]; then
     exit 1
 fi
 
+APP_ICON="${NATIVE_QT_DIR}/packaging/macos/AppIcon.icns"
+if [[ ! -f "${APP_ICON}" ]]; then
+    echo "エラー: macOS アプリアイコンが見つかりません: ${APP_ICON}" >&2
+    exit 1
+fi
+
 BUILD_DIR="${NATIVE_QT_DIR}/build/macos"
 APP_BUNDLE="${BUILD_DIR}/interstellar-console.app"
 
@@ -96,4 +107,4 @@ echo ""
 echo "DMG の生成が完了しました:"
 echo "  パス  : ${DMG_FILE}"
 echo "  サイズ: ${SIZE_MB} MB (${SIZE_BYTES} bytes)"
-echo "  同梱物: interstellar-console.app, Applications リンク, README.md, LICENSE.Qt.txt"
+echo "  同梱物: interstellar-console.app（AppIcon.icns 同梱）, Applications リンク, README.md, LICENSE.Qt.txt"

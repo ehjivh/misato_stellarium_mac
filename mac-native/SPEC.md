@@ -85,4 +85,4 @@ UI と機能は Tcl 版と同等を目指す。既存の Tcl 版（`interstellar
 - **対応アーキテクチャ**：Apple Silicon（`arm64`）を既定とする。Intel Mac との互換性が必要な場合に備え、`--universal` オプションで `arm64` + `x86_64` を `lipo` 結合できる構成とする
 - **署名・公証**：当面は ad-hoc 署名（`codesign --force --deep --sign -`）を既定とし、公証は将来対応とする。ただしスクリプトおよび CI ワークフローは、環境変数（`CODESIGN_IDENTITY` / `NOTARY_PROFILE`）または GitHub Actions Secrets が設定された場合に Developer ID 署名（hardened runtime 有効）・`notarytool` 公証・`stapler` へ切り替わる構成にしておく
 - **CI 自動化**：GitHub Actions ワークフロー案を `mac-native/packaging/github-actions-build.yml` として管理する（リポジトリ直下 `.github/workflows/` への配置は別途実施）。タグ `v*` push 時の GitHub Release への DMG 添付（`permissions: contents: write`）に対応する
-- **アプリアイコン**：現行リポジトリには `.icns` アセットが未配置のため、現時点ではアイコン無しで成立させる。専用アイコンの作成・組み込み（`packaging/AppIcon.icns` 等）は将来課題とする
+- **アプリアイコン**：`mac-native/packaging/AppIcon.icns` を配置済みとし、`mac-native/packaging/build-dmg.sh` 実行時に `InterstellarConsole.app` へ自動的に組み込む（環境変数 `APP_ICON_PATH` で差し替え可能）

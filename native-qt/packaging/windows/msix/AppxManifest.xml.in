@@ -15,16 +15,21 @@
     2. Version は MSIX 仕様上 4 桁（Major.Minor.Build.Revision）が必須。
     3. Microsoft Store へ提出する場合は、Partner Center で割り当てられた
        Identity の Name / Publisher 値へ差し替える必要がある。
-    4. アイコン画像（Assets\*.png）はリポジトリにプレースホルダを置かない。
-       実アセットを packaging/windows/msix/Assets/ へ配置してビルドすること
-       （必要サイズ一覧と生成手順は native-qt/README.md の「MSIX 配布」節を参照）。
+    4. 4 モード別アイコン画像（Assets\{navigator,dome,gui,remote}\ および
+       高 DPI 用 .scale-200.png、ルート Assets\）は配置済みである
+       （構成一覧と差し替え時の生成手順例は native-qt/README.md の「MSIX 配布」節を参照）。
+    5. Windows MSIX の XSD スキーマでは desktop:Extension（windows.fullTrustProcess）に
+       Arguments 属性が存在しないため、スタートメニュー起動引数には正規属性
+       uap10:Parameters を指定し、desktop:Extension 内には正規の
+       desktop:FullTrustProcess / desktop:ParameterGroup を記述している。
 -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  IgnorableNamespaces="uap rescap desktop">
+  IgnorableNamespaces="uap uap10 rescap desktop">
 
   <!-- Identity: Publisher は署名証明書の Subject と完全一致させること -->
   <Identity
@@ -36,15 +41,15 @@
   <Properties>
     <DisplayName>Interstellar Console</DisplayName>
     <PublisherDisplayName>Misato Observatory</PublisherDisplayName>
-    <!-- 50x50 PNG を packaging/windows/msix/Assets/StoreLogo.png として配置すること -->
-    <Logo>Assets\StoreLogo.png</Logo>
+    <!-- 配置済み: Navigator 用 50x50 PNG（scale-200 含む） -->
+    <Logo>Assets\navigator\StoreLogo.png</Logo>
   </Properties>
 
   <Dependencies>
-    <!-- MinVersion 10.0.17763.0 は Windows 10 1809 以降を目安としている -->
+    <!-- MinVersion 10.0.19041.0 は uap10:Parameters が利用可能な Windows 10 2004 以降 -->
     <TargetDeviceFamily
       Name="Windows.Desktop"
-      MinVersion="10.0.17763.0"
+      MinVersion="10.0.19041.0"
       MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
@@ -54,24 +59,104 @@
   </Resources>
 
   <Applications>
-    <!-- Desktop Bridge により既存の Win32 実行ファイルをそのまま起動する -->
+    <!--
+      Desktop Bridge により同一の Win32 実行ファイルを 4 起動モード別のエントリとして公開する。
+      スタートメニュー等からの起動引数は uap10:Parameters で渡し、
+      desktop:Extension 内ではスキーマ準拠の desktop:ParameterGroup を宣言する。
+    -->
     <Application
-      Id="InterstellarConsole"
+      Id="Navigator"
       Executable="bin\interstellar-console.exe"
-      EntryPoint="Windows.FullTrustApplication">
+      EntryPoint="Windows.FullTrustApplication"
+      uap10:Parameters="--mode navi">
       <uap:VisualElements
-        DisplayName="Interstellar Console"
-        Description="Interstellar Console (Qt 6) - Misato Observatory"
+        DisplayName="ISC Navigator"
+        Description="Interstellar Console - Navigator Mode (Misato Observatory)"
         BackgroundColor="transparent"
-        Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png">
-        <uap:DefaultTile ShortName="ISC" />
+        Square150x150Logo="Assets\navigator\Square150x150Logo.png"
+        Square44x44Logo="Assets\navigator\Square44x44Logo.png">
+        <uap:DefaultTile ShortName="ISC Navigator" />
       </uap:VisualElements>
       <Extensions>
-        <!-- Desktop Bridge による Win32 フルトラスト実行の宣言 -->
         <desktop:Extension
           Category="windows.fullTrustProcess"
-          Executable="bin\interstellar-console.exe" />
+          Executable="bin\interstellar-console.exe">
+          <desktop:FullTrustProcess>
+            <desktop:ParameterGroup GroupId="Navigator" Parameters="--mode navi" />
+          </desktop:FullTrustProcess>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+
+    <Application
+      Id="Dome"
+      Executable="bin\interstellar-console.exe"
+      EntryPoint="Windows.FullTrustApplication"
+      uap10:Parameters="--mode dome">
+      <uap:VisualElements
+        DisplayName="ISC Dome"
+        Description="Interstellar Console - Dome Mode (Misato Observatory)"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\dome\Square150x150Logo.png"
+        Square44x44Logo="Assets\dome\Square44x44Logo.png">
+        <uap:DefaultTile ShortName="ISC Dome" />
+      </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension
+          Category="windows.fullTrustProcess"
+          Executable="bin\interstellar-console.exe">
+          <desktop:FullTrustProcess>
+            <desktop:ParameterGroup GroupId="Dome" Parameters="--mode dome" />
+          </desktop:FullTrustProcess>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+
+    <Application
+      Id="Gui"
+      Executable="bin\interstellar-console.exe"
+      EntryPoint="Windows.FullTrustApplication"
+      uap10:Parameters="--mode gui">
+      <uap:VisualElements
+        DisplayName="ISC GUI"
+        Description="Interstellar Console - GUI (Rescue) Mode (Misato Observatory)"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\gui\Square150x150Logo.png"
+        Square44x44Logo="Assets\gui\Square44x44Logo.png">
+        <uap:DefaultTile ShortName="ISC GUI" />
+      </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension
+          Category="windows.fullTrustProcess"
+          Executable="bin\interstellar-console.exe">
+          <desktop:FullTrustProcess>
+            <desktop:ParameterGroup GroupId="Gui" Parameters="--mode gui" />
+          </desktop:FullTrustProcess>
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+
+    <Application
+      Id="Remote"
+      Executable="bin\interstellar-console.exe"
+      EntryPoint="Windows.FullTrustApplication"
+      uap10:Parameters="--mode remote">
+      <uap:VisualElements
+        DisplayName="ISC Remote"
+        Description="Interstellar Console - Remote Mode (Misato Observatory)"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\remote\Square150x150Logo.png"
+        Square44x44Logo="Assets\remote\Square44x44Logo.png">
+        <uap:DefaultTile ShortName="ISC Remote" />
+      </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension
+          Category="windows.fullTrustProcess"
+          Executable="bin\interstellar-console.exe">
+          <desktop:FullTrustProcess>
+            <desktop:ParameterGroup GroupId="Remote" Parameters="--mode remote" />
+          </desktop:FullTrustProcess>
+        </desktop:Extension>
       </Extensions>
     </Application>
   </Applications>

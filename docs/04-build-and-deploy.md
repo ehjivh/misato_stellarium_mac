@@ -13,7 +13,7 @@
 | **Tcl/Tk 版** | Windows 10/11（64-bit） | Stellarium 24.4 / 25.4、Tcl/Tk 8.6+（`wish` / `tclsh`）、`curl`、PowerShell | `setup-25.4.exe` / `setup-24.4.exe`（出典：ルート `README.md`） |
 | **Tcl/Tk 版** | macOS | Stellarium 24.4 / 25.4（`/Applications/Stellarium.app`）、Tcl/Tk 8.6+（標準 8.5 系は不可、`brew install tcl-tk`）、`curl`、`osascript`（アクセシビリティ権限） | `macos/setup_mac.command`、`macos/make_launchers.sh`（出典：ルート `README.md`） |
 | **Mac ネイティブ版** | macOS 14（Sonoma）+ | Swift 5.9+（SwiftPM、Apple Silicon 既定、外部依存なし） | DMG 作成に macOS 標準ツール（`codesign` 等）、公証に `Developer ID Application` 証明書・`notarytool`（任意） |
-| **Qt 版** | Windows（MSVC） | Qt 6.4+（`Widgets`/`Network`/`Test`、`windeployqt.exe`）、CMake 3.21+、Visual Studio 2022（C++17） | NSIS 3.03+（`makensis.exe`）、MSIX に Windows 10/11 SDK（`makeappx.exe` / `signtool.exe`）＋必須アイコン PNG 3 種 |
+| **Qt 版** | Windows（MSVC） | Qt 6.4+（`Widgets`/`Network`/`Test`、`windeployqt.exe`）、CMake 3.21+、Visual Studio 2022（C++17） | NSIS 3.03+（`makensis.exe`）、MSIX に Windows 10/11 SDK（`makeappx.exe` / `signtool.exe`）（アイコンは配置済み） |
 | **Qt 版** | Windows（MinGW） | Qt 6.4+（`mingw_64`、`windeployqt.exe`）、CMake 3.21+、MinGW-w64 GCC | 同上（NSIS / MSIX） |
 | **Qt 版** | macOS 12+ | Qt 6.4+（`macdeployqt`）、CMake 3.21+、Xcode Command Line Tools（Apple Clang / `hdiutil`） | 配布署名・公証に `Developer ID Application` 証明書・`notarytool` / `stapler`（任意） |
 | **Qt 版** | Linux（検証用） | Qt 6.4+、CMake 3.21+、C++17 対応 GCC 等 | 配布対象外（`cpack -G TGZ` で構成確認） |
@@ -101,7 +101,7 @@ cd mac-native
 ```
 
 - 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console`（`--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書き可）。
-- アプリアイコン（`.icns`）は未同梱。`mac-native/packaging/AppIcon.icns` を置くか `APP_ICON_PATH` を指定すると組み込まれる。
+- アプリアイコンは `mac-native/packaging/AppIcon.icns`（本家 Navigator アイコン由来）を配置済みで自動組み込みされる。`APP_ICON_PATH` で差し替えも可能。
 
 ### 3.3 署名・公証（Developer ID 配布）
 
@@ -193,7 +193,7 @@ powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1
 | アンインストール時のデータ | `QSettings` と AppData の `isc_io/` は残存 | MSIX 仮想化領域・パッケージデータは削除（外部指定 `isc_io/` は残存） |
 | コード署名 | 未署名でも実行可（SmartScreen 警告あり） | **署名必須**（未署名はインストール不可） |
 
-**事前準備 1：必須アイコン PNG 3 種**（プレースホルダ画像はリポジトリ未配置）。`native-qt/packaging/windows/msix/Assets/` へ配置する。
+**アイコン**：本家ISCのモード別アイコン（Navigator=青／Dome=金／GUI=銀／Remote=桃）から生成し、`native-qt/packaging/windows/msix/Assets/`（モード別サブフォルダ＋scale-200）と `native-qt/packaging/icons/` へ配置済み。NSIS版はデスクトップとスタートメニューへ4モードのショートカット（`--mode`引数＋モード別アイコン）を作成し、Windows 10未満では中止、Stellarium不在時は警告する。MSIX版は4モードを別アプリ（ISC Navigator等）として登録する。
 
 - `StoreLogo.png`（50×50、必須）
 - `Square44x44Logo.png`（44×44、必須）

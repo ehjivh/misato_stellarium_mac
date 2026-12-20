@@ -255,6 +255,6 @@ Android / iOS 向けの検討結果は [mobile-remote-memo.md](mobile-remote-mem
 | 対象 | 既知の制限 / 未検証事項 |
 | --- | --- |
 | **Tcl/Tk 版** | ・`stellarium_version.isc.txt` が無いと GUI 単体起動時に終了する<br>・`isc_remote/1`〜`9` の切断時自動解放が無い<br>・`iscserv.tcl` はパストラバーサル防御を持たない<br>・macOS での `osascript` ウィンドウ制御にはアクセシビリティ権限が必要<br>・上流の `show_blackhole_image.ssc` は v25.4 で不在と確定した `core.getTextureManager` / `core.setFov` を使用（要書き換え）<br>・macOS 実機で起動確認済みだが、個別 API の 25.4 実機確認は未網羅 |
-| **Mac ネイティブ版** | ・Linux で作成のため、macOS 上での `swift build` / `swift run` / DMG 生成 / 実機 Stellarium 通信が**未検証**<br>・アプリアイコン（`.icns`）未同梱<br>・フェーズ 2〜4（ボタン結線、`date-gui`、`media-gui`、スケジューラ、`isc-prepare`、時計・黒マスク、Remote ダイアログ・ID 自動取得、Dome 詳細、日英切替）が未実装<br>・`localConfig.ssc` からの `stellarium_script_dir` 自動取得が未実装 |
-| **Qt 版** | ・Windows / macOS 実機ビルド、`windeployqt` / `macdeployqt` 展開、NSIS / MSIX / DMG 生成、自己署名証明書運用、MSIX インストール、GitHub Actions 実行が**未検証**<br>・実機 Stellarium との HTTP 通信が**未検証**（単体テストのみ）<br>・実結線済みボタン以外、およびフェーズ 2〜4 機能が未実装<br>・MSIX 用必須アイコン PNG 3 種が未配置<br>・Info Server ポート／IO ディレクトリの変更はアプリ再起動が必要 |
+| **Mac ネイティブ版** | ・Linux で作成のため、macOS 上での `swift build` / `swift run` / DMG 生成 / 実機 Stellarium 通信が**未検証**<br>・フェーズ 2〜4（ボタン結線、`date-gui`、`media-gui`、スケジューラ、`isc-prepare`、時計・黒マスク、Remote ダイアログ・ID 自動取得、Dome 詳細、日英切替）が未実装<br>・`localConfig.ssc` からの `stellarium_script_dir` 自動取得が未実装 |
+| **Qt 版** | ・Windows / macOS 実機ビルド、`windeployqt` / `macdeployqt` 展開、NSIS / MSIX / DMG 生成、自己署名証明書運用、MSIX インストール、GitHub Actions 実行が**未検証**<br>・実機 Stellarium との HTTP 通信が**未検証**（単体テストのみ）<br>・実結線済みボタン以外、およびフェーズ 2〜4 機能が未実装<br>・Info Server ポート／IO ディレクトリの変更はアプリ再起動が必要 |
 | **共通プロトコル** | ・ネイティブ版の `form-urlencoded` + UTF-8 パーセントエンコード送信の実機 Stellarium 応答は未検証<br>・`scripts/direct` の複数行・制御構文によるクラッシュ注記の v25.4 実機再現性は未確認 |

@@ -23,6 +23,14 @@
       例2（恒久設定）:
         Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
+    アイコンアセット（配置済み）:
+      以下のアイコンは配置済みで、CMakeLists.txt 経由で自動組み込みされます。
+        - packaging\windows\appicon.ico          (exe 埋め込み用、Navigator 由来)
+        - packaging\icons\icon48_b.ico           (インストーラー本体 / Navigator ショートカット)
+        - packaging\icons\icon48_g.ico           (Dome ショートカット)
+        - packaging\icons\icon48_s.ico           (GUI ショートカット)
+        - packaging\icons\icon48_p.ico           (Remote ショートカット)
+
     前提ツール:
       - CMake 3.21 以上（cpack を含む）
       - Qt 6.4 以上（bin\windeployqt.exe を含む）
@@ -114,6 +122,19 @@ if (-not (Test-Path -Path $LicenseQtPath -PathType Leaf)) {
     throw "Qt ライセンス案内ファイルが見つかりません: $LicenseQtPath"
 }
 
+# 必須アイコンアセットの確認（配置済み: exe 埋め込み用および 4 モード別ショートカット用）
+$RequiredIcons = @(
+    (Join-Path $NativeQtDir "packaging\windows\appicon.ico"),
+    (Join-Path $NativeQtDir "packaging\icons\icon48_b.ico"),
+    (Join-Path $NativeQtDir "packaging\icons\icon48_g.ico"),
+    (Join-Path $NativeQtDir "packaging\icons\icon48_s.ico"),
+    (Join-Path $NativeQtDir "packaging\icons\icon48_p.ico")
+)
+$MissingIcons = @($RequiredIcons | Where-Object { -not (Test-Path -Path $_ -PathType Leaf) })
+if ($MissingIcons.Count -gt 0) {
+    throw ("必須アイコンファイルが見つかりません: {0}" -f ($MissingIcons -join ", "))
+}
+
 $BuildDir = Join-Path $NativeQtDir "build\$Preset"
 $WindeployDir = Join-Path $BuildDir "windeploy"
 $QtDirCMake = $QtDirResolved -replace "\\", "/"
@@ -184,7 +205,7 @@ try {
     Write-Host "インストーラーの生成が完了しました:" -ForegroundColor Green
     Write-Host ("  パス  : {0}" -f $installer.FullName)
     Write-Host ("  サイズ: {0:N2} MB ({1:N0} bytes)" -f $sizeMB, $installer.Length)
-    Write-Host "  同梱物: interstellar-console.exe, Qt ランタイム(windeployqt), README.md, LICENSE.Qt.txt"
+    Write-Host "  同梱物: interstellar-console.exe, Qt ランタイム(windeployqt), icons\icon48_{b,g,s,p}.ico（4 モード別ショートカット含む）, README.md, LICENSE.Qt.txt"
 } finally {
     $env:PATH = $originalPath
     Pop-Location

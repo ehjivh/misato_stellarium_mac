@@ -143,7 +143,18 @@ powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1
 
 Windows の既定の実行ポリシーではローカルの `.ps1` がブロックされる場合があります。上記のように `-ExecutionPolicy Bypass` で一時回避するか、必要に応じて `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を設定してください。
 
-インストーラーはスタートメニューショートカット、任意のデスクトップショートカット（インストールオプションのチェックボックスで切替）、アンインストーラー、日本語／英語表示（Windows の表示言語に応じて自動選択）を備えます。既定のインストール先は `C:\Program Files\InterstellarConsole`（`bin\interstellar-console.exe`）です。
+インストーラーは日本語／英語表示（Windows の表示言語に応じて自動選択）、アンインストーラー、および以下の機能を備えます。既定のインストール先は `C:\Program Files\InterstellarConsole`（`bin\interstellar-console.exe`）です。
+
+- **アイコン配置済み**：実行ファイル埋め込み用 `packaging/windows/appicon.ico`（Navigator 由来）およびインストーラー本体／モード別ショートカット用 `packaging/icons/icon48_{b,g,s,p}.ico` は配置済みで、`CMakeLists.txt` 経由で自動組み込みされます。
+- **4 モード別ショートカット（デスクトップ／スタートメニュー）**：デスクトップおよびスタートメニュー（`Interstellar Console` フォルダ）に、本家 ISC 準拠の名称・モード別アイコンで以下のショートカットを自動作成し、アンインストール時に削除します（単一ショートカット作成設定との重複は整理済み）。
+  - `isc_navigator`（`--mode navi`、`icons\icon48_b.ico`：青）
+  - `isc_dome`（`--mode dome`、`icons\icon48_g.ico`：金）
+  - `isc_gui`（`--mode gui`、`icons\icon48_s.ico`：銀）
+  - `isc_remote`（`--mode remote`、`icons\icon48_p.ico`：桃）
+- **前提条件チェック（日英併記）**：
+  - Windows 10（ビルド番号 `10240`）未満の場合はエラーダイアログを表示して中止します。
+  - `C:\Program Files\Stellarium` が見つからない場合は、Stellarium（`25.4-qt5` / For all users / 既定インストール先）前提の警告ダイアログを表示します（ネイティブ版は Stellarium の `scripts` 配下へ配置しないため、Yes で続行／No で中止）。
+- **完了メッセージ**：インストール完了画面に、質問・不具合はみさと天文台へ連絡する旨（日英併記）を表示します。
 
 #### SmartScreen 警告とコード署名
 
@@ -167,19 +178,30 @@ MSIX のインストール先（`C:\Program Files\WindowsApps\...`）は **読�
 | 書き込み先 | 既定は `QStandardPaths::AppDataLocation/isc_io`（Program Files へは書かない） | インストール先は読み取り専用。`QSettings` と `AppDataLocation/isc_io` を使用 |
 | コード署名 | 未署名でも実行可能（SmartScreen 警告あり） | **署名必須**（未署名パッケージは Windows にインストールできない） |
 
-#### アイコン画像の準備（必要サイズ一覧と生成手順）
+#### アイコン画像（配置済み・モード別構成）
 
-リポジトリ内に既存のアイコンアセットがないため、プレースホルダ画像は置いていません。パッケージ生成前に、以下の PNG ファイルを `native-qt/packaging/windows/msix/Assets/` へ配置してください。
+`native-qt/packaging/windows/msix/Assets/` 配下に、ルート用 PNG 3 種および 4 起動モード別サブディレクトリ（`navigator/`・`dome/`・`gui/`・`remote/`、高 DPI 用 `.scale-200.png` を含む）のアイコン画像が **配置済み** です。
+
+`AppxManifest.xml.in` では `<Properties><Logo>` に `Assets\navigator\StoreLogo.png` を指定し、`<Applications>` に以下の 4 モード別 `<Application>` エントリ（同一の `bin\interstellar-console.exe`）を定義しています。
+
+| Id | DisplayName | 起動引数（`uap10:Parameters` / `desktop:ParameterGroup`） | ロゴ参照先 |
+| --- | --- | --- | --- |
+| `Navigator` | `ISC Navigator` | `--mode navi` | `Assets\navigator\`（青） |
+| `Dome` | `ISC Dome` | `--mode dome` | `Assets\dome\`（金） |
+| `Gui` | `ISC GUI` | `--mode gui` | `Assets\gui\`（銀） |
+| `Remote` | `ISC Remote` | `--mode remote` | `Assets\remote\`（桃） |
+
+各ディレクトリには以下の PNG が含まれます（差し替え時は同サイズで上書きしてください）。
 
 | ファイル名 | 必須 / 任意 | サイズ (px) | 用途 |
 | --- | --- | --- | --- |
-| `StoreLogo.png` | **必須** | 50 × 50 | アプリ一覧・Store 向けロゴ（`<Properties><Logo>`） |
+| `StoreLogo.png` | **必須** | 50 × 50 | アプリ一覧・Store 向けロゴ（`<Properties><Logo>` は `navigator\StoreLogo.png`） |
 | `Square44x44Logo.png` | **必須** | 44 × 44 | タスクバー・アプリ一覧アイコン |
 | `Square150x150Logo.png` | **必須** | 150 × 150 | スタートメニューの中サイズタイル |
 | `Wide310x150Logo.png` | 任意 | 310 × 150 | ワイドタイル（マニフェストへ `<uap:DefaultTile Wide310x150Logo=...>` を追加した場合） |
-| `*.scale-200.png` 等 | 任意 | 各基準の 200% | 高 DPI ディスプレイ向けの鮮明化（例: `Square150x150Logo.scale-200.png` は 300 × 300） |
+| `*.scale-200.png` 等 | 配置済み | 各基準の 200% | 高 DPI ディスプレイ向けの鮮明化（例: `Square150x150Logo.scale-200.png` は 300 × 300） |
 
-正方形の高解像度マスター画像（例: `icon-1024.png`、背景透過推奨）からの生成例を示します。
+参考：将来、正方形の高解像度マスター画像（例: `icon-1024.png`、背景透過推奨）から再生成する場合の例を示します。
 
 ```bash
 # ImageMagick を使う場合
@@ -239,7 +261,7 @@ Export-Certificate `
 
 #### 生成手順
 
-前提：CMake 3.21 以上、Qt 6.4 以上（`bin\windeployqt.exe` を含む）、Visual Studio 2022（または MinGW-w64）、Windows 10/11 SDK（`makeappx.exe` / `signtool.exe`）、および上記 `Assets\` 配下の必須アイコン PNG 3 種。
+前提：CMake 3.21 以上、Qt 6.4 以上（`bin\windeployqt.exe` を含む）、Visual Studio 2022（または MinGW-w64）、Windows 10/11 SDK（`makeappx.exe` / `signtool.exe`）。上記 `Assets\` 配下のアイコン PNG は配置済みです（`build-msix.ps1` で存在確認を実施します）。
 
 `native-qt/` ディレクトリで PowerShell を開き、`packaging\windows\build-msix.ps1` を実行します。`makeappx.exe` / `signtool.exe` は `PATH` および `Windows Kits\10\bin` 配下を自動探索します（明示指定は `-WindowsSdkBinDir` または環境変数 `WINDOWS_SDK_BIN_DIR`）。
 
@@ -304,7 +326,7 @@ Microsoft Store を使わず、天文台内サーバや自社 HTTPS サーバで
 ### macOS（DMG ディスクイメージ）
 
 前提：CMake 3.21 以上、Qt 6.4 以上（`bin/macdeployqt` を含む）、Xcode Command Line Tools。  
-`CMakeLists.txt` の `MACOSX_BUNDLE` 設定と `packaging/macos/Info.plist.in` により、Bundle Identifier（`jp.misato.interstellar-console`）、表示名（`Interstellar Console`）、最小 macOS バージョン（既定 `12.0`）が設定されます。
+`CMakeLists.txt` の `MACOSX_BUNDLE` 設定と `packaging/macos/Info.plist.in` により、Bundle Identifier（`jp.misato.interstellar-console`）、表示名（`Interstellar Console`）、最小 macOS バージョン（既定 `12.0`）、およびアプリアイコン（配置済みの `packaging/macos/AppIcon.icns`、`Contents/Resources/AppIcon.icns` へ自動組み込み）が設定されます。
 
 #### 生成手順
 
@@ -349,7 +371,7 @@ Windows / macOS のマトリクスビルド・テスト・インストーラー�
 - `main` ブランチへの push / PR / 手動実行では成果物（`.exe` / `.msix` / `.dmg`）が Actions Artifact として保存されます（MSIX 用は `build-msix` ジョブ → Artifact 名 `installer-windows-msix`）。
 - `v*` 形式のタグ push 時には、`contents: write` 権限を用いて GitHub Release へ成果物と `SHA256SUMS.txt` が自動添付されます。
 - 署名・公証用の Secrets は未設定でもそのまま動作し（未署名成果物を生成）、必要な Secrets を登録した場合のみ署名・公証ステップが実行されます。MSIX 署名には `WINDOWS_MSIX_CERT_PFX_BASE64` / `WINDOWS_MSIX_CERT_PASSWORD`（任意で `WINDOWS_MSIX_PUBLISHER` / `WINDOWS_MSIX_TIMESTAMP_URL`）を使い、未設定時は未署名 MSIX の生成と警告に留めます。登録する Secret 名の一覧はワークフローファイル冒頭コメントを参照してください。
-- `build-msix` ジョブを有効に動かすには、リポジトリ内の `native-qt/packaging/windows/msix/Assets/` に必須アイコン PNG 3 種を配置しておく必要があります。
+- `build-msix` ジョブに必要な `native-qt/packaging/windows/msix/Assets/` 配下のアイコン PNG（ルートおよび 4 モード別）は配置済みです。
 
 ### Qt LGPL v3 に関する前提
 

@@ -78,7 +78,7 @@ cd mac-native
 
 - 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console` です（`ISCInfoServer.swift` の `DispatchQueue` ラベルと統一しています。別ドメインで配布する場合は `--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書きできます）。
 - SwiftPM のビルドキャッシュや `.app` のステージングは一時ディレクトリで行われるため、作業ツリーには生成した DMG 以外残りません。
-- アプリアイコン（`.icns`）は未同梱のため、現時点ではアイコン無しでバンドルを組み立てます（将来課題）。`mac-native/packaging/AppIcon.icns` を配置するか環境変数 `APP_ICON_PATH` を指定すると自動的に組み込まれます。
+- アプリアイコン `mac-native/packaging/AppIcon.icns` は配置済みであり、`./packaging/build-dmg.sh` 実行時に `InterstellarConsole.app` へ自動的に組み込まれます（別のアイコンを使う場合は環境変数 `APP_ICON_PATH` で上書きできます）。
 
 ### インストール手順
 

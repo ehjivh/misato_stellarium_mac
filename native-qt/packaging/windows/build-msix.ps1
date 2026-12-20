@@ -30,13 +30,14 @@
       - MSIX_CERT_PATH（または -CertPath）が未指定の場合は未署名の MSIX を生成し、
         そのままでは Windows にインストールできない旨を警告表示します。
 
-    アイコンアセットの事前配置:
-      リポジトリにはプレースホルダ画像を置いていません。実行前に以下の PNG を
-      native-qt\packaging\windows\msix\Assets\ 配下へ配置してください
-      （必要サイズ一覧と生成手順は native-qt\README.md の「MSIX 配布」節を参照）。
-        - StoreLogo.png          (50x50)
-        - Square44x44Logo.png    (44x44)
-        - Square150x150Logo.png  (150x150)
+    アイコンアセット（配置済み）:
+      native-qt\packaging\windows\msix\Assets\ 配下に、ルート用および
+      4 起動モード別サブディレクトリ（navigator / dome / gui / remote、
+      高 DPI 用 .scale-200.png を含む）の必須 PNG アセットが配置済みです
+      （構成一覧と差し替え時の生成手順例は native-qt\README.md の「MSIX 配布」節を参照）。
+        - navigator\StoreLogo.png              (50x50、Properties/Logo 参照)
+        - {navigator,dome,gui,remote}\Square44x44Logo.png    (44x44)
+        - {navigator,dome,gui,remote}\Square150x150Logo.png  (150x150)
 
     前提ツール:
       - CMake 3.21 以上
@@ -269,11 +270,20 @@ if (-not (Test-Path -Path $ManifestTemplatePath -PathType Leaf)) {
     throw "MSIX マニフェスト雛形が見つかりません: $ManifestTemplatePath"
 }
 
-# 必須アイコンアセットの確認（プレースホルダ画像はリポジトリに置かない方針）
+# 必須アイコンアセットの確認（配置済み: ルートおよび 4 モード別の AppxManifest.xml.in 参照先）
 $RequiredAssets = @(
     "StoreLogo.png",
     "Square44x44Logo.png",
-    "Square150x150Logo.png"
+    "Square150x150Logo.png",
+    "navigator\StoreLogo.png",
+    "navigator\Square44x44Logo.png",
+    "navigator\Square150x150Logo.png",
+    "dome\Square44x44Logo.png",
+    "dome\Square150x150Logo.png",
+    "gui\Square44x44Logo.png",
+    "gui\Square150x150Logo.png",
+    "remote\Square44x44Logo.png",
+    "remote\Square150x150Logo.png"
 )
 $MissingAssets = @()
 foreach ($asset in $RequiredAssets) {
@@ -284,7 +294,7 @@ foreach ($asset in $RequiredAssets) {
 }
 if ($MissingAssets.Count -gt 0) {
     $missingList = $MissingAssets -join ", "
-    throw "MSIX 用アイコン画像が不足しています（配置先: $AssetsDir / 不足: $missingList）。必要サイズ一覧と生成手順は native-qt\README.md の「MSIX 配布」節を参照してください。"
+    throw "MSIX 用アイコン画像が不足しています（配置先: $AssetsDir / 不足: $missingList）。構成一覧と差し替え時の生成手順例は native-qt\README.md の「MSIX 配布」節を参照してください。"
 }
 
 # バージョン決定（未指定時は CMakeLists.txt から取得）

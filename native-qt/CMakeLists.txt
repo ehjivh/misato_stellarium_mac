@@ -79,20 +79,37 @@ else()
 endif()
 
 # アプリ本体（Windows では WIN32 実行ファイル、macOS では .app バンドル）
-add_executable(interstellar-console WIN32 MACOSX_BUNDLE
+set(ISC_APP_SOURCES
     src/main.cpp
+)
+if(WIN32)
+    # Windows 実行ファイルへアイコン（Navigator: icon48_b.ico 由来）を埋め込む
+    list(APPEND ISC_APP_SOURCES packaging/windows/appicon.rc)
+elseif(APPLE)
+    # macOS .app バンドルの Contents/Resources/ へアイコンを配置する
+    set(ISC_MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/AppIcon.icns")
+    set_source_files_properties("${ISC_MACOS_ICON}" PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources"
+    )
+    list(APPEND ISC_APP_SOURCES "${ISC_MACOS_ICON}")
+endif()
+
+add_executable(interstellar-console WIN32 MACOSX_BUNDLE
+    ${ISC_APP_SOURCES}
 )
 target_link_libraries(interstellar-console PRIVATE isc_ui)
 
+# .rc コンパイル時に C++ 用フラグ（/W4 /utf-8 や -Wall 等）が rc.exe / windres へ渡らないよう限定する
 if(MSVC)
-    target_compile_options(interstellar-console PRIVATE /W4 /utf-8)
+    target_compile_options(interstellar-console PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4;/utf-8>)
 else()
-    target_compile_options(interstellar-console PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(interstellar-console PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>)
 endif()
 
 set_target_properties(interstellar-console PROPERTIES
     MACOSX_BUNDLE_BUNDLE_NAME "Interstellar Console"
     MACOSX_BUNDLE_GUI_IDENTIFIER "jp.misato.interstellar-console"
+    MACOSX_BUNDLE_ICON_FILE "AppIcon.icns"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_COPYRIGHT "Copyright Misato Observatory"
@@ -148,6 +165,14 @@ elseif(WIN32)
         "${CMAKE_CURRENT_SOURCE_DIR}/packaging/LICENSE.Qt.txt"
         DESTINATION .
     )
+    # 起動モード別ショートカットおよびインストーラ表示用のアイコン（青・金・銀・桃）
+    install(FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/icon48_b.ico"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/icon48_g.ico"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/icon48_s.ico"
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/icon48_p.ico"
+        DESTINATION icons
+    )
     set(ISC_WINDEPLOY_DIR "${CMAKE_BINARY_DIR}/windeploy"
         CACHE PATH "windeployqt の出力先ディレクトリ（存在する場合のみ CPack へ同梱）")
     # windeployqt 実行前でも configure / テストが通るよう OPTIONAL とする
@@ -174,6 +199,9 @@ set(CPACK_PACKAGE_VERSION_MAJOR "${PROJECT_VERSION_MAJOR}")
 set(CPACK_PACKAGE_VERSION_MINOR "${PROJECT_VERSION_MINOR}")
 set(CPACK_PACKAGE_VERSION_PATCH "${PROJECT_VERSION_PATCH}")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "InterstellarConsole")
+# CPackConfig.cmake 書き出し時に \ や $ や " を自動エスケープさせ、
+# ブラケット引数 [[...]] の NSIS スクリプトをそのまま project.nsi へ展開する
+set(CPACK_VERBATIM_VARIABLES YES)
 # CMake 3.23+ / macOS 12+ における hdiutil udifrez 非推奨警告・エラーを回避する
 set(CPACK_DMG_SLA_USE_RESOURCE_FILE_LICENSE OFF)
 
@@ -202,12 +230,14 @@ if(WIN32)
     set(CPACK_NSIS_DISPLAY_NAME "Interstellar Console")
     set(CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64")
     set(CPACK_NSIS_EXECUTABLES_DIRECTORY "bin")
-    set(CPACK_PACKAGE_EXECUTABLES "interstellar-console" "Interstellar Console")
-    # 任意のデスクトップショートカット（NSIS.InstallOptions.ini のチェックボックスで切替）
-    set(CPACK_CREATE_DESKTOP_LINKS "interstellar-console")
-    # InstallOptions ページを表示してデスクトップショートカット選択を有効化する
-    # （PATH 追加ラジオボタンの既定値は「追加しない」）
-    set(CPACK_NSIS_MODIFY_PATH ON)
+    set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/icon48_b.ico")
+    set(CPACK_NSIS_MUI_UNIICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/icon48_b.ico")
+    set(CPACK_NSIS_INSTALLED_ICON_NAME [[icons\icon48_b.ico]])
+    set(CPACK_NSIS_CONTACT "Misato Observatory")
+    # 従来の CPACK_PACKAGE_EXECUTABLES / CPACK_CREATE_DESKTOP_LINKS / CPACK_NSIS_MODIFY_PATH は
+    # 単一ショートカット生成が下の CPACK_NSIS_EXTRA_INSTALL_COMMANDS で作成する
+    # 4 モード別ショートカット（isc_navigator / isc_dome / isc_gui / isc_remote）と
+    # 重複するため整理・削除し、モード別ショートカットに一本化している。
     set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
     set(CPACK_NSIS_UNINSTALL_NAME "Uninstall")
     set(CPACK_NSIS_MANIFEST_DPI_AWARE ON)
@@ -216,9 +246,68 @@ if(WIN32)
         "README.md" "README"
         "LICENSE.Qt.txt" "Qt License Notice"
     )
+    # 日本語メッセージを文字化けなく扱うため Unicode インストーラを有効化し、
+    # 完了画面にみさと天文台への連絡案内（日英併記）を表示する。
+    set(CPACK_NSIS_DEFINES [[
+  Unicode true
+  !define MUI_FINISHPAGE_TEXT "インストールが完了しました。$\r$\nわからない事や不具合があれば、遠慮せずに みさと天文台へご連絡ください。$\r$\n$\r$\nSetup complete!$\r$\nIf you have any questions or encounter any problems, please do not hesitate to contact Misato Observatory."
+]])
+    # セミコロン区切りリスト（"INPUTCHARSET;UTF8"）にすると CPack が 2 要素目の UTF8 にも
+    # オプション記号 / を自動付与して /INPUTCHARSET /UTF8 に壊れてしまうため単一文字列で指定する。
+    set(CPACK_NSIS_EXECUTABLE_PRE_ARGUMENTS "/INPUTCHARSET UTF8")
+    # インストール前の前提条件チェック（日英併記）:
+    #   (a) Windows 10（ビルド 10240）未満ならエラー表示して中止する。
+    #   (b) C:\Program Files\Stellarium が無い場合は警告のみ表示（Yes=続行 / No=中止）。
+    #       ネイティブ版は Stellarium の scripts 配下へ配置しないため中止を強制しない。
+    set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS [[
+  ; Windows 10 (build 10240) 未満のチェック（64bit レジストリビューを参照）
+  SetRegView 64
+  ClearErrors
+  ReadRegStr $R0 HKLM "SOFTWARE\Microsoft\Windows NT\CurrentVersion" "CurrentBuildNumber"
+  SetRegView 32
+  IfErrors isc_winver_ok
+  StrCmp $R0 "" isc_winver_ok
+  IntCmp $R0 10240 isc_winver_ok isc_winver_too_old isc_winver_ok
+isc_winver_too_old:
+  MessageBox MB_OK|MB_ICONSTOP "このソフトウェアは Windows 10 以降が必要です。セットアップを中止します。$\r$\n$\r$\nWindows 10 or later is required. Setup will be aborted." /SD IDOK
+  Abort
+isc_winver_ok:
+
+  ; Stellarium 前提条件（25.4-qt5 / 全ユーザー / 既定インストール先）の警告確認
+  IfFileExists "C:\Program Files\Stellarium\*.*" isc_stel_ok
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION "Stellarium が既定のインストール先 (C:\Program Files\Stellarium) に見つかりませんでした。$\r$\nInterstellar Console は Stellarium (25.4-qt5 / For all users / 既定のインストール先) の利用を前提としています。$\r$\nこのままインストールを続行しますか？$\r$\n$\r$\nStellarium was not found in the default folder (C:\Program Files\Stellarium).$\r$\nInterstellar Console assumes Stellarium (25.4-qt5 / For all users / default path).$\r$\nDo you want to continue installation?" /SD IDYES IDYES isc_stel_ok
+  Abort
+isc_stel_ok:
+]])
+    # デスクトップとスタートメニューに 4 モード別のショートカットを作成する（本家準拠の名称・アイコン）
+    set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS [[
+  SetOutPath "$INSTDIR\bin"
+  CreateDirectory "$SMPROGRAMS\Interstellar Console"
+  CreateShortCut "$DESKTOP\isc_navigator.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode navi" "$INSTDIR\icons\icon48_b.ico" 0
+  CreateShortCut "$DESKTOP\isc_dome.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode dome" "$INSTDIR\icons\icon48_g.ico" 0
+  CreateShortCut "$DESKTOP\isc_gui.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode gui" "$INSTDIR\icons\icon48_s.ico" 0
+  CreateShortCut "$DESKTOP\isc_remote.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode remote" "$INSTDIR\icons\icon48_p.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_navigator.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode navi" "$INSTDIR\icons\icon48_b.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_dome.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode dome" "$INSTDIR\icons\icon48_g.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_gui.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode gui" "$INSTDIR\icons\icon48_s.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_remote.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode remote" "$INSTDIR\icons\icon48_p.ico" 0
+  SetOutPath "$INSTDIR"
+]])
+    # アンインストール時に 4 モード別のショートカットおよびフォルダを削除する
+    set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS [[
+  Delete "$DESKTOP\isc_navigator.lnk"
+  Delete "$DESKTOP\isc_dome.lnk"
+  Delete "$DESKTOP\isc_gui.lnk"
+  Delete "$DESKTOP\isc_remote.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console\isc_navigator.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console\isc_dome.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console\isc_gui.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console\isc_remote.lnk"
+  RMDir "$SMPROGRAMS\Interstellar Console"
+]])
     set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/packaging/LICENSE.Qt.txt")
-    # CPack 既定の NSIS テンプレートは ANSI モードで処理されるため、UTF-8 日本語の
-    # ライセンス画面表示での文字化けを避け、同梱ファイルとスタートメニューで参照する
+    # LICENSE.Qt.txt は BOM なし UTF-8 のため、ライセンス画面表示での文字化けを避け、
+    # ライセンス画面を省略して同梱ファイルとスタートメニューのリンクで参照する
     set(CPACK_NSIS_IGNORE_LICENSE_PAGE ON)
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
