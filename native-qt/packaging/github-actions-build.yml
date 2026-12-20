@@ -38,9 +38,15 @@ on:
       - main
     tags:
       - 'v*'
+    paths:
+      - 'native-qt/**'
+      - '.github/workflows/build-native-qt.yml'
   pull_request:
     branches:
       - main
+    paths:
+      - 'native-qt/**'
+      - '.github/workflows/build-native-qt.yml'
   workflow_dispatch:
 
 concurrency:
@@ -314,7 +320,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp native-qt/build/macos/InterstellarConsole-*-macos.dmg dist/
+          for f in native-qt/build/macos/InterstellarConsole-*-macos.dmg; do
+            cp "$f" "dist/$(basename "$f" -macos.dmg)-macos-qt.dmg"
+          done
           ls -lh dist/
 
       - name: 成果物をアップロード
@@ -341,7 +349,22 @@ jobs:
           arch: 'win64_msvc2022_64'
           cache: true
 
+      - name: MSIX 用アイコンの有無を確認
+        id: msix_assets
+        shell: pwsh
+        run: |
+          $required = @("StoreLogo.png","Square44x44Logo.png","Square150x150Logo.png")
+          $dir = "native-qt\packaging\windows\msix\Assets"
+          $missing = @($required | Where-Object { -not (Test-Path (Join-Path $dir $_)) })
+          if ($missing.Count -gt 0) {
+            Write-Host "::warning::MSIX 用アイコンが不足しているため MSIX 生成をスキップします（不足: $($missing -join ', ')）。Release は MSIX なしで作成されます。"
+            "present=false" >> $env:GITHUB_OUTPUT
+          } else {
+            "present=true" >> $env:GITHUB_OUTPUT
+          }
+
       - name: MSIX パッケージ生成（Windows）
+        if: steps.msix_assets.outputs.present == 'true'
         shell: pwsh
         working-directory: native-qt
         env:
@@ -371,6 +394,7 @@ jobs:
           }
 
       - name: MSIX 成果物を dist/ へ配置
+        if: steps.msix_assets.outputs.present == 'true'
         shell: pwsh
         run: |
           New-Item -Path dist -ItemType Directory -Force | Out-Null
@@ -382,7 +406,7 @@ jobs:
         with:
           name: installer-windows-msix
           path: dist/*.msix
-          if-no-files-found: error
+          if-no-files-found: warn
 
   release:
     name: Publish GitHub Release

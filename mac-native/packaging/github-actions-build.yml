@@ -11,11 +11,11 @@
 # 署名・公証を有効化するには、リポジトリの Settings > Secrets and variables > Actions に
 # 以下の Secret を登録する（値はリポジトリへコミットしないこと）。
 #
-#   APPLE_DEVELOPER_CERTIFICATE_P12_BASE64
+#   APPLE_CERTIFICATE_P12_BASE64
 #     Developer ID Application 証明書（.p12）を base64 エンコードした文字列
-#   APPLE_DEVELOPER_CERTIFICATE_PASSWORD
+#   APPLE_CERTIFICATE_PASSWORD
 #     上記の .p12 ファイルをエクスポートした際に設定したパスワード
-#   CODESIGN_IDENTITY
+#   APPLE_SIGNING_IDENTITY
 #     署名に使う証明書名（例: Developer ID Application: <組織名> (<Team ID>)）
 #   APPLE_ID
 #     Apple Developer Program に紐づく Apple ID
@@ -33,9 +33,13 @@ on:
       - main
     tags:
       - 'v*'
+    paths:
+      - 'mac-native/**'
+      - '.github/workflows/mac-native-build.yml'
   pull_request:
     paths:
       - 'mac-native/**'
+      - '.github/workflows/mac-native-build.yml'
   workflow_dispatch:
     inputs:
       version:
@@ -95,9 +99,9 @@ jobs:
       - name: Developer ID 証明書を一時キーチェーンへ登録（Secret 設定時のみ）
         id: signing
         env:
-          CERT_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_P12_BASE64 }}
-          CERT_PASSWORD: ${{ secrets.APPLE_DEVELOPER_CERTIFICATE_PASSWORD }}
-          SIGN_IDENTITY: ${{ secrets.CODESIGN_IDENTITY }}
+          CERT_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SIGN_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
           if [ -z "${CERT_P12_BASE64}" ] || [ -z "${CERT_PASSWORD}" ] || [ -z "${SIGN_IDENTITY}" ]; then
             echo "署名用 Secret が揃っていないため、ad-hoc 署名で DMG を生成します。"
@@ -175,6 +179,13 @@ jobs:
           fi
           rm -f "${RUNNER_TEMP}/developer_id.p12"
 
+      - name: DMG 名に native を付けて Qt 版と区別
+        run: |
+          for f in mac-native/dist/InterstellarConsole-*-macos.dmg; do
+            mv "$f" "${f%-macos.dmg}-macos-native.dmg"
+          done
+          ls -lh mac-native/dist/
+
       - name: DMG を Artifact としてアップロード
         uses: actions/upload-artifact@v4
         with:
@@ -203,10 +214,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" dist/*.dmg --clobber
-          else
-            gh release create "${TAG}" dist/*.dmg \
-              --title "Interstellar Console ${TAG}" \
-              --generate-notes
-          fi
+          # Qt 版ワークフローと同時に走るため、Release 作成の競合を避けて待つ
+          for i in $(seq 1 30); do
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release upload "${TAG}" dist/*.dmg --clobber
+              exit 0
+            fi
+            sleep 20
+          done
+          gh release create "${TAG}" dist/*.dmg \
+            --title "Interstellar Console ${TAG}" \
+            --generate-notes
