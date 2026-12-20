@@ -44,6 +44,98 @@ swift run InterstellarConsole --mode remote
 
 ---
 
+## インストーラー（DMG）
+
+SwiftPM でビルドした実行ファイルを `InterstellarConsole.app` へ組み立て、`/Applications` へのシンボリックリンクを同梱した配布用 DMG を生成できます。
+
+### 成果物の命名規則
+
+```
+mac-native/dist/InterstellarConsole-<version>-macos.dmg
+```
+
+既定バージョンは `0.1.0` です。先頭に `v` を付けて指定した場合（例: `v0.1.0`）は自動的に取り除かれ、`InterstellarConsole-0.1.0-macos.dmg` になります。
+
+### 生成手順（macOS 上）
+
+```bash
+cd mac-native
+./packaging/build-dmg.sh
+```
+
+バージョンやビルド方式を指定する場合：
+
+```bash
+# バージョンを指定（環境変数 VERSION でも指定可）
+./packaging/build-dmg.sh --version 0.2.0
+
+# Universal バイナリ（arm64 + x86_64）を生成
+./packaging/build-dmg.sh --version 0.2.0 --universal
+
+# 出力先ディレクトリを変更
+./packaging/build-dmg.sh --output-dir /path/to/out
+```
+
+- 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console` です（`ISCInfoServer.swift` の `DispatchQueue` ラベルと統一しています。別ドメインで配布する場合は `--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書きできます）。
+- SwiftPM のビルドキャッシュや `.app` のステージングは一時ディレクトリで行われるため、作業ツリーには生成した DMG 以外残りません。
+- アプリアイコン（`.icns`）は未同梱のため、現時点ではアイコン無しでバンドルを組み立てます（将来課題）。`mac-native/packaging/AppIcon.icns` を配置するか環境変数 `APP_ICON_PATH` を指定すると自動的に組み込まれます。
+
+### インストール手順
+
+1. 配布された `InterstellarConsole-<version>-macos.dmg` をダブルクリックしてマウントします。
+2. 開いたウィンドウ内の `InterstellarConsole.app` を `Applications` フォルダへドラッグ＆ドロップします。
+3. DMG ボリュームを取り出し、アプリケーションフォルダから `InterstellarConsole` を起動します。
+
+### 未署名・未公証ビルドを開く場合（Gatekeeper 警告への対処）
+
+既定では ad-hoc 署名（`codesign --sign -`）かつ未公証のため、macOS の Gatekeeper によって起動がブロックされることがあります。配布元を信頼できる場合に限り、次のいずれかの方法で開いてください。
+
+1. **Finder から開く**：アプリケーションフォルダ内の `InterstellarConsole.app` を右クリック（Control＋クリック）し、メニューから「開く」を選択します。確認ダイアログでも「開く」を押します。
+2. **システム設定から許可する**：一度起動がブロックされた後、「システム設定」→「プライバシーとセキュリティ」を開き、画面下部に表示される `InterstellarConsole` の「このまま開く」をクリックします。
+
+### 署名・公証を行う場合（Developer ID 配布）
+
+Gatekeeper 警告を出さずに一般配布するには、以下の前提が必要です。
+
+- Apple Developer Program への加入
+- `Developer ID Application` 証明書の取得とキーチェーンへのインストール
+- 公証（notarization）用の App 用パスワードの発行（`account.apple.com`）
+
+事前に `notarytool` のキーチェーンプロファイルを作成します：
+
+```bash
+xcrun notarytool store-credentials "<プロファイル名>" \
+  --apple-id "<Apple ID>" \
+  --team-id "<Team ID>" \
+  --password "<App 用パスワード>"
+```
+
+プロファイル作成後、環境変数 `CODESIGN_IDENTITY` と `NOTARY_PROFILE` を指定して実行すると、Developer ID 署名（hardened runtime 有効）・公証・チケットのステープルまで一括で完了します。
+
+```bash
+CODESIGN_IDENTITY="Developer ID Application: <組織名> (<Team ID>)" \
+NOTARY_PROFILE="<プロファイル名>" \
+./packaging/build-dmg.sh --version 0.2.0
+```
+
+`NOTARY_PROFILE` を指定しない場合は公証工程をスキップし、上記の手順のみ表示して終了します。
+
+### GitHub Actions での自動生成
+
+ワークフロー案を [packaging/github-actions-build.yml](packaging/github-actions-build.yml) に用意しています。push 経路の制約のため `mac-native/packaging/` 配下に置いているので、有効化する際はリポジトリ直下の `.github/workflows/mac-native-build.yml` へ配置してください。
+
+- `macos-14` 以降のランナーで `swift build`（`Tests/` があれば `swift test`）と `./mac-native/packaging/build-dmg.sh` を実行し、DMG を Artifact としてアップロードします。
+- タグ `v*` を push すると、`release` ジョブ（`permissions: contents: write`）が GitHub Release へ DMG を添付します。
+- 以下の GitHub Actions Secrets が未設定でも、ad-hoc 署名の DMG が生成されます。署名・公証を有効化したい場合のみ登録してください。
+  - `APPLE_DEVELOPER_CERTIFICATE_P12_BASE64`
+  - `APPLE_DEVELOPER_CERTIFICATE_PASSWORD`
+  - `CODESIGN_IDENTITY`
+  - `APPLE_ID`
+  - `APPLE_APP_SPECIFIC_PASSWORD`
+  - `APPLE_TEAM_ID`
+
+---
+
 ## アーキテクチャ概要
 
 - **Stellarium クライアント（ポート 8090）**: `Services/StellariumClient.swift`

@@ -1,0 +1,15 @@
+# Swift Package Manager ビルド生成物
+.build/
+.swiftpm/
+
+# Xcode 一時ファイル・生成プロジェクト
+*.xcodeproj/
+*.xcworkspace/
+
+# パッケージング生成物（DMG・バンドル）
+*.dmg
+dist/
+InterstellarConsole.app/
+
+# macOS メタデータ
+.DS_Store
