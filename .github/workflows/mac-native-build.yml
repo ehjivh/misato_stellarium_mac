@@ -169,7 +169,7 @@ jobs:
           if [ "${UNIVERSAL}" = "true" ]; then
             ARGS+=(--universal)
           fi
-          ./mac-native/packaging/build-dmg.sh "${ARGS[@]}"
+          bash mac-native/packaging/build-dmg.sh "${ARGS[@]}"
 
       - name: 一時キーチェーンと一時ファイルを削除
         if: always()
