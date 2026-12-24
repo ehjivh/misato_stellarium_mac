@@ -1,0 +1,440 @@
+# Interstellar Console (Qt 6) Windows / macOS 自動ビルド・インストーラー生成ワークフロー案
+#
+# 配置先パス（予定）:
+#   リポジトリ直下 .github/workflows/build-native-qt.yml
+#   （push 経路の制約により、ここでは native-qt/packaging/github-actions-build.yml として用意している。
+#     有効化する際は上記パスへコピーすること。）
+#
+# コード署名・公証（Notarization）について:
+#   - 以下の Secrets が未設定でも、ワークフロー全体は正常に完了し、未署名インストーラーが出力される。
+#   - Secrets がすべて設定されている場合のみ、署名（および macOS 公証）ステップを実行する。
+#
+# 必要な GitHub Actions Secrets 一覧（名前のみ。値はリポジトリ設定に登録すること）:
+#   [Windows コード署名（NSIS インストーラー）]
+#     - WINDOWS_CODESIGN_PFX_BASE64   : コード署名用 PFX 証明書ファイルを Base64 エンコードした文字列
+#     - WINDOWS_CODESIGN_PASSWORD     : PFX 証明書のパスワード
+#     - WINDOWS_CODESIGN_TIMESTAMP_URL: 任意。タイムスタンプサーバ URL（未指定時は省略）
+#   [Windows MSIX 署名]
+#     - WINDOWS_MSIX_CERT_PFX_BASE64  : MSIX 署名用 PFX 証明書（自己署名またはコード署名証明書）の Base64 文字列
+#     - WINDOWS_MSIX_CERT_PASSWORD    : 上記 PFX 証明書のパスワード
+#     - WINDOWS_MSIX_PUBLISHER        : 任意。証明書の Subject と一致する Publisher（未指定時は "CN=Misato Observatory"）
+#     - WINDOWS_MSIX_TIMESTAMP_URL    : 任意。タイムスタンプサーバ URL（未指定時は省略）
+#     ※ 未設定時は未署名 MSIX を生成して警告を出す（そのままではインストール不可）。
+#     ※ build-msix ジョブの実行には native-qt/packaging/windows/msix/Assets/ 配下の
+#        必須アイコン PNG（StoreLogo.png / Square44x44Logo.png / Square150x150Logo.png）が前提。
+#   [macOS コード署名・公証]
+#     - APPLE_CERTIFICATE_P12_BASE64  : Developer ID Application 証明書 (.p12) の Base64 文字列
+#     - APPLE_CERTIFICATE_PASSWORD    : .p12 証明書のパスワード
+#     - APPLE_SIGNING_IDENTITY        : 署名 ID（例: "Developer ID Application: <Org> (<TeamID>)"）
+#     - APPLE_ID                      : 公証用の Apple Account ID
+#     - APPLE_TEAM_ID                 : Apple Developer Team ID
+#     - APPLE_APP_SPECIFIC_PASSWORD   : notarytool 用のアプリ専用パスワード
+
+name: Build Native Qt Installers
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+    paths:
+      - 'native-qt/**'
+      - '.github/workflows/build-native-qt.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'native-qt/**'
+      - '.github/workflows/build-native-qt.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            os: windows-latest
+            qt_arch: win64_msvc2022_64
+          - platform: macos
+            os: macos-latest
+            qt_arch: clang_64
+
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+
+      - name: Qt 6 を導入（バージョン固定）
+        uses: jurplel/install-qt-action@v4.1.0
+        with:
+          version: '6.8.1'
+          host: ${{ matrix.platform }}
+          target: 'desktop'
+          arch: ${{ matrix.qt_arch }}
+          cache: true
+
+      # ------------------------------------------------------------------
+      # Windows（MSVC 2022 + windeployqt + CPack NSIS）
+      # ------------------------------------------------------------------
+      - name: NSIS の導入確認（Windows）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $nsisDir = "C:\Program Files (x86)\NSIS"
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and -not (Test-Path "$nsisDir\makensis.exe")) {
+            choco install nsis -y
+          }
+          if (Test-Path "$nsisDir\makensis.exe") {
+            Add-Content -Path $env:GITHUB_PATH -Value $nsisDir
+          }
+
+      - name: CMake configure / build / ctest（Windows）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        working-directory: native-qt
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $qtDir = $env:QT_ROOT_DIR -replace "\\", "/"
+          cmake --preset windows-msvc "-DCMAKE_PREFIX_PATH=$qtDir" "-DISC_WINDEPLOY_DIR=$PWD/build/windows-msvc/windeploy"
+          cmake --build --preset windows-msvc
+          ctest --preset windows-msvc
+
+      - name: windeployqt 実行（Windows）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        working-directory: native-qt
+        run: |
+          $windeployDir = Join-Path $PWD "build\windows-msvc\windeploy"
+          New-Item -Path $windeployDir -ItemType Directory -Force | Out-Null
+          $exePath = Join-Path $PWD "build\windows-msvc\Release\interstellar-console.exe"
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --dir $windeployDir $exePath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: アプリ本体のコード署名（Windows・Secrets 設定時のみ）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        working-directory: native-qt
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PASSWORD }}
+          TIMESTAMP_URL: ${{ secrets.WINDOWS_CODESIGN_TIMESTAMP_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:PFX_BASE64) -or [string]::IsNullOrWhiteSpace($env:PFX_PASSWORD)) {
+            Write-Host "Windows コード署名 Secrets が未設定のため、アプリ本体の署名をスキップします。"
+            exit 0
+          }
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Filter "signtool.exe" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\x64\signtool.exe" } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) {
+            throw "signtool.exe が見つかりませんでした。"
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_BASE64))
+            $signArgs = @("sign", "/f", $pfxPath, "/p", $env:PFX_PASSWORD, "/fd", "SHA256")
+            if (-not [string]::IsNullOrWhiteSpace($env:TIMESTAMP_URL)) {
+              $signArgs += @("/tr", $env:TIMESTAMP_URL, "/td", "SHA256")
+            }
+            $signArgs += "build\windows-msvc\Release\interstellar-console.exe"
+            & $signtool @signArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: NSIS インストーラー生成（Windows）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        working-directory: native-qt/build/windows-msvc
+        run: |
+          cpack -C Release -G NSIS
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: インストーラーのコード署名（Windows・Secrets 設定時のみ）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        working-directory: native-qt
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PASSWORD }}
+          TIMESTAMP_URL: ${{ secrets.WINDOWS_CODESIGN_TIMESTAMP_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:PFX_BASE64) -or [string]::IsNullOrWhiteSpace($env:PFX_PASSWORD)) {
+            Write-Host "Windows コード署名 Secrets が未設定のため、インストーラーの署名をスキップします。"
+            exit 0
+          }
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Filter "signtool.exe" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\x64\signtool.exe" } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) {
+            throw "signtool.exe が見つかりませんでした。"
+          }
+          $exe = Get-ChildItem "build\windows-msvc" -Filter "InterstellarConsole-*-windows-*.exe" -File |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) {
+            throw "署名対象のインストーラー (.exe) が見つかりませんでした。"
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP "codesign-installer.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_BASE64))
+            $signArgs = @("sign", "/f", $pfxPath, "/p", $env:PFX_PASSWORD, "/fd", "SHA256")
+            if (-not [string]::IsNullOrWhiteSpace($env:TIMESTAMP_URL)) {
+              $signArgs += @("/tr", $env:TIMESTAMP_URL, "/td", "SHA256")
+            }
+            $signArgs += $exe
+            & $signtool @signArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: 成果物を dist/ へ配置（Windows）
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -Path dist -ItemType Directory -Force | Out-Null
+          Copy-Item "native-qt\build\windows-msvc\InterstellarConsole-*-windows-*.exe" -Destination dist\
+          Get-ChildItem dist\
+
+      # ------------------------------------------------------------------
+      # macOS（Apple Clang + macdeployqt + CPack DragNDrop）
+      # ------------------------------------------------------------------
+      - name: CMake configure / build / ctest（macOS）
+        if: matrix.platform == 'macos'
+        shell: bash
+        working-directory: native-qt
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          cmake --preset macos -DCMAKE_PREFIX_PATH="${QT_ROOT_DIR}"
+          cmake --build --preset macos
+          ctest --preset macos
+
+      - name: macdeployqt 実行（macOS・-dmg なし）
+        if: matrix.platform == 'macos'
+        shell: bash
+        working-directory: native-qt
+        run: |
+          set -euo pipefail
+          "${QT_ROOT_DIR}/bin/macdeployqt" build/macos/interstellar-console.app -always-overwrite
+
+      - name: .app のコード署名（macOS・Secrets 設定時のみ）
+        if: matrix.platform == 'macos'
+        shell: bash
+        working-directory: native-qt
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${APPLE_CERTIFICATE_P12_BASE64}" || -z "${APPLE_CERTIFICATE_PASSWORD}" || -z "${APPLE_SIGNING_IDENTITY}" ]]; then
+            echo "macOS コード署名 Secrets が未設定のため、.app の署名をスキップします。"
+            exit 0
+          fi
+          KEYCHAIN_PATH="${RUNNER_TEMP}/isc-signing.keychain-db"
+          KEYCHAIN_PASS="$(uuidgen)"
+          CERT_PATH="${RUNNER_TEMP}/isc-cert.p12"
+          echo "${APPLE_CERTIFICATE_P12_BASE64}" | base64 --decode > "${CERT_PATH}"
+          security create-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+          security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+          security unlock-keychain -p "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+          security import "${CERT_PATH}" -P "${APPLE_CERTIFICATE_PASSWORD}" -A -t cert -f pkcs12 -k "${KEYCHAIN_PATH}"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "${KEYCHAIN_PASS}" "${KEYCHAIN_PATH}"
+          security list-keychains -d user -s "${KEYCHAIN_PATH}" login.keychain-db
+          rm -f "${CERT_PATH}"
+          codesign --deep --force --options runtime --timestamp \
+            --sign "${APPLE_SIGNING_IDENTITY}" \
+            build/macos/interstellar-console.app
+          codesign --verify --deep --strict build/macos/interstellar-console.app
+
+      - name: DMG 生成（macOS・CPack DragNDrop）
+        if: matrix.platform == 'macos'
+        shell: bash
+        working-directory: native-qt/build/macos
+        run: |
+          set -euo pipefail
+          cpack -G DragNDrop
+
+      - name: DMG の署名・公証（macOS・Secrets 設定時のみ）
+        if: matrix.platform == 'macos'
+        shell: bash
+        working-directory: native-qt
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PATH="${RUNNER_TEMP}/isc-signing.keychain-db"
+          cleanup() {
+            if [[ -f "${KEYCHAIN_PATH}" ]]; then
+              security delete-keychain "${KEYCHAIN_PATH}" || true
+            fi
+          }
+          trap cleanup EXIT
+
+          DMG_FILE="$(find build/macos -maxdepth 1 -name 'InterstellarConsole-*-macos.dmg' | sort | tail -n 1)"
+          if [[ -z "${DMG_FILE}" ]]; then
+            echo "エラー: DMG ファイルが見つかりません。" >&2
+            exit 1
+          fi
+
+          if [[ -z "${APPLE_SIGNING_IDENTITY}" || ! -f "${KEYCHAIN_PATH}" ]]; then
+            echo "macOS コード署名 Secrets が未設定のため、DMG の署名・公証をスキップします。"
+            exit 0
+          fi
+
+          codesign --force --timestamp --sign "${APPLE_SIGNING_IDENTITY}" "${DMG_FILE}"
+
+          if [[ -z "${APPLE_ID}" || -z "${APPLE_TEAM_ID}" || -z "${APPLE_APP_SPECIFIC_PASSWORD}" ]]; then
+            echo "Apple 公証 Secrets が未設定のため、公証（notarytool）をスキップします。"
+            exit 0
+          fi
+
+          xcrun notarytool submit "${DMG_FILE}" \
+            --apple-id "${APPLE_ID}" \
+            --team-id "${APPLE_TEAM_ID}" \
+            --password "${APPLE_APP_SPECIFIC_PASSWORD}" \
+            --wait
+          xcrun stapler staple "${DMG_FILE}"
+
+      - name: 成果物を dist/ へ配置（macOS）
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for f in native-qt/build/macos/InterstellarConsole-*-macos.dmg; do
+            cp "$f" "dist/$(basename "$f" -macos.dmg)-macos-qt.dmg"
+          done
+          ls -lh dist/
+
+      - name: 成果物をアップロード
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  build-msix:
+    name: Build (windows-msix)
+    runs-on: windows-latest
+
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+
+      - name: Qt 6 を導入（バージョン固定）
+        uses: jurplel/install-qt-action@v4.1.0
+        with:
+          version: '6.8.1'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2022_64'
+          cache: true
+
+      - name: MSIX 用アイコンの有無を確認
+        id: msix_assets
+        shell: pwsh
+        run: |
+          $required = @("StoreLogo.png","Square44x44Logo.png","Square150x150Logo.png")
+          $dir = "native-qt\packaging\windows\msix\Assets"
+          $missing = @($required | Where-Object { -not (Test-Path (Join-Path $dir $_)) })
+          if ($missing.Count -gt 0) {
+            Write-Host "::warning::MSIX 用アイコンが不足しているため MSIX 生成をスキップします（不足: $($missing -join ', ')）。Release は MSIX なしで作成されます。"
+            "present=false" >> $env:GITHUB_OUTPUT
+          } else {
+            "present=true" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: MSIX パッケージ生成（Windows）
+        if: steps.msix_assets.outputs.present == 'true'
+        shell: pwsh
+        working-directory: native-qt
+        env:
+          QT_DIR: ${{ env.QT_ROOT_DIR }}
+          WINDOWS_MSIX_CERT_PFX_BASE64: ${{ secrets.WINDOWS_MSIX_CERT_PFX_BASE64 }}
+          MSIX_CERT_PASSWORD: ${{ secrets.WINDOWS_MSIX_CERT_PASSWORD }}
+          MSIX_PUBLISHER: ${{ secrets.WINDOWS_MSIX_PUBLISHER }}
+          MSIX_TIMESTAMP_URL: ${{ secrets.WINDOWS_MSIX_TIMESTAMP_URL }}
+        run: |
+          $pfxPath = $null
+          try {
+            if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_MSIX_CERT_PFX_BASE64)) {
+              $pfxPath = Join-Path $env:RUNNER_TEMP "msix-cert.pfx"
+              [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:WINDOWS_MSIX_CERT_PFX_BASE64))
+              $env:MSIX_CERT_PATH = $pfxPath
+            } else {
+              Write-Host "::warning::WINDOWS_MSIX_CERT_PFX_BASE64 が未設定のため、未署名の MSIX を生成します（このままではインストールできません）。"
+              Remove-Item Env:MSIX_CERT_PATH -ErrorAction SilentlyContinue
+            }
+
+            powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-msix.ps1 -Preset windows-msvc
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            if ($pfxPath) {
+              Remove-Item -Path $pfxPath -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+      - name: MSIX 成果物を dist/ へ配置
+        if: steps.msix_assets.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          New-Item -Path dist -ItemType Directory -Force | Out-Null
+          Copy-Item "native-qt\build\windows-msvc\InterstellarConsole-*-windows-*.msix" -Destination dist\
+          Get-ChildItem dist\
+
+      - name: MSIX 成果物をアップロード
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows-msix
+          path: dist/*.msix
+          if-no-files-found: warn
+
+  release:
+    name: Publish GitHub Release
+    needs: [build, build-msix]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # タグ push 時に Release 作成・添付を行うための権限
+    permissions:
+      contents: write
+
+    steps:
+      - name: ビルド成果物をダウンロード
+        uses: actions/download-artifact@v4
+        with:
+          pattern: installer-*
+          path: dist
+          merge-multiple: true
+
+      - name: チェックサム（SHA-256）を生成
+        shell: bash
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum InterstellarConsole-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: GitHub Release へ添付
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

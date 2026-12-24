@@ -1,0 +1,227 @@
+# Interstellar Console Mac ネイティブ版 DMG ビルドワークフロー（案）
+#
+# 配置先: リポジトリ直下の .github/workflows/mac-native-build.yml
+# push 経路の制約により、現時点では mac-native/packaging/github-actions-build.yml として管理している。
+# 有効化する際は上記パスへコピーすること。
+#
+# ------------------------------------------------------------------------------
+# 署名・公証用の GitHub Actions Secrets（すべて任意）
+# ------------------------------------------------------------------------------
+# 未設定の場合でも ad-hoc 署名の DMG が生成され、Artifact / Release に添付される。
+# 署名・公証を有効化するには、リポジトリの Settings > Secrets and variables > Actions に
+# 以下の Secret を登録する（値はリポジトリへコミットしないこと）。
+#
+#   APPLE_CERTIFICATE_P12_BASE64
+#     Developer ID Application 証明書（.p12）を base64 エンコードした文字列
+#   APPLE_CERTIFICATE_PASSWORD
+#     上記の .p12 ファイルをエクスポートした際に設定したパスワード
+#   APPLE_SIGNING_IDENTITY
+#     署名に使う証明書名（例: Developer ID Application: <組織名> (<Team ID>)）
+#   APPLE_ID
+#     Apple Developer Program に紐づく Apple ID
+#   APPLE_APP_SPECIFIC_PASSWORD
+#     notarytool 用の App 用パスワード（account.apple.com で発行）
+#   APPLE_TEAM_ID
+#     10 文字の Team ID
+# ------------------------------------------------------------------------------
+
+name: Build Mac Native DMG
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+    paths:
+      - 'mac-native/**'
+      - '.github/workflows/mac-native-build.yml'
+  pull_request:
+    paths:
+      - 'mac-native/**'
+      - '.github/workflows/mac-native-build.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'アプリバージョン（未指定時はタグまたは 0.1.0 を使用）'
+        required: false
+        type: string
+      universal:
+        description: 'Universal バイナリ（arm64 + x86_64）を生成する'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Package DMG
+    runs-on: macos-14
+    permissions:
+      contents: read
+
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+
+      - name: バージョンとビルド番号を決定
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ -n "${INPUT_VERSION}" ]; then
+            RAW_VERSION="${INPUT_VERSION}"
+          elif [ "${REF_TYPE}" = "tag" ] && [[ "${REF_NAME}" == v* ]]; then
+            RAW_VERSION="${REF_NAME}"
+          else
+            RAW_VERSION="0.1.0"
+          fi
+          VERSION="${RAW_VERSION#v}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "build_number=${{ github.run_number }}" >> "${GITHUB_OUTPUT}"
+          echo "決定バージョン: ${VERSION} (build ${GITHUB_RUN_NUMBER})"
+
+      - name: SwiftPM ビルド（テストがあれば実行）
+        working-directory: mac-native
+        run: |
+          swift --version
+          swift build
+          if [ -d "Tests" ]; then
+            swift test
+          else
+            echo "Tests/ ディレクトリが存在しないため swift test をスキップします。"
+          fi
+
+      - name: Developer ID 証明書を一時キーチェーンへ登録（Secret 設定時のみ）
+        id: signing
+        env:
+          CERT_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SIGN_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -z "${CERT_P12_BASE64}" ] || [ -z "${CERT_PASSWORD}" ] || [ -z "${SIGN_IDENTITY}" ]; then
+            echo "署名用 Secret が揃っていないため、ad-hoc 署名で DMG を生成します。"
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          CERT_PATH="${RUNNER_TEMP}/developer_id.p12"
+          KEYCHAIN_PATH="${RUNNER_TEMP}/isc-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+
+          printf '%s' "${CERT_P12_BASE64}" | base64 --decode -o "${CERT_PATH}"
+
+          security create-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+          security set-keychain-settings -lut 21600 "${KEYCHAIN_PATH}"
+          security unlock-keychain -p "${KEYCHAIN_PASSWORD}" "${KEYCHAIN_PATH}"
+
+          security import "${CERT_PATH}" \
+            -P "${CERT_PASSWORD}" \
+            -A -t cert -f pkcs12 \
+            -k "${KEYCHAIN_PATH}"
+          security set-key-partition-list \
+            -S apple-tool:,apple:,codesign: \
+            -s -k "${KEYCHAIN_PASSWORD}" \
+            "${KEYCHAIN_PATH}"
+          security list-keychains -d user -s "${KEYCHAIN_PATH}" login.keychain-db
+
+          rm -f "${CERT_PATH}"
+
+          echo "CODESIGN_IDENTITY=${SIGN_IDENTITY}" >> "${GITHUB_ENV}"
+          echo "TEMP_KEYCHAIN_PATH=${KEYCHAIN_PATH}" >> "${GITHUB_ENV}"
+          echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          echo "Developer ID 証明書を一時キーチェーンへ登録しました。"
+
+      - name: notarytool プロファイルを登録（Secret 設定時のみ）
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "${APPLE_ID}" ] || [ -z "${APPLE_APP_SPECIFIC_PASSWORD}" ] || [ -z "${APPLE_TEAM_ID}" ]; then
+            echo "公証用 Secret が揃っていないため、公証（notarization）をスキップします。"
+            exit 0
+          fi
+
+          PROFILE_NAME="isc-notary-ci"
+          xcrun notarytool store-credentials "${PROFILE_NAME}" \
+            --apple-id "${APPLE_ID}" \
+            --team-id "${APPLE_TEAM_ID}" \
+            --password "${APPLE_APP_SPECIFIC_PASSWORD}" \
+            --keychain "${TEMP_KEYCHAIN_PATH}"
+
+          echo "NOTARY_PROFILE=${PROFILE_NAME}" >> "${GITHUB_ENV}"
+          echo "NOTARY_KEYCHAIN=${TEMP_KEYCHAIN_PATH}" >> "${GITHUB_ENV}"
+          echo "notarytool プロファイルを一時キーチェーンへ登録しました。"
+
+      - name: .app バンドル組み立てと DMG 生成
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          UNIVERSAL: ${{ inputs.universal }}
+        run: |
+          ARGS=(--version "${VERSION}")
+          if [ "${UNIVERSAL}" = "true" ]; then
+            ARGS+=(--universal)
+          fi
+          ./mac-native/packaging/build-dmg.sh "${ARGS[@]}"
+
+      - name: 一時キーチェーンと一時ファイルを削除
+        if: always()
+        run: |
+          if [ -n "${TEMP_KEYCHAIN_PATH:-}" ] && [ -f "${TEMP_KEYCHAIN_PATH}" ]; then
+            security delete-keychain "${TEMP_KEYCHAIN_PATH}" || true
+          fi
+          rm -f "${RUNNER_TEMP}/developer_id.p12"
+
+      - name: DMG 名に native を付けて Qt 版と区別
+        run: |
+          for f in mac-native/dist/InterstellarConsole-*-macos.dmg; do
+            mv "$f" "${f%-macos.dmg}-macos-native.dmg"
+          done
+          ls -lh mac-native/dist/
+
+      - name: DMG を Artifact としてアップロード
+        uses: actions/upload-artifact@v4
+        with:
+          name: InterstellarConsole-macos-dmg
+          path: mac-native/dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    name: Attach DMG to GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # タグ push 時に Release の作成・アセット添付を行うため contents: write が必要
+    permissions:
+      contents: write
+
+    steps:
+      - name: 生成済み DMG を取得
+        uses: actions/download-artifact@v4
+        with:
+          name: InterstellarConsole-macos-dmg
+          path: dist
+
+      - name: GitHub Release に DMG を添付
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Qt 版ワークフローと同時に走るため、Release 作成の競合を避けて待つ
+          for i in $(seq 1 30); do
+            if gh release view "${TAG}" >/dev/null 2>&1; then
+              gh release upload "${TAG}" dist/*.dmg --clobber
+              exit 0
+            fi
+            sleep 20
+          done
+          gh release create "${TAG}" dist/*.dmg \
+            --title "Interstellar Console ${TAG}" \
+            --generate-notes
