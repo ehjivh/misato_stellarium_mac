@@ -63,9 +63,11 @@ jobs:
         include:
           - platform: windows
             os: windows-latest
+            qt_host: windows
             qt_arch: win64_msvc2022_64
           - platform: macos
             os: macos-latest
+            qt_host: mac
             qt_arch: clang_64
 
     steps:
@@ -76,7 +78,7 @@ jobs:
         uses: jurplel/install-qt-action@v4.1.0
         with:
           version: '6.8.1'
-          host: ${{ matrix.platform }}
+          host: ${{ matrix.qt_host }}
           target: 'desktop'
           arch: ${{ matrix.qt_arch }}
           cache: true
