@@ -84,7 +84,12 @@ set(ISC_APP_SOURCES
 )
 if(WIN32)
     # Windows 実行ファイルへアイコン（Navigator: icon48_b.ico 由来）を埋め込む
-    list(APPEND ISC_APP_SOURCES packaging/windows/appicon.rc)
+    # アイコン素材が未配置の間は、アイコンなしでビルドを通す
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/packaging/windows/appicon.ico")
+        list(APPEND ISC_APP_SOURCES packaging/windows/appicon.rc)
+    else()
+        message(WARNING "appicon.ico が未配置のため、アイコンなしでビルドします")
+    endif()
 elseif(APPLE)
     # macOS .app バンドルの Contents/Resources/ へアイコンを配置する
     # アイコン素材が未配置の間は、アイコンなしでビルドを通す
