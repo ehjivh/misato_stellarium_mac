@@ -87,11 +87,18 @@ if(WIN32)
     list(APPEND ISC_APP_SOURCES packaging/windows/appicon.rc)
 elseif(APPLE)
     # macOS .app バンドルの Contents/Resources/ へアイコンを配置する
+    # アイコン素材が未配置の間は、アイコンなしでビルドを通す
     set(ISC_MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/AppIcon.icns")
-    set_source_files_properties("${ISC_MACOS_ICON}" PROPERTIES
-        MACOSX_PACKAGE_LOCATION "Resources"
-    )
-    list(APPEND ISC_APP_SOURCES "${ISC_MACOS_ICON}")
+    if(EXISTS "${ISC_MACOS_ICON}")
+        set_source_files_properties("${ISC_MACOS_ICON}" PROPERTIES
+            MACOSX_PACKAGE_LOCATION "Resources"
+        )
+        list(APPEND ISC_APP_SOURCES "${ISC_MACOS_ICON}")
+        set(ISC_MACOS_ICON_FILE "AppIcon.icns")
+    else()
+        message(WARNING "AppIcon.icns が未配置のため、アイコンなしでビルドします: ${ISC_MACOS_ICON}")
+        set(ISC_MACOS_ICON_FILE "")
+    endif()
 endif()
 
 add_executable(interstellar-console WIN32 MACOSX_BUNDLE
@@ -109,7 +116,7 @@ endif()
 set_target_properties(interstellar-console PROPERTIES
     MACOSX_BUNDLE_BUNDLE_NAME "Interstellar Console"
     MACOSX_BUNDLE_GUI_IDENTIFIER "jp.misato.interstellar-console"
-    MACOSX_BUNDLE_ICON_FILE "AppIcon.icns"
+    MACOSX_BUNDLE_ICON_FILE "${ISC_MACOS_ICON_FILE}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_COPYRIGHT "Copyright Misato Observatory"

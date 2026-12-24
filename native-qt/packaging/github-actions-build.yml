@@ -62,7 +62,7 @@ jobs:
       matrix:
         include:
           - platform: windows
-            os: windows-latest
+            os: windows-2022
             qt_host: windows
             qt_arch: win64_msvc2022_64
           - platform: macos
@@ -107,8 +107,11 @@ jobs:
         run: |
           $qtDir = $env:QT_ROOT_DIR -replace "\\", "/"
           cmake --preset windows-msvc "-DCMAKE_PREFIX_PATH=$qtDir" "-DISC_WINDEPLOY_DIR=$PWD/build/windows-msvc/windeploy"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake --build --preset windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ctest --preset windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: windeployqt 実行（Windows）
         if: matrix.platform == 'windows'
@@ -336,7 +339,7 @@ jobs:
 
   build-msix:
     name: Build (windows-msix)
-    runs-on: windows-latest
+    runs-on: windows-2022
 
     steps:
       - name: リポジトリを取得
