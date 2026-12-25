@@ -10,7 +10,7 @@
 
 - **対象バージョン**：Stellarium **25.4**（公式ドキュメントは `https://stellarium.org/doc/25.0/` 配下。`doc/25.4/` ではない）。`doc/26.0/` は差分参照のみに留め、25.4 の根拠には使わない。
 - **SSKB の目的**：実在しない API（捏造 API）を生成・使用せず、Stellarium 25.4 で動作するスクリプト（`.ssc` / `.inc`）と設定・運用連携を行うための構造化ナレッジベース。
-- **捏造・不在 API の実例**：ISC 上流（`show_blackhole_image.ssc`）に残存する `core.getTextureManager` と `core.setFov` は、2026-12-05 に v25.4 原典（`StelMainScriptAPI.hpp` / `StelScriptMgr.cpp` / `StelTextureMgr.hpp`）で**利用不可と確定**している。代替は `core.loadSkyImage`（中心座標指定オーバーロード）と `StelMovementMgr.setFov`（または `zoomTo`）である。
+- **捏造・不在 API の実例**：ISC 上流（`show_blackhole_image.ssc`）に残存する `core.getTextureManager` と `core.setFov` は、v25.4 原典（`StelMainScriptAPI.hpp` / `StelScriptMgr.cpp` / `StelTextureMgr.hpp`）で**利用不可と確定**している。代替は `core.loadSkyImage`（中心座標指定オーバーロード）と `StelMovementMgr.setFov`（または `zoomTo`）である。
 
 ### SSKB 収録・検証の現況（SSKB `README.md` / `docs/coverage.md` 引用）
 
@@ -18,13 +18,13 @@
 | --- | --- | --- |
 | 収録オブジェクト数 / 公式列挙数 | **36 / 36（100.0%）** | `core` 1件＋コア23件＋プラグイン12件 |
 | 抽出 `public slots` 総件数 | **1,724 件** | `builtin` 1,143 件 / `plugin-bundled` 581 件 |
-| `allowlist` 件数（生成時に使用可能） | **87 件** | 2026-12-05 に診断用 4 件追加で 83 → 87 件 |
-| `runtime-verified` 件数 | **79 件** | Windows 実機基準（2026-12-09 自動検証プログラム初回実行時点） |
+| `allowlist` 件数（生成時に使用可能） | **87 件** | 診断用 4 件を含む |
+| `runtime-verified` 件数 | **79 件** | Windows 実機基準（自動検証による） |
 | `documented` 件数 | **1,645 件** | 出典確認済み・実機未検証 |
-| 星座英語通称（`constellation-english-names.json`） | **88 件** | 実機出力と ISC 変換表 88 件が順序含め全一致（2026-12-05） |
+| 星座英語通称（`constellation-english-names.json`） | **88 件** | 実機出力と ISC 変換表 88 件が順序含め全一致 |
 
 - 検証環境の基準は **Windows** であり、macOS 実機での SSKB 自動検証は未実施。
-- 2026-12-09 以降は目視確認を行わず、実行完了・状態差分・プロパティ取得・画像差分による自動判定を採用している。
+- 目視確認を行わず、実行完了・状態差分・プロパティ取得・画像差分による自動判定を採用している。
 - 参照手順の原則：まず `data/api-index/manifest.json` を読み、対象シャード `data/api-index/<オブジェクト名>.json` のみを読む。統合版 `data/api-index.json` は原則全文を読まない。
 
 ### 収録オブジェクト別サマリー（SSKB `docs/coverage.md` 抜粋）
@@ -34,7 +34,7 @@
 | **`builtin`（24 件 / 1,143 スロット）** | `GridLinesMgr`（243）、`SolarSystem`（143）、`core`（`StelMainScriptAPI`, 140）、`NebulaMgr`（118）、`LandscapeMgr`（112）、`StelMovementMgr`（71）、`ConstellationMgr`（70）、`StelSkyDrawer`（56）、`AsterismMgr`（31）、`SpecialMarkersMgr`（24）、`StelVideoMgr`（22）、`StarMgr`（19）、`ScreenImageMgr`（14）、`CustomObjectMgr`（13）、`LabelMgr`（13）、`HighlightMgr`（8）、`MilkyWay`（8）、`MarkerMgr`（7）、`SporadicMeteorMgr`（7）、`StelAudioMgr`（7）、`StelSkyLayerMgr`（7）、`ZodiacalLight`（6）、`HipsMgr`（3）、`StelActionMgr`（1） |
 | **`plugin-bundled`（12 件 / 581 スロット）** | `ArchaeoLines`（131）、`Oculars`（112）、`Satellites`（104）、`Calendars`（81）、`Exoplanets`（27）、`NavStars`（27）、`MeteorShowers`（`MeteorShowersMgr`, 27）、`Pulsars`（19）、`TelescopeControl`（19）、`Quasars`（13）、`Observability`（13）、`EquationOfTime`（8） |
 
-> 参照（詳細は SSKB を正本とする）：`README.md`、`docs/coverage.md`、`llms.txt`、`docs/06-field-reference-interstellar-console.md`（`sskb-ref/README.md`、`sskb-ref/docs__coverage.md`、`sskb-ref/llms.txt`、`sskb-ref/docs__06-field-reference-interstellar-console.md`）。
+> 参照（詳細は SSKB を正本とする）：`README.md`、`docs/coverage.md`、`llms.txt`、`docs/06-field-reference-interstellar-console.md`。
 
 ---
 
@@ -48,7 +48,7 @@
   - その他の対象クラスは原則としてクラス名と同名（例：`ConstellationMgr`、`LabelMgr`、`StelMovementMgr`）。
   - 例外：**`MeteorShowersMgr` は `MeteorShowers`** として公開される。クラス名からオブジェクト名を推測してはならない。
   - `StelSkyDrawer` は `StelModule` ではない。
-- `const` 宣言は当初保守的サブセットで禁止していたが、2026-12-06 の実機プローブで使用可能と確定し解禁された。
+- `const` 宣言は実機プローブで使用可能と確定している。
 
 ### 2.2 状態管理と時刻系・座標系
 
@@ -66,7 +66,7 @@
 
 ### 2.3 `include()`・バージョン差・ISC 運用の要点
 
-- **`include()` の相対パス解決**：include を書いたスクリプトの置かれたフォルダ基準で解決される（実機確認済み、2026-12-09）。共通 `.inc` の関数定義は `if (typeof 関数名 === 'undefined')` で囲み、二重 include に備える。
+- **`include()` の相対パス解決**：include を書いたスクリプトの置かれたフォルダ基準で解決される（実機確認済み）。共通 `.inc` の関数定義は `if (typeof 関数名 === 'undefined')` で囲み、二重 include に備える。
 - **星座英語名の v25.1 以降の版差（重要）**：`ConstellationMgr.selectConstellation(englishName)` は **v25.1 以降、学名（Leo / Scorpius 等）ではなく通称（Lion / Scorpion 等）が正** である。ラテン名のまま残るのは 13 件（Andromeda、Sculptor、Bootes、Capricornus、Cassiopeia、Cepheus、Eridanus、Hercules、Lynx、Orion、Pegasus、Perseus、Phoenix）。`getConstellationsEnglishNames()` で実機一覧を動的取得する手もある。ISC は `ConstellationMgr.setFlagZodiac` の有無で v25 以降かどうかを機能検出する。
 - **惑星・空画像・結果出力**：
   - 惑星移動は `core.selectObjectByName(name, true)` ＋ `core.moveToSelectedObject(duration)` ＋ `zoomTo`（`setTimeRate(0.0)` 後に移動するのが定型）。
@@ -76,7 +76,7 @@
 - **`scripts/direct` の 1 行制約**：サービス実装側に複数行禁止や文字数制限はないが、ISC 実運用コードには「複数行や `for` 等の制御構文を `direct` で送ると Stellarium がクラッシュする」との注記がある（25.4 実機での再現性は未確認）。制御構文や複数行処理は `.ssc` に置き、`direct` は 1 行に限定する。
 - **利用区分（`availability`）**：`builtin`（常時利用可）／`plugin-bundled`（同梱プラグイン、有効化前提）／`plugin-conditional`（プラグイン状態依存）。
 
-> 参照（詳細は SSKB を正本とする）：`docs/00-mental-model.md`、`docs/06-field-reference-interstellar-console.md`、`docs/09-remote-control-api.md`、`docs/12-data-formats-and-placement.md`（`sskb-ref/docs__00-mental-model.md`、`sskb-ref/docs__06-field-reference-interstellar-console.md`、`sskb-ref/docs__09-remote-control-api.md`、`sskb-ref/docs__12-data-formats-and-placement.md`）。
+> 参照（詳細は SSKB を正本とする）：`docs/00-mental-model.md`、`docs/06-field-reference-interstellar-console.md`、`docs/09-remote-control-api.md`、`docs/12-data-formats-and-placement.md`。
 
 ---
 
@@ -108,7 +108,7 @@ port = 8090
 | `min_threads` | `1` | HTTP ワーカースレッド最小数 |
 | `max_threads` | `30` | HTTP ワーカースレッド最大数 |
 
-`port` / `password` / `use_password` / `enable_cors` / `cors_origin` の変更はサーバー再起動まで反映されない。Windows 実機で `GET /api/main/status`、`GET /api/scripts/status`、`GET /api/stelproperty/list`（828 件）の応答を確認済み（2026-12-09）。
+`port` / `password` / `use_password` / `enable_cors` / `cors_origin` の変更はサーバー再起動まで反映されない。Windows 実機で `GET /api/main/status`、`GET /api/scripts/status`、`GET /api/stelproperty/list`（828 件）の応答を確認済み。
 
 ### 3.2 認証と安全性の限界
 
@@ -123,7 +123,7 @@ port = 8090
 - パス形式：`/api/<サービス名>/<操作名>`。登録サービスは 9 件（`main`、`objects`、`scripts`〔スクリプティング有効ビルドのみ〕、`simbad`、`stelaction`、`stelproperty`、`location`、`locationsearch`、`view`）。拡張サービス有無の全量は未確認。
 - メソッドは `GET` / `POST` のみ（それ以外は 405）。パラメータは GET がクエリ文字列、POST が `application/x-www-form-urlencoded` 相当（JSON 本文は未使用）。
 - 多くの業務エラー（実行中、未知プロパティ等）は HTTP ステータスではなく **本文 `error: ...`** で返る。成功時の単純応答は `ok` / `true` / `false`。
-- 大きなスクリーンショット書き出し（例：10000x10000）中等、メインスレッド占有中は HTTP 応答自体が停止する（2026-12-09 実機確認）。
+- 大きなスクリーンショット書き出し（例：10000x10000）中等、メインスレッド占有中は HTTP 応答自体が停止する（実機確認済み）。
 
 ### 3.4 主要エンドポイント（v25.4 原典確認済み）
 
@@ -155,7 +155,7 @@ ISC が主に使う `main` / `scripts` を中心に、v25.4 原典確認済み�
 - `locationsearch`（`/api/locationsearch/`）：`search`, `nearby`
 - `view`（`/api/view/`）：`listlandscape`, `landscapedescription/`, `listskyculture`, `skyculturedescription/`, `listprojection`, `projectiondescription`
 
-> 参照（詳細は SSKB を正本とする）：`docs/09-remote-control-api.md`（`sskb-ref/docs__09-remote-control-api.md`）。
+> 参照（詳細は SSKB を正本とする）：`docs/09-remote-control-api.md`。
 
 ---
 
@@ -214,7 +214,7 @@ ISC が主に使う `main` / `scripts` を中心に、v25.4 原典確認済み�
 - `log.txt` はユーザーディレクトリ直下（`-l` / `--log-file` で変更可）で、起動引数・バージョン・システム情報・探索パス・設定ファイルパス・Qt ログが記録される。過去ログは残らないため、不具合時は起動直後に確保する。
 - `[plugins_load_at_startup]` の変更は**再起動が必須**。外部から `config.ini` を編集した場合の再読込機構は確認されていないため、運用上は「停止中に編集 → 再起動」を基本とする（実行中の状態変更はスクリプトまたは Remote Control 経由）。
 
-> 参照（詳細は SSKB を正本とする）：`docs/10-config-and-user-directory.md`（`sskb-ref/docs__10-config-and-user-directory.md`）。
+> 参照（詳細は SSKB を正本とする）：`docs/10-config-and-user-directory.md`。
 
 ---
 
@@ -248,7 +248,7 @@ ISC が主に使う `main` / `scripts` を中心に、v25.4 原典確認済み�
 - **自動実行の型**：(1) `--startup-script` で初期化後に Remote Control で操作、(2) `autostart=true` で起動済み Stellarium に外部接続して `scripts/run` 等で操作（ISC と SSKB 自動検証の方式）。
 - 起動オプション全般は SSKB では実機未検証（起動済み Stellarium へ接続する検証方式のため）。
 
-> 参照（詳細は SSKB を正本とする）：`docs/11-startup-and-cli.md`（`sskb-ref/docs__11-startup-and-cli.md`）。
+> 参照（詳細は SSKB を正本とする）：`docs/11-startup-and-cli.md`。
 
 ---
 
@@ -266,7 +266,7 @@ ISC が主に使う `main` / `scripts` を中心に、v25.4 原典確認済み�
 | **スクリプト・画像** | `scripts/` | `include()` は呼び出し元フォルダ基準（実機確認済み）。空画像（`loadSkyImage`）相対パスは `scripts/` 前置。画像・音声・動画の実ファイル配置詳細や対応形式は一部**未確認** |
 | **日本語化** | `translations/<domain>/<lang>.qm` | `config.ini` は `[localization] app_locale = ja`（`app_language` キーは存在しない）。`sky_locale` の独立効果、ユーザー側 `translations/` の上書き可否、日本語表示・出力ファイルの文字コードは**未確認** |
 
-> 参照（詳細は SSKB を正本とする）：`docs/12-data-formats-and-placement.md`（`sskb-ref/docs__12-data-formats-and-placement.md`）。
+> 参照（詳細は SSKB を正本とする）：`docs/12-data-formats-and-placement.md`。
 
 ---
 
@@ -318,7 +318,7 @@ ISC が主に使う `main` / `scripts` を中心に、v25.4 原典確認済み�
 
 ※ ショートカットの変更可否と保存先は未確認。
 
-> 参照（詳細は SSKB を正本とする）：`docs/13-plugins-projection-shortcuts.md`（`sskb-ref/docs__13-plugins-projection-shortcuts.md`）。
+> 参照（詳細は SSKB を正本とする）：`docs/13-plugins-projection-shortcuts.md`。
 
 ---
 
@@ -327,6 +327,6 @@ ISC が主に使う `main` / `scripts` を中心に、v25.4 原典確認済み�
 | 対象 | ライセンス | 備考 |
 | --- | --- | --- |
 | **Stellarium 本体（v25.4）** | **`GPL-2.0-or-later`** | 公式リポジトリタグ `v25.4` の `COPYING`（GPL Version 2 全文）および主要ソースヘッダに基づく |
-| **SSKB** | **`GPL-2.0-or-later`** | 2026-12-09 確定。Stellarium 本体の派生物ではなく独立した文書・ツールだが、対象ソフトと同一条件で利用・再配布するため選択。文書・`data/`・`examples/`・`tools/` 全般に適用（外部引用資料そのものの権利は各権利者に帰属） |
+| **SSKB** | **`GPL-2.0-or-later`** | Stellarium 本体の派生物ではなく独立した文書・ツールだが、対象ソフトと同一条件で利用・再配布するため選択。文書・`data/`・`examples/`・`tools/` 全般に適用（外部引用資料そのものの権利は各権利者に帰属） |
 
-> 参照（詳細は SSKB を正本とする）：`README.md`「ライセンス」節（`sskb-ref/README.md`）。
+> 参照（詳細は SSKB を正本とする）：`README.md`「ライセンス」節。

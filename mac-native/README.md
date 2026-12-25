@@ -122,10 +122,10 @@ NOTARY_PROFILE="<プロファイル名>" \
 
 ### GitHub Actions での自動生成
 
-ワークフロー案を [packaging/github-actions-build.yml](packaging/github-actions-build.yml) に用意しています。push 経路の制約のため `mac-native/packaging/` 配下に置いているので、有効化する際はリポジトリ直下の `.github/workflows/mac-native-build.yml` へ配置してください。
+ワークフローはリポジトリ直下の `.github/workflows/mac-native-build.yml`（Build Mac Native DMG、macos-15）へ配置済みです。案ファイルの正本は [packaging/github-actions-build.yml](packaging/github-actions-build.yml) であり、修正時は配置済みワークフローと両方へ同じ変更を入れてください。
 
-- `macos-14` 以降のランナーで `swift build`（`Tests/` があれば `swift test`）と `./mac-native/packaging/build-dmg.sh` を実行し、DMG を Artifact としてアップロードします。
-- タグ `v*` を push すると、`release` ジョブ（`permissions: contents: write`）が GitHub Release へ DMG を添付します。
+- `macos-15` ランナーで `swift build`（`Tests/` があれば `swift test`）と DMG 生成を実行し、DMG を Artifact としてアップロードします。`main` への push（`mac-native/` 変更時）と Pull Request で自動実行されます。
+- タグ `v*` を push すると、GitHub Release へ DMG を添付します。手動実行（`workflow_dispatch`）の入力は `publish_release`（切り替え、既定オフ。オンで Release への添付まで行います）、`release_version`（`v` 付き・なし両対応）、`prerelease`（切り替え、既定オン）です。Release 本文は固定文面であり、生成ノートは使いません。
 - 以下の GitHub Actions Secrets が未設定でも、ad-hoc 署名の DMG が生成されます。署名・公証を有効化したい場合のみ登録してください。
   - `APPLE_DEVELOPER_CERTIFICATE_P12_BASE64`
   - `APPLE_DEVELOPER_CERTIFICATE_PASSWORD`
@@ -180,7 +180,7 @@ NOTARY_PROFILE="<プロファイル名>" \
 
 ## 既知の制限
 
-- **コンパイル未検証**: 本コードは Linux 環境で作成・静的レビューしたため、macOS 実機での `swift build` / `swift run` および Stellarium との実通信検証は**未実施**です。初回ビルド時に SwiftUI / AppKit / Network の細部で警告や修正が必要になる可能性があります。
+- **実機未検証**: GitHub Actions（macos-15）で `swift build` と DMG 生成の成功を確認済みです。Mac 実機での起動・ウィンドウ表示および Stellarium との実通信検証は**未実施**です。
 - **フェーズ2未対応**: `General` / `Constellation` / 季節別星座4種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` の各ボタンは配置骨格のみで、対応する `.ssc` や `direct` 呼び出しへの結線は未実装です（押下時はログへ案内を表示します）。`selectioninfo` の HTML→プレーンテキスト整形もフェーズ2予定です。
 - **フェーズ3未対応**: `date-gui.tcl`（日時操作・惑星出入時刻・ユーザ時刻）および `media-gui.tcl`（`list_sky-image.txt` 読込・Sky Image 表示制御）はスタブシートのみです。
 - **フェーズ4未対応**: Stellarium 本体の起動・終了管理、`config.ini` 準備（`isc-prepare` 相当）、スケジューラ（`isc-scheduler` 相当）、時計オーバーレイ（`date-monitor`）、黒マスク（`black-mask`）、`終` ボタンの待機/終了メニュー、Remote 接続先選択ダイアログと ID 自動取得、日英多言語切替は未実装です。

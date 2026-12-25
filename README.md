@@ -10,8 +10,8 @@ Stellarium 本体とは HTTP で連携する。ISC 側の GUI アプリが Stell
 | アプリ | フォルダ | 技術 | 対応 OS | 状態 |
 | --- | --- | --- | --- | --- |
 | Tcl/Tk 版（現行運用版） | `interstellar-console-windows/`、`macos/` | Tcl/Tk 8.6+ | Windows / macOS | 運用中。Mac 実機で起動確認済み |
-| Mac ネイティブ版 | `mac-native/` | Swift / SwiftUI（外部依存なし） | macOS 14+ | フェーズ1（骨格・8090 クライアント・8091 互換サーバ）。Mac 実機確認待ち |
-| Qt 版 | `native-qt/` | Qt 6 Widgets / C++17 / CMake | Windows / macOS | フェーズ1（8タブ UI・8090 クライアント・8091 互換サーバ・主要ボタン実結線）。Linux でビルドとテスト合格、Windows / macOS 実機確認待ち |
+| Mac ネイティブ版 | `mac-native/` | Swift / SwiftUI（外部依存なし） | macOS 14+ | フェーズ1（骨格・8090 クライアント・8091 互換サーバ、一部ボタン実結線）。CI でビルド・DMG 生成確認済み。実機での起動・Stellarium 接続は未検証 |
+| Qt 版 | `native-qt/` | Qt 6 Widgets / C++17 / CMake | Windows / macOS | フェーズ1（8タブ UI・8090 クライアント・8091 互換サーバ・主要ボタン実結線）。CI で Windows / macOS ビルド・テスト・インストーラー生成確認済み。実機での起動・Stellarium 接続は未検証 |
 
 起動モードは各版共通で4種ある。Navigator（平面スクリーン）、Dome（ドーム投影）、GUI (Rescue)（既存 Stellarium へ接続する救済起動）、Remote（LAN 内の別端末からの遠隔操作）である。
 
@@ -85,15 +85,15 @@ ctest --preset linux
 
 配布物は Windows が NSIS インストーラー（`.exe`）と MSIX、macOS が DMG である。生成スクリプトは `native-qt/packaging/` 配下にある（`windows/build-installer.ps1`、`windows/build-msix.ps1`、`macos/build-dmg.sh`）。MSIX は署名必須であり、当面は自己署名証明書での配布を前提とする。
 
-GitHub Actions による自動ビルド・インストーラー生成のワークフローは `.github/workflows/` へ配置済みであり、2026-12-25 に Mac ネイティブ版 DMG、Qt 版 Windows NSIS・macOS DMG・MSIX の全経路が CI で成功した。案ファイルの正本は各アプリの `packaging/github-actions-build.yml` であり、修正時は両方へ同じ変更を入れる。MSIX は署名証明書未設定のため未署名であり、このままではインストールできない。
+GitHub Actions による自動ビルド・インストーラー生成のワークフローは `.github/workflows/` へ配置済みであり、Mac ネイティブ版 DMG、Qt 版 Windows NSIS・macOS DMG・MSIX の全経路が CI で成功している。`main` への push（対象フォルダ変更時）と Pull Request で自動実行され、タグ `v*` で Release へ添付される。手動実行（`workflow_dispatch`）では `publish_release` をオンにすると Release の作成・添付まで行い、`release_version`（`v` 付き・なし両対応）と `prerelease` で版と公開形態を指定できる。案ファイルの正本は各アプリの `packaging/github-actions-build.yml` であり、修正時は配置済みワークフローと両方へ同じ変更を入れる。MSIX は署名証明書未設定のため未署名であり、このままではインストールできない。
 
 ## 注意事項
 
 - Tcl 版とネイティブ版（Mac ネイティブ版・Qt 版）は同時起動しないこと。8091 が競合し、リモート ID の割当も掃除されてしまう。実機確認時は Stellarium を先に起動してから ISC を起動する。
 - macOS の Tcl 版では、Stellarium ウィンドウの最小化・前面化・最大化を AppleScript（System Events）で行うため、**システム設定 > プライバシーとセキュリティ > アクセシビリティ** で許可が必要である。
 - 未署名・未公証の配布物では SmartScreen（Windows）や Gatekeeper（macOS）の警告が出る。開き方は各アプリの README に記載してある。
-- ネイティブ版のビルドとインストーラー生成は GitHub Actions の Windows / macOS ランナーで確認済みである（2026-12-25）。実機での起動、実機 Stellarium との接続、タグでの Release 生成、署名・公証は未検証である。検証済み範囲は各アプリの README と [docs/03-apps-specification.md](docs/03-apps-specification.md) に明記してある。
+- ネイティブ版のビルドとインストーラー生成は GitHub Actions の Windows / macOS ランナーで確認済みであり、リリース v0.1.0（pre-release）が公開されている。実機での起動・ウィンドウ表示、実機 Stellarium との接続、署名・公証は未検証・未実施である。検証済み範囲は各アプリの README と [docs/03-apps-specification.md](docs/03-apps-specification.md) に明記してある。
 
 ## ライセンス
 
-GPL。`LICENCE.interstellar-console.txt` と `LICENCE.art.txt` を参照すること。Qt 版が同梱する Qt 本体は LGPL v3 であり、動的リンクを維持する（案内は `native-qt/packaging/LICENSE.Qt.txt`）。
+GPLv3。詳細は [LICENSE](LICENSE) を参照すること。星座絵（art）のライセンスは本家リポジトリ `ehjivh/interstellar-console` の `LICENCE.art.txt` を参照すること。Qt 版が同梱する Qt 本体は LGPL v3 であり、動的リンクを維持する（案内は `native-qt/packaging/LICENSE.Qt.txt`）。

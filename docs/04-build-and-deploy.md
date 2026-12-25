@@ -2,7 +2,7 @@
 
 本書は、Interstellar Console（ISC）の各アプリ（Tcl/Tk 版、Mac ネイティブ版、Qt 版）について、前提環境、ビルド・パッケージング手順、GitHub Actions、標準リリース手順、トラブルシューティングを横断的にまとめる。
 
-> **検証状態の注意**：2026-12-25、GitHub Actions の Windows / macOS ランナーで、Mac ネイティブ版 DMG と Qt 版インストーラー（NSIS / MSIX / DMG）の生成成功を確認した。実機での起動と Stellarium 接続、タグでの Release 生成、署名・公証は**未検証**である。MSIX は署名証明書未設定のため未署名であり、このままではインストールできない。コマンド・設定は各アプリのソースおよび `packaging/` 配下に基づく。
+> **検証状態の注意**：GitHub Actions の Windows / macOS ランナーで、Mac ネイティブ版 DMG と Qt 版インストーラー（NSIS / MSIX / DMG）の生成成功を確認済みであり、リリース v0.1.0（pre-release）が公開されている。実機での起動・ウィンドウ表示と Stellarium 接続は**未検証**、署名・公証は**未実施**である。MSIX は署名証明書未設定のため未署名であり、このままではインストールできない。
 
 ---
 
@@ -10,8 +10,8 @@
 
 | アプリ | OS | 必須ツール・バージョン | パッケージング・任意ツール |
 | --- | --- | --- | --- |
-| **Tcl/Tk 版** | Windows 10/11（64-bit） | Stellarium 24.4 / 25.4、Tcl/Tk 8.6+（`wish` / `tclsh`）、`curl`、PowerShell | `setup-25.4.exe` / `setup-24.4.exe`（出典：ルート `README.md`） |
-| **Tcl/Tk 版** | macOS | Stellarium 24.4 / 25.4（`/Applications/Stellarium.app`）、Tcl/Tk 8.6+（標準 8.5 系は不可、`brew install tcl-tk`）、`curl`、`osascript`（アクセシビリティ権限） | `macos/setup_mac.command`、`macos/make_launchers.sh`（出典：ルート `README.md`） |
+| **Tcl/Tk 版** | Windows 10/11（64-bit） | Stellarium 24.4 / 25.4、Tcl/Tk 8.6+（`wish` / `tclsh`）、`curl`、PowerShell | `setup-25.4.exe` / `setup-24.4.exe` |
+| **Tcl/Tk 版** | macOS | Stellarium 24.4 / 25.4（`/Applications/Stellarium.app`）、Tcl/Tk 8.6+（標準 8.5 系は不可、`brew install tcl-tk`）、`curl`、`osascript`（アクセシビリティ権限） | `macos/setup_mac.command`、`macos/make_launchers.sh` |
 | **Mac ネイティブ版** | macOS 14（Sonoma）+ | Swift 5.9+（SwiftPM、Apple Silicon 既定、外部依存なし） | DMG 作成に macOS 標準ツール（`codesign` 等）、公証に `Developer ID Application` 証明書・`notarytool`（任意） |
 | **Qt 版** | Windows（MSVC） | Qt 6.4+（`Widgets`/`Network`/`Test`、`windeployqt.exe`）、CMake 3.21+、Visual Studio 2022（C++17） | NSIS 3.03+（`makensis.exe`）、MSIX に Windows 10/11 SDK（`makeappx.exe` / `signtool.exe`）（アイコンは配置済み） |
 | **Qt 版** | Windows（MinGW） | Qt 6.4+（`mingw_64`、`windeployqt.exe`）、CMake 3.21+、MinGW-w64 GCC | 同上（NSIS / MSIX） |
@@ -30,8 +30,8 @@
 | スクリプト配置先（`.ssc` / `.inc`） | `%PROGRAMFILES%/Stellarium/scripts/interstellar-console`（`exec_isc.tcl` ブロック図記載） | `~/Library/Application Support/Stellarium/scripts/`（SSKB `docs/10` 記載） |
 | Stellarium IO ディレクトリ | `%APPDATA%\Stellarium`（`%HOMEDRIVE%%HOMEPATH%/AppData/Roaming/Stellarium`） | `~/Library/Application Support/Stellarium` |
 
-- **Windows（`setup-25.4.exe` / `setup-24.4.exe`）**：公開リポジトリ `ehjivh/interstellar-console` の `setup-25.4.exe`（または `setup-24.4.exe`）でインストールする（出典：ルート `README.md`〔`docs-push/README.md`〕）。インストーラー内部の詳細オプションは参照コピーに未同梱のため**未確認**。
-- **macOS（`setup_mac.command`・ランチャー生成）**：パッケージのルートで以下を実行する（出典：ルート `README.md`〔`docs-push/README.md`〕）。
+- **Windows（`setup-25.4.exe` / `setup-24.4.exe`）**：公開リポジトリ `ehjivh/interstellar-console` の `setup-25.4.exe`（または `setup-24.4.exe`）でインストールする。インストーラー内部の詳細オプションは**未確認**。
+- **macOS（`setup_mac.command`・ランチャー生成）**：パッケージのルートで以下を実行する。
 
   ```sh
   chmod +x macos/setup_mac.command macos/make_launchers.sh
@@ -40,9 +40,8 @@
 
   - Stellarium / Tcl の確認、スクリプト・星座絵・風景データの配置（`~/Library/Application Support/Stellarium/` 配下）、およびデスクトップへの 4 ランチャー生成（`ISC Navigator` / `ISC Dome` / `ISC GUI (Rescue)` / `ISC Remote`）を行う。
   - `.app` 内への書き込みで権限エラーになる場合は `sudo` で実行する。
-  - `control_stellarium_window`（`osascript` / System Events）を使う場合は、**システム設定 → プライバシーとセキュリティ → アクセシビリティ** でターミナル / `wish` に許可を与える（`reference/system-proc.tcl`）。
-  - スクリプト本体の詳細な内部仕様は作業コピー未同梱のため**未確認**。
-- **パッケージ作成（配布 ZIP）**（出典：ルート `README.md`〔`docs-push/README.md`〕）：
+  - `control_stellarium_window`（`osascript` / System Events）を使う場合は、**システム設定 → プライバシーとセキュリティ → アクセシビリティ** でターミナル / `wish` に許可を与える。
+- **パッケージ作成（配布 ZIP）**：
 
   ```sh
   cd interstellar-console-windows
@@ -64,7 +63,7 @@ autostart = true
 port = 8090
 ```
 
-Tcl/Tk 版の `exec_isc.tcl` から起動する場合は、`isc-prepare.tcl` が `config.ini` に上記設定（`enable_cors = true`、`[localization]` の `sky_culture`・`app_locale`・`sky_locale`、v25 未満は `[color]` 軌道色）を確認・追記し、`stellarium_version.isc.txt` を書き出す（`reference/isc-prepare.tcl`）。
+Tcl/Tk 版の `exec_isc.tcl` から起動する場合は、`isc-prepare.tcl` が `config.ini` に上記設定（`enable_cors = true`、`[localization]` の `sky_culture`・`app_locale`・`sky_locale`、v25 未満は `[color]` 軌道色）を確認・追記し、`stellarium_version.isc.txt` を書き出す。
 
 > **セキュリティ注意**：`enable_cors = true` や認証無効（既定 `use_password = false`）の状態で運用するため、外部ネットワークから到達できない `localhost` または閉じた LAN に限定する。
 
@@ -72,7 +71,7 @@ Tcl/Tk 版の `exec_isc.tcl` から起動する場合は、`isc-prepare.tcl` が
 
 ## 3. Mac ネイティブ版（`../mac-native/`）
 
-Xcode プロジェクトは使わず、Swift Package Manager（`Package.swift`）でビルドする（`mac-native-ref/README.md`）。
+Xcode プロジェクトは使わず、Swift Package Manager（`Package.swift`）でビルドする（`mac-native/README.md`）。
 
 ### 3.1 ビルド・実行
 
@@ -129,7 +128,7 @@ NOTARY_PROFILE="<プロファイル名>" \
    - Finder で `.app` を右クリック（Control＋クリック）→「開く」→確認ダイアログで「開く」、または
    - 「システム設定」→「プライバシーとセキュリティ」下部の「このまま開く」をクリックする。
 
-> **参照元**：`mac-native-ref/README.md`、`mac-native-ref/SPEC.md` 第8節。
+> **参照元**：`mac-native/README.md`、`mac-native/SPEC.md` 第8節。
 
 ---
 
@@ -307,7 +306,7 @@ cmake --preset linux && cmake --build --preset linux && ctest --preset linux
 
 ## 5. GitHub Actions（2 件、配置済み）
 
-> **配置状況**：両ワークフローとも `.github/workflows/` へ配置済みであり（2026-12-25）、`main` への push（対象フォルダ変更時）と Pull Request で自動実行され、タグ `v*` で Release 添付まで進み、手動実行（`workflow_dispatch`）もできる。案ファイルの正本は各アプリの `packaging/github-actions-build.yml` であり、修正時は packaging 側と配置済みワークフロー側の両方へ同じ変更を入れる。
+> **配置状況**：両ワークフローとも `.github/workflows/` へ配置済みであり、`main` への push（対象フォルダ変更時）と Pull Request で自動実行され、タグ `v*` で Release 添付まで進み、手動実行（`workflow_dispatch`）もできる。手動実行の入力は `publish_release`（切り替え、既定オフ。オンで Release の作成・添付まで行う）、`release_version`（`v` 付き・なし両対応）、`prerelease`（切り替え、既定オン）である。Release 本文は固定文面であり、生成ノートは使わない。案ファイルの正本は各アプリの `packaging/github-actions-build.yml` であり、修正時は packaging 側と配置済みワークフロー側の両方へ同じ変更を入れる。
 
 ### 5.1 Qt 版（`native-qt`）
 
@@ -316,7 +315,7 @@ cmake --preset linux && cmake --build --preset linux && ctest --preset linux
 - **ジョブ構成**：
   1. `build`（`windows-2022` / `macos-15`、Qt `6.8.1` 固定）：configure / build / `ctest`、`windeployqt`・NSIS（`installer-windows`）、`macdeployqt`・`cpack -G DragNDrop`（`installer-macos`）。Secrets 設定時のみ署名（＋macOS 公証）。Windows ランナーは Visual Studio 2022 搭載の `windows-2022`、macOS ランナーは AGL フレームワーク削除の影響を避けるため `macos-15` に固定している。
   2. `build-msix`（`windows-2022`、Qt `6.8.1`）：`build-msix.ps1` で MSIX 生成（`installer-windows-msix`）。**`native-qt/packaging/windows/msix/Assets/` のモード別サブフォルダ（navigator / dome / gui / remote）の PNG が前提**（配置済み）。
-  3. `release`（`ubuntu-latest`、タグ `v*` のみ、`permissions: contents: write`）：全 Artifact 取得、`SHA256SUMS.txt` 生成、GitHub Release へ添付。
+  3. `release`（`ubuntu-latest`、タグ `v*` push 時、または手動実行で `publish_release` がオンのとき、`permissions: contents: write`）：全 Artifact 取得、`SHA256SUMS.txt` 生成、GitHub Release へ添付。
 - **必要な GitHub Actions Secrets 名**（未設定時は未署名で生成）：
   - Windows NSIS：`WINDOWS_CODESIGN_PFX_BASE64`、`WINDOWS_CODESIGN_PASSWORD`、`WINDOWS_CODESIGN_TIMESTAMP_URL`（任意）
   - Windows MSIX：`WINDOWS_MSIX_CERT_PFX_BASE64`、`WINDOWS_MSIX_CERT_PASSWORD`、`WINDOWS_MSIX_PUBLISHER`（任意）、`WINDOWS_MSIX_TIMESTAMP_URL`（任意）
@@ -325,7 +324,7 @@ cmake --preset linux && cmake --build --preset linux && ctest --preset linux
 ### 5.2 Mac ネイティブ版（`mac-native`）
 
 - **配置先**：`.github/workflows/mac-native-build.yml`（表示名「Build Mac Native DMG」）。案ファイルの正本は `../mac-native/packaging/github-actions-build.yml`
-- **ジョブ構成**：`macos-15` ランナーで `swift build`（`Tests/` があれば `swift test`）と `bash mac-native/packaging/build-dmg.sh` を実行し、DMG を Artifact（`InterstellarConsole-macos-dmg`）としてアップロード。タグ `v*` push 時は Release へ添付する。
+- **ジョブ構成**：`macos-15` ランナーで `swift build`（`Tests/` があれば `swift test`）と `bash mac-native/packaging/build-dmg.sh` を実行し、DMG を Artifact（`InterstellarConsole-macos-dmg`）としてアップロード。タグ `v*` push 時、または手動実行で `publish_release` がオンのときは Release へ添付する。
 - **必要な GitHub Actions Secrets 名**（未設定時は ad-hoc 署名 DMG を生成）：
   - `APPLE_DEVELOPER_CERTIFICATE_P12_BASE64`、`APPLE_DEVELOPER_CERTIFICATE_PASSWORD`、`CODESIGN_IDENTITY`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD`、`APPLE_TEAM_ID`
 
@@ -342,12 +341,12 @@ cmake --preset linux && cmake --build --preset linux && ctest --preset linux
 
 | 成果物 | 命名規則 |
 | --- | --- |
-| Mac ネイティブ版 DMG | `InterstellarConsole-<version>-macos.dmg`（`mac-native/dist/`） |
+| Mac ネイティブ版 DMG | `InterstellarConsole-<version>-macos-native.dmg` |
 | Qt 版 Windows NSIS | `InterstellarConsole-<version>-windows-<arch>.exe`（`x64` / `x86` / `arm64`） |
 | Qt 版 Windows MSIX | `InterstellarConsole-<version>-windows-x64.msix` |
-| Qt 版 macOS DMG | `InterstellarConsole-<version>-macos.dmg` |
+| Qt 版 macOS DMG | `InterstellarConsole-<version>-macos-qt.dmg` |
 | Qt 版 Linux（検証用） | `InterstellarConsole-<version>-linux-<arch>.tar.gz` |
-| チェックサム（CI Release） | `SHA256SUMS.txt`（Qt 版ワークフロー案） |
+| チェックサム（CI Release） | `SHA256SUMS.txt`（Qt 版ワークフローが生成） |
 
 ### 6.2 リリース前検証チェックリスト
 
@@ -373,7 +372,7 @@ cmake --preset linux && cmake --build --preset linux && ctest --preset linux
 | **8090 に接続できない** | Stellarium 未起動、RemoteControl 無効／`autostart = false`、ポート相違 | `config.ini` の `[plugins_load_at_startup] RemoteControl = true`・`[RemoteControl] autostart = true`・`port = 8090` を確認して Stellarium を再起動。直後の `log.txt` も確認する |
 | **8091 が起動できない／競合警告** | 別アプリ（`iscserv.tcl` や別 ISC）が 8091 を使用中 | **Tcl 版とネイティブ版の Host 同時起動は禁止**。不要な `tclsh` / `wish` / 他 ISC を停止するか、Remote クライアント側を `--mode remote` で起動する |
 | **LAN の Remote 端末から繋がらない** | OS ファイアウォールによる 8090 / 8091 遮断、または認証設定 | **閉じた LAN 内でのみ** 8090 / 8091 を許可する（インターネット側へ絶対に公開しない）。`use_password=true` の場合は認証情報一致を確認 |
-| **Stellarium が突然落ちる／無応答** | `scripts/direct` への複数行・制御構文送信、または大型スクリーンショット撮影中のメインスレッド占有 | 制御構文・複数行は `.ssc` 側へ移す。無応答時は即座に終了扱いにせず上限まで待機する（`sskb-ref/docs__09-remote-control-api.md`） |
+| **Stellarium が突然落ちる／無応答** | `scripts/direct` への複数行・制御構文送信、または大型スクリーンショット撮影中のメインスレッド占有 | 制御構文・複数行は `.ssc` 側へ移す。無応答時は即座に終了扱いにせず上限まで待機する |
 | **Windows SmartScreen 警告** | 未署名 NSIS `.exe` | 信頼できる配布元のみ「詳細情報」→「実行」。一般配布時は EV / OV 証明書で `signtool` 署名する |
 | **macOS Gatekeeper 警告** | ad-hoc 署名・未署名／未公証 `.app`・`.dmg` | 右クリック→「開く」または「プライバシーとセキュリティ」→「このまま開く」。一般配布時は Developer ID 署名＋公証＋ステープルを行う |
 | **MSIX がインストールできない** | 未署名、`.cer` 未登録、`Publisher` と証明書 `Subject` の不一致 | `build-msix.ps1` で署名済みか、`Publisher` 一致、`Cert:\LocalMachine\TrustedPeople` への `.cer` 登録を確認する |

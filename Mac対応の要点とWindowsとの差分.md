@@ -3,7 +3,7 @@
 Interstellar Console（ISC）を macOS で動作させるために必要だった対応を、Windows 版との差分として整理する。
 対象バージョンは ISC 1.4f、Stellarium 25.4 である。
 
-## 動作確認環境（2026-11-21）
+## 動作確認環境
 
 | 項目 | 値 |
 |---|---|
@@ -27,13 +27,13 @@ Windows 版が更新された場合は、共有コアを上書きコピーする
 
 ## 2. 必要だった対応
 
-### 2.1 インストーラの配置解決（commit 12d2853）
+### 2.1 インストーラの配置解決
 
 - 症状：clone したリポジトリで `macos/setup_mac.command` を実行すると、本体が見つからず即終了した
 - 原因：setup が「スクリプトのあるフォルダ＝パッケージルート」と決め打ちしていたが、リポジトリ内では本体は隣の `interstellar-console-windows/interstellar-console/` にある。また、パッケージ生成側（`src/mk_pkg.sh`）の `MACOS_DIR` 既定値が実在しない `src/macos` を指していたため、配布パッケージにも Mac 用ファイルが同梱されなかった
 - 対応：setup 冒頭でスクリプト位置を確定し、配布パッケージ内とリポジトリ内の両配置を解決するようにした。`mk_pkg.sh` の `MACOS_DIR` 既定値は `../../../macos` に修正した
 
-### 2.2 Tcl/Tk の入手と PATH（commit 92fc87a）
+### 2.2 Tcl/Tk の入手と PATH
 
 - macOS 標準の Tcl/Tk は 8.5 系であり、ISC が要求する 8.6 以上を満たさない。Homebrew の `tcl-tk@8`（8.6.17）を別途入れる必要がある
 - Homebrew の tcl-tk は keg-only であり、実体は `/opt/homebrew/opt/tcl-tk@8/bin` にあって `/opt/homebrew/bin` にはリンクされない
@@ -66,7 +66,7 @@ Windows 版が更新された場合は、共有コアを上書きコピーする
 - 表示スケーリングは 100 固定とし、Retina 環境での二重スケーリングを避ける
 - ttk ボタンの扱いを Darwin 向けに調整する
 
-### 2.6 Stellarium スクリプトエンジンの仕様差（commit 92fc87a、本対応の中心）
+### 2.6 Stellarium スクリプトエンジンの仕様差（本対応の中心）
 
 - 症状：Stellarium と ISC サーバは起動するのに、GUI が初期化の途中で終了し、「起動しない」ように見えた
 - 失敗の連鎖：
@@ -113,7 +113,7 @@ if (typeof getFlagDomeMode === 'undefined') {
 ## 4. Windows 版アップデートへの追従方針
 
 - 共有コアは上書きコピーで追従する。Mac 側の差分は `macos/`、`system-proc.tcl` の OS 分岐、`local-config.tcl` の Darwin 分岐に閉じ込める
-- 共有ファイルに手を入れる必要がある場合は、今回の `.inc` のように「旧来のエンジンでも新しいエンジンでも同じ意味になる書き方」を選ぶことを原則とする
+- 共有ファイルに手を入れる必要がある場合は、`.inc` の代入形式のように「旧来のエンジンでも新しいエンジンでも同じ意味になる書き方」を選ぶことを原則とする
 
 ## 5. 残件・既知の問題
 
@@ -123,16 +123,9 @@ if (typeof getFlagDomeMode === 'undefined') {
 
 ## 6. 環境確認スクリプト
 
-本書の要件が満たされているかは、`macos/check_mac_env.sh` で機械的に確認できる。今回の不具合のように「ファイルはあるのに動かない」状態を、起動前に切り分けるためのものである。
+本書の要件が満たされているかは、`macos/check_mac_env.sh` で機械的に確認できる。「ファイルはあるのに動かない」状態を、起動前に切り分けるためのものである。
 
 - 使い方：`bash macos/check_mac_env.sh [--live | --static]`。FAIL が1件でもあれば終了コード 1 を返す
 - 静的確認（グループ A / B）：OS とアーキテクチャ、Stellarium の版、Tcl/Tk 8.6 以上の解決、配置先の必須ファイル、`.inc` 6件が代入形式であること、`tcl-path.txt` の指す先、Desktop ランチャー4件、星座絵、ja.qm、config.ini の RemoteControl 設定（`autostart = true`）
-- 実動確認（グループ C、Stellarium 起動中のみ）：RemoteControl の応答、テスト用スクリプトで `getFlagDomeMode` の `typeof` が `function` になること（2.6 の不具合の確定テスト）、`getCurrentMinFps.ssc` を実行して結果ファイルに `SafeInitFactor` が新たに書かれること
+- 実動確認（グループ C、Stellarium 起動中のみ）：RemoteControl の応答、テスト用スクリプトで `getFlagDomeMode` の `typeof` が `function` になること（2.6 の仕様差の確認テスト）、`getCurrentMinFps.ssc` を実行して結果ファイルに `SafeInitFactor` が新たに書かれること
 
-## 付記 ― 経緯
-
-| 日付 | 内容 | commit |
-|---|---|---|
-| 2026-11-03 | Antigravity による Mac 移植（`system-proc.tcl` の新設、`macos/` の追加） | 5f155d3 |
-| 2026-11-20 | setup のパッケージルート解決と `mk_pkg.sh` の `MACOS_DIR` を修正。診断ログ手順書を追加 | 12d2853 |
-| 2026-11-21 | 実機ログと切り分けテストでエンジン仕様差を確定。`.inc` 6件の代入形式化と Tcl/Tk パスの対応を実施し、Mac 実機で動作を確認 | 92fc87a |

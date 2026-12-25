@@ -1,6 +1,5 @@
 # Interstellar Console モバイル版（Android / iOS）検討メモ
 
-- 記録日：2026-12-20
 - 状態：将来フェーズ候補。着手時期・先行 OS は未決定。デスクトップ版（Qt 版 `native-qt/`、Mac ネイティブ版 `mac-native/` と各インストーラー）を先に固める。
 
 ## 結論

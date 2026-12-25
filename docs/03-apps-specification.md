@@ -10,9 +10,9 @@
 
 | 名称 | フォルダ | 技術 | 対応 OS | 役割 | 状態・フェーズ | 検証状態 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Tcl/Tk 版** | `reference/`（参照コピー。実配置は `interstellar-console-windows/`・`macos/`） | Tcl/Tk 8.6+（`wish` / `tclsh`） | Windows 10/11（64-bit）、macOS | 現行運用版の GUI・サーバ・スケジューラ・ランチャー一式 | 現行運用（上流 `VERSION.txt` `1.4g`） | Windows 運用中、macOS 実機で起動確認済み（出典：ルート `README.md`）。個別 API の 25.4 実機網羅は未実施 |
-| **Mac ネイティブ版** | [../mac-native/](../mac-native/README.md) | Swift 5.9+ / SwiftUI / AppKit / Network（SwiftPM、外部依存なし） | macOS 14+（Apple Silicon 既定、DMG は `--universal` 可） | Tcl 層の macOS ネイティブ再実装 | **フェーズ1**（棚卸し・骨格・8090/8091・設定永続化） | **コンパイル・実機通信とも未検証**（Linux で作成・静的レビュー） |
-| **Qt 版** | [../native-qt/](../native-qt/README.md) | Qt 6.4+ Widgets / C++17 / CMake 3.21+（外部依存なし） | Windows（MSVC / MinGW）、macOS 12+、Linux（開発検証） | 単一コードベースのクロスプラットフォーム再実装 | **フェーズ1**（骨格・一部ボタン実結線・8090/8091・設定・Qt Test） | Linux ビルド・Qt Test 合格（出典：ルート `README.md`）。**Windows / macOS 実機ビルド・実機通信・パッケージ生成は未検証** |
+| **Tcl/Tk 版** | `interstellar-console-windows/`、`macos/` | Tcl/Tk 8.6+（`wish` / `tclsh`） | Windows 10/11（64-bit）、macOS | 現行運用版の GUI・サーバ・スケジューラ・ランチャー一式 | 現行運用（上流 `VERSION.txt` `1.4g`） | Windows 運用中、macOS 実機で Navigation モードの起動確認済み。個別 API の 25.4 実機網羅は未実施 |
+| **Mac ネイティブ版** | [../mac-native/](../mac-native/README.md) | Swift 5.9+ / SwiftUI / AppKit / Network（SwiftPM、外部依存なし） | macOS 14+（Apple Silicon 既定、DMG は `--universal` 可） | Tcl 層の macOS ネイティブ再実装 | **フェーズ1**（棚卸し・骨格・8090/8091・設定永続化、一部ボタン実結線） | CI でビルド・DMG 生成確認済み。実機での起動・Stellarium 通信は未検証 |
+| **Qt 版** | [../native-qt/](../native-qt/README.md) | Qt 6.4+ Widgets / C++17 / CMake 3.21+（外部依存なし） | Windows（MSVC / MinGW）、macOS 12+、Linux（開発検証） | 単一コードベースのクロスプラットフォーム再実装 | **フェーズ1**（骨格・一部ボタン実結線・8090/8091・設定・Qt Test） | Linux および CI（Windows / macOS）でビルド・ctest 4/4・インストーラー生成確認済み。実機での起動・Stellarium 通信は未検証 |
 | **Kindle ISC Remote** | 別リポジトリ `ehjivh/Kindle-ISC-Remote` | 未確認 | Kindle（詳細未確認） | 投影操作に絞った LAN リモートクライアント | 運用中・互換基準（8090 POST / 8091 GET / ID 1〜9） | 本資料群では仕様言及のみ |
 | **モバイル版（構想）** | 未作成 | Qt 6（Android / iOS）または SwiftUI（iOS）候補 | Android / iOS | LAN 内の Host へ接続する Remote 専用クライアント | 将来フェーズ候補（未着手） | 未着手（[mobile-remote-memo.md](mobile-remote-memo.md)） |
 
@@ -20,7 +20,7 @@
 
 ## 2. Tcl/Tk 版（現行運用版）
 
-### 2.1 構成ファイル（`reference/` 全 18 ファイル）
+### 2.1 構成ファイル（Tcl ファイル全 18 件）
 
 | ファイル | 規模 / 役割 |
 | --- | --- |
@@ -83,7 +83,7 @@
 | ファイルマネージャ | `explorer.exe` | `open` |
 | ウィンドウ制御（最大化/最小化/復帰） | `powershell.exe ... -File show_window.ps1` | `osascript`（System Events。**アクセシビリティ権限**が必要） |
 
-> **参照元**：`reference/system-proc.tcl`、`reference/exec_isc.tcl`、`reference/isc-prepare.tcl`、`reference/isc-scheduler.tcl`、`reference/iscserv.tcl`、`INVENTORY.md`。
+> **参照元**：Tcl/Tk 版ソース（`interstellar-console-windows/`、`macos/`）、`mac-native/INVENTORY.md`。
 
 ---
 
@@ -103,7 +103,7 @@
 | **未対応（フェーズ3）** | `date-gui.tcl` / `media-gui.tcl` 同等実装（日時変更、惑星出入、ユーザ時刻、`list_sky-image.txt` 読込・Sky Image 表示/Solo） |
 | **未対応（フェーズ4）** | `isc-prepare`、`isc-scheduler`、`date-monitor`、`black-mask`、Stellarium 起動終了制御、`終` ボタン待機メニュー、Remote 接続先選択ダイアログ・ID 自動取得・ホスト追従、Dome 固有処理、日英 String Catalog 化 |
 
-> **参照元**：`mac-native-ref/README.md`、`mac-native-ref/SPEC.md`、`mac-native-ref/INVENTORY.md`。
+> **参照元**：`mac-native/README.md`、`mac-native/SPEC.md`、`mac-native/INVENTORY.md`。
 
 ---
 
@@ -150,7 +150,7 @@
 | `/api/scripts/direct` | `POST` | `code=<1行コード>` | 動的 1 行コードを実行。**複数行（`\n` / `\r`）はクラッシュ防止のためネイティブ版で送信拒否** |
 
 **`form-urlencoded` 化の注意**：
-- Tcl/Tk 版（`reference/base-proc.tcl`）は `Content-Type` を付けずに生ボディを送り、`direct` 送出時に空白を `~`、引用符を `'` に代替符号化する方式（`sskb-ref/docs__06-field-reference-interstellar-console.md`）。
+- Tcl/Tk 版は `Content-Type` を付けずに生ボディを送り、`direct` 送出時に空白を `~`、引用符を `'` に代替符号化する方式。
 - Mac ネイティブ版・Qt 版はいずれも `Content-Type: application/x-www-form-urlencoded; charset=utf-8` を付与し、パーセントエンコードして送信する（`+`、`&`、日本語を含む式の破損防止。Qt 版は `QUrl::toPercentEncoding` 使用）。実機 Stellarium（v24 / v25 以降）での応答確認はフェーズ2で検証予定である。
 
 ### 5.2 HTTP 8091（ISC Info Server）互換仕様
@@ -194,7 +194,7 @@
 | 配信 `Content-Type` | `text/plain` 固定 | `text/plain` 等＋`Content-Length` | 拡張子に応じ `text/plain` / `application/json` / `text/html`（UTF-8） |
 | 設定保存先 | `initialSettings.isc.txt` 等へ分散 | `~/Library/Application Support/Stellarium/isc-mac-native/settings.json` | `QSettings("MisatoObservatory", "InterstellarConsole")` |
 
-> **参照元**：`reference/iscserv.tcl`、`reference/base-proc.tcl`、`native-qt/src/network/StellariumClient.cpp`、`native-qt/src/server/IscInfoServer.cpp`、`INVENTORY.md`、`native-qt/INVENTORY.md`。
+> **参照元**：`interstellar-console-windows/interstellar-console/src/iscserv.tcl`、Tcl/Tk 版ソース、`native-qt/src/network/StellariumClient.cpp`、`native-qt/src/server/IscInfoServer.cpp`、`mac-native/INVENTORY.md`、`native-qt/INVENTORY.md`。
 
 ---
 
@@ -255,6 +255,6 @@ Android / iOS 向けの検討結果は [mobile-remote-memo.md](mobile-remote-mem
 | 対象 | 既知の制限 / 未検証事項 |
 | --- | --- |
 | **Tcl/Tk 版** | ・`stellarium_version.isc.txt` が無いと GUI 単体起動時に終了する<br>・`isc_remote/1`〜`9` の切断時自動解放が無い<br>・`iscserv.tcl` はパストラバーサル防御を持たない<br>・macOS での `osascript` ウィンドウ制御にはアクセシビリティ権限が必要<br>・上流の `show_blackhole_image.ssc` は v25.4 で不在と確定した `core.getTextureManager` / `core.setFov` を使用（要書き換え）<br>・macOS 実機で起動確認済みだが、個別 API の 25.4 実機確認は未網羅 |
-| **Mac ネイティブ版** | ・Linux で作成のため、macOS 上での `swift build` / `swift run` / DMG 生成 / 実機 Stellarium 通信が**未検証**<br>・フェーズ 2〜4（ボタン結線、`date-gui`、`media-gui`、スケジューラ、`isc-prepare`、時計・黒マスク、Remote ダイアログ・ID 自動取得、Dome 詳細、日英切替）が未実装<br>・`localConfig.ssc` からの `stellarium_script_dir` 自動取得が未実装 |
-| **Qt 版** | ・Windows / macOS 実機ビルド、`windeployqt` / `macdeployqt` 展開、NSIS / MSIX / DMG 生成、自己署名証明書運用、MSIX インストール、GitHub Actions 実行が**未検証**<br>・実機 Stellarium との HTTP 通信が**未検証**（単体テストのみ）<br>・実結線済みボタン以外、およびフェーズ 2〜4 機能が未実装<br>・Info Server ポート／IO ディレクトリの変更はアプリ再起動が必要 |
+| **Mac ネイティブ版** | ・CI で `swift build` と DMG 生成は確認済みだが、Mac 実機での起動・ウィンドウ表示・Stellarium 通信が**未検証**<br>・フェーズ 2〜4（ボタン結線、`date-gui`、`media-gui`、スケジューラ、`isc-prepare`、時計・黒マスク、Remote ダイアログ・ID 自動取得、Dome 詳細、日英切替）が未実装<br>・`localConfig.ssc` からの `stellarium_script_dir` 自動取得が未実装 |
+| **Qt 版** | ・CI で Windows / macOS ビルドと NSIS / MSIX / DMG 生成は確認済みだが、実機でのインストール・起動、自己署名証明書運用、MSIX インストールが**未検証**。MSIX は未署名のためこのままではインストールできない<br>・実機 Stellarium との HTTP 通信が**未検証**（単体テストのみ）<br>・実結線済みボタン以外、およびフェーズ 2〜4 機能が未実装<br>・Info Server ポート／IO ディレクトリの変更はアプリ再起動が必要 |
 | **共通プロトコル** | ・ネイティブ版の `form-urlencoded` + UTF-8 パーセントエンコード送信の実機 Stellarium 応答は未検証<br>・`scripts/direct` の複数行・制御構文によるクラッシュ注記の v25.4 実機再現性は未確認 |

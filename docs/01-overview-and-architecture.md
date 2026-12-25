@@ -54,7 +54,7 @@ Host マシンでは Tcl/Tk 版・Mac ネイティブ版・Qt 版の **いずれ
 +-------------------------------------------------------------------+
 ```
 
-出典：`reference/exec_isc.tcl`（冒頭ブロック図）、`mac-native-ref/SPEC.md`、`native-qt/SPEC.md`、`memo-push/docs/mobile-remote-memo.md`、`sskb-ref/README.md`。
+出典：Tcl/Tk 版ソース（冒頭ブロック図）、`mac-native/SPEC.md`、`native-qt/SPEC.md`、`docs/mobile-remote-memo.md`、SSKB。
 
 ---
 
@@ -86,7 +86,7 @@ ISC（Host・Remote とも）から Stellarium へ操作を送る主経路であ
 | `POST /api/scripts/run` | 配置済み `.ssc` の実行（`id=<scriptDir>/<file>.ssc`） | 制御構文や複数行処理はこちらに置く。応答 `ok` は投入完了のみを示し、終了は保証しない |
 | `POST /api/scripts/direct` | 動的 1 行コード送出（`code=<1行>`） | 複数行や `for` 等の制御構文でクラッシュするとの ISC 注記あり（25.4 再現性未確認）。ネイティブ版は送信前に複数行を拒否する |
 
-> **セキュリティ注意**：Remote Control は平文 HTTP のみで TLS を持たず、既定では認証も無効である（`sskb-ref/docs__09-remote-control-api.md`）。運用は **`localhost` または閉じた LAN 内** に限定する。
+> **セキュリティ注意**：Remote Control は平文 HTTP のみで TLS を持たず、既定では認証も無効である（SSKB `docs/09-remote-control-api.md`）。運用は **`localhost` または閉じた LAN 内** に限定する。
 
 ### 3.2 HTTP 8091：ISC Info Server
 
@@ -105,27 +105,27 @@ Stellarium のスクリプトが出力した結果ファイルやユーザー設
 
 ### 3.3 共有 `.ssc` / `.inc` スクリプト層
 
-Mac ネイティブ版および Qt 版は、Tcl 層の GUI・周辺プロセスのみを置き換え、Stellarium 側で実行される `.ssc` / `.inc` スクリプトは既存仕様のまま共有利用する（`mac-native-ref/SPEC.md`、`native-qt/SPEC.md`）。
+Mac ネイティブ版および Qt 版は、Tcl 層の GUI・周辺プロセスのみを置き換え、Stellarium 側で実行される `.ssc` / `.inc` スクリプトは既存仕様のまま共有利用する（`mac-native/SPEC.md`、`native-qt/SPEC.md`）。
 
 スクリプト件数は参照資料により集計対象が異なるため、出典ごとに区別して記す。
 
 | 件数 | 内訳・対象 | 出典 |
 | --- | --- | --- |
-| **85 件** | 上流リポジトリ `ehjivh/interstellar-console` 直下の `.ssc` 79 ファイル＋`.inc` 6 ファイル（2026-11-14 調査） | `sskb-ref/docs__06-field-reference-interstellar-console.md` |
-| **87 件** | Mac ネイティブ版仕様書に記載の共有 `.ssc` / `.inc` 件数（差分の内訳は参照資料に記載がなく未確認） | `SPEC.md`、`mac-native-ref/SPEC.md` |
-| **64 種** | `reference/` の Tcl ファイル群から実際に参照されている `.ssc` 名（サンプル `foo.ssc` を除く） | `INVENTORY.md`、`native-qt/INVENTORY.md` |
+| **85 件** | 上流リポジトリ `ehjivh/interstellar-console` 直下の `.ssc` 79 ファイル＋`.inc` 6 ファイル | SSKB `docs/06-field-reference-interstellar-console.md` |
+| **87 件** | Mac ネイティブ版仕様書に記載の共有 `.ssc` / `.inc` 件数（差分の内訳は未確認） | `mac-native/SPEC.md` |
+| **64 種** | Tcl ファイル群から実際に参照されている `.ssc` 名（サンプル `foo.ssc` を除く） | `mac-native/INVENTORY.md`、`native-qt/INVENTORY.md` |
 
 ### 3.4 結果ファイルとフラグファイルの受け渡し
 
 Stellarium の Remote Control にはスクリプトの標準出力や終了コードを直接返す API が無い。そのため、次のファイルベース連携が定型になっている。
 
 1. **状態・計算結果の返却**：`.ssc` スクリプト（`getCurrentSettings_<id>.ssc`、`createStarLabels.ssc`、`getMoonTime.ssc`、`getSunPlanetsTime.ssc` 等）が `core.output()` と `core.saveOutputAs()` で IO ディレクトリ直下へ `_tmp_*.isc.txt` を書き出し、GUI や Remote クライアントがローカルまたは 8091 経由で読む。
-2. **スケジューラ制御（Tcl/Tk 版）**：`date-gui.tcl` 等が IO ディレクトリ直下のフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）を作成・削除し、バックグラウンドの `isc-scheduler.tcl` が 0.25 秒周期（250 ms 待機を2回挟むループ）で監視して `updateLightMoonPollution.ssc` や `setSolarSystem.ssc` を 8090 へ投入する（`reference/isc-scheduler.tcl`）。
-3. **排他制御ファイル**：`/new_remote_id` が `isc_remote/1`〜`9` を作成して IP アドレスを記録する。Info Server 起動時にこれらを削除して初期化する（`reference/iscserv.tcl`）。
+2. **スケジューラ制御（Tcl/Tk 版）**：`date-gui.tcl` 等が IO ディレクトリ直下のフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）を作成・削除し、バックグラウンドの `isc-scheduler.tcl` が 0.25 秒周期（250 ms 待機を2回挟むループ）で監視して `updateLightMoonPollution.ssc` や `setSolarSystem.ssc` を 8090 へ投入する。
+3. **排他制御ファイル**：`/new_remote_id` が `isc_remote/1`〜`9` を作成して IP アドレスを記録する。Info Server 起動時にこれらを削除して初期化する。
 
 ### 3.5 代表的な通信シーケンス（起動〜状態取得）
 
-Host モード起動時と、Remote クライアントによる設定値取得の標準的な流れを示す（`reference/exec_isc.tcl`、`reference/iscserv.tcl`、`INVENTORY.md`）。
+Host モード起動時と、Remote クライアントによる設定値取得の標準的な流れを示す。
 
 ```text
 [1] Host 起動シーケンス（Tcl/Tk 版 exec_isc.tcl の例）
@@ -173,7 +173,7 @@ Tcl/Tk 版ランチャー 4 種の運用形態を、ネイティブ版でも `--
 
 ### 5.1 SSKB の検証状態と 2 層利用モデル
 
-SSKB では API ごとに次の検証状態を管理する（`sskb-ref/docs__00-mental-model.md`、`sskb-ref/README.md`）。
+SSKB では API ごとに次の検証状態を管理する（SSKB `docs/00-mental-model.md`、SSKB `README.md`）。
 
 | 状態 | 意味 |
 | --- | --- |
@@ -182,30 +182,30 @@ SSKB では API ごとに次の検証状態を管理する（`sskb-ref/docs__00-
 | `runtime-verified` | 実機（Windows 上の Stellarium 25.4）で実行確認済み（台帳 `data/verification.json`） |
 | `unverified` | 未確認。完成スクリプトに混入させない |
 
-スクリプト生成時には次の **2 層モデル** を適用する（`sskb-ref/README.md`、`sskb-ref/llms.txt`）。
+スクリプト生成時には次の **2 層モデル** を適用する（SSKB `README.md`、SSKB `llms.txt`）。
 
 1. **第 1 層（原則）**：`data/allowlist.json` に登録された API（**87 件**）のみを使い、`tools/check-script.py` を通す。
 2. **第 2 層（例外・D-08）**：第 1 層で実装できない機能に限り、索引（`data/api-index/`）収録済みの `documented` API を、`docs/08-documented-api-usage.md` の条件（未検証一覧と理由の明示、ヘッダ明記、`typeof` ガード、結果の還元）を満たして利用できる。
 3. **禁止**：索引に無い API（例：v25.4 原典で不在と確定した `core.getTextureManager`、`core.setFov`）は使用禁止。
 
-> **目視確認なし方針**：SSKB の実機検証は 2026-12-09 以降、実行完了・エラーなし・状態差分・プロパティ取得・スクリーンショット画像差分による自動判定を方針としており、目視確認は行わない（`sskb-ref/README.md`）。また macOS 実機での SSKB 自動検証は未実施である。
+> **目視確認なし方針**：SSKB の実機検証は、実行完了・エラーなし・状態差分・プロパティ取得・スクリーンショット画像差分による自動判定を方針としており、目視確認は行わない。また macOS 実機での SSKB 自動検証は未実施である。
 
-### 5.2 各アプリ・成果物の検証状態（本ドキュメント作成時点）
+### 5.2 各アプリ・成果物の検証状態
 
 | 対象 | 検証状態 | 詳細・根拠 |
 | --- | --- | --- |
-| **SSKB（Stellarium 25.4）** | 一部実機検証済み（Windows） | 1,724 スロット中 `runtime-verified` 79 件 / `documented` 1,645 件（2026-12-09）。macOS 実機は未検証（`sskb-ref/README.md`、`docs__coverage.md`） |
-| **Tcl/Tk 版（ISC 1.4g）** | 現行運用版（Mac 起動確認済み） | Windows で現行運用中、macOS 実機で起動確認済み（出典：ルート `README.md`〔`docs-push/README.md`〕）。Stellarium 24.4 / 25.4 対応記載だが、個別 API の 25.4 実機検証証明とは区別する（`sskb-ref/docs__06-field-reference-interstellar-console.md`） |
-| **Mac ネイティブ版（`../mac-native/`）** | CI ビルド・DMG 生成成功（実機未検証） | 2026-12-25、GitHub Actions（macOS ランナー）で SwiftPM ビルドと DMG 生成（637 KB、アイコン入り）の成功を確認。Mac 実機でのウィンドウ表示と Stellarium 通信は未実施 |
-| **Qt 版（`../native-qt/`）** | Linux・CI（Win/Mac）ビルド・テスト合格（実機未検証） | Linux でビルド・Qt Test 4 スイート合格。2026-12-25、GitHub Actions の Windows / macOS ランナーでもビルド・ctest 4/4・インストーラー生成（NSIS 16.3 MB、DMG 20.9 MB、MSIX 22.2 MB）の成功を確認。MSIX は未署名。実機での起動と Stellarium 通信は未検証 |
-| **モバイル版構想** | 検討メモのみ | 未着手（`memo-push/docs/mobile-remote-memo.md`） |
+| **SSKB（Stellarium 25.4）** | 一部実機検証済み（Windows） | 1,724 スロット中 `runtime-verified` 79 件 / `documented` 1,645 件。macOS 実機は未検証 |
+| **Tcl/Tk 版（ISC 1.4g）** | 現行運用版（Mac 起動確認済み） | Windows で現行運用中、macOS 実機で Navigation モードの起動確認済み。Stellarium 24.4 / 25.4 対応だが、個別 API の 25.4 実機検証とは区別する |
+| **Mac ネイティブ版（`../mac-native/`）** | CI ビルド・DMG 生成成功（実機未検証） | GitHub Actions（macOS ランナー）で SwiftPM ビルドと DMG 生成の成功を確認済み。Mac 実機でのウィンドウ表示と Stellarium 通信は未検証 |
+| **Qt 版（`../native-qt/`）** | Linux・CI（Win/Mac）ビルド・テスト合格（実機未検証） | Linux でビルド・Qt Test 4 スイート合格。GitHub Actions の Windows / macOS ランナーでもビルド・ctest 4/4・インストーラー生成（NSIS、DMG、MSIX）の成功を確認済み。MSIX は未署名。実機での起動と Stellarium 通信は未検証 |
+| **モバイル版構想** | 検討メモのみ | 未着手（[mobile-remote-memo.md](mobile-remote-memo.md)） |
 
 ---
 
 ## 参照元
 
-- `reference/exec_isc.tcl`、`reference/iscserv.tcl`、`reference/isc-scheduler.tcl`
-- `sskb-ref/README.md`、`sskb-ref/docs__00-mental-model.md`、`sskb-ref/docs__06-field-reference-interstellar-console.md`、`sskb-ref/docs__09-remote-control-api.md`、`sskb-ref/docs__coverage.md`、`sskb-ref/llms.txt`
-- `INVENTORY.md`、`SPEC.md`、`mac-native-ref/README.md`、`mac-native-ref/SPEC.md`
+- Tcl/Tk 版ソース（`interstellar-console-windows/`、`macos/`）
+- SSKB（`ehjivh/-Stellarium-Scripting-Knowledge-Base`）
+- `mac-native/README.md`、`mac-native/SPEC.md`、`mac-native/INVENTORY.md`
 - `native-qt/README.md`、`native-qt/SPEC.md`、`native-qt/INVENTORY.md`
-- `memo-push/docs/mobile-remote-memo.md`
+- `docs/mobile-remote-memo.md`

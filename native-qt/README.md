@@ -365,9 +365,9 @@ tar -tzvf build/linux/InterstellarConsole-*-linux-*.tar.gz
 
 ### GitHub Actions での自動生成
 
-Windows / macOS のマトリクスビルド・テスト・インストーラー生成・Release 添付用のワークフロー案を [`packaging/github-actions-build.yml`](packaging/github-actions-build.yml) に用意しています。
+Windows / macOS のマトリクスビルド・テスト・インストーラー生成・Release 添付用のワークフローは、リポジトリ直下の `.github/workflows/build-native-qt.yml`（Build Native Qt Installers、windows-2022 / macos-15、Qt 6.8.1）へ配置済みです。案ファイルの正本は [`packaging/github-actions-build.yml`](packaging/github-actions-build.yml) であり、修正時は配置済みワークフローと両方へ同じ変更を入れてください。
 
-- 有効化する際は、リポジトリ直下の `.github/workflows/build-native-qt.yml` へコピーしてください（push 経路の制約により `native-qt/packaging/` に配置しています）。
+- 手動実行（`workflow_dispatch`）の入力は `publish_release`（切り替え、既定オフ。オンで Release の作成・添付まで行います）、`release_version`（`v` 付き・なし両対応）、`prerelease`（切り替え、既定オン）です。Release 本文は固定文面であり、生成ノートは使いません。
 - `main` ブランチへの push / PR / 手動実行では成果物（`.exe` / `.msix` / `.dmg`）が Actions Artifact として保存されます（MSIX 用は `build-msix` ジョブ → Artifact 名 `installer-windows-msix`）。
 - `v*` 形式のタグ push 時には、`contents: write` 権限を用いて GitHub Release へ成果物と `SHA256SUMS.txt` が自動添付されます。
 - 署名・公証用の Secrets は未設定でもそのまま動作し（未署名成果物を生成）、必要な Secrets を登録した場合のみ署名・公証ステップが実行されます。MSIX 署名には `WINDOWS_MSIX_CERT_PFX_BASE64` / `WINDOWS_MSIX_CERT_PASSWORD`（任意で `WINDOWS_MSIX_PUBLISHER` / `WINDOWS_MSIX_TIMESTAMP_URL`）を使い、未設定時は未署名 MSIX の生成と警告に留めます。登録する Secret 名の一覧はワークフローファイル冒頭コメントを参照してください。
@@ -381,7 +381,7 @@ Windows / macOS のマトリクスビルド・テスト・インストーラー�
 
 ## 既知の制限（フェーズ1時点）
 
-- Windows / macOS 実機でのビルド、`windeployqt` / `macdeployqt` による展開、NSIS インストーラー（`.exe`）・MSIX パッケージ（`.msix`）・DMG 生成、および `packaging/windows/build-installer.ps1`・`packaging/windows/build-msix.ps1`（`makeappx` / `signtool`）・`packaging/macos/build-dmg.sh`・自己署名証明書の作成と信頼登録・Windows 上での MSIX インストール・GitHub Actions ワークフローの実運用は本環境（Linux）では未検証です。
+- GitHub Actions の Windows / macOS ランナーでビルド・ctest 4/4・NSIS インストーラー（`.exe`）・MSIX パッケージ（`.msix`）・DMG 生成の成功を確認済みです。実機でのインストール・起動・ウィンドウ表示、自己署名証明書の作成と信頼登録、Windows 上での MSIX インストールは未検証です。MSIX は署名証明書未設定のため未署名であり、このままではインストールできません。
 - 起動中の実機 Stellarium との HTTP 通信は未検証です（URL 生成・フォームエンコード・JSON パースを単体テストで検証済み）。
 - `General` / `Constellation`（上記結線済みを除く）/ 季節別 4 種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` の大半のボタンは骨格配置のみで未結線です。
 - `日時` GUI、`Media` GUI、`isc-scheduler`、`date-monitor`、`black-mask`、`isc-prepare`、Remote モードの自動追従、Stellarium の起動・終了制御は未実装です。
