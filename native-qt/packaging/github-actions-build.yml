@@ -48,6 +48,21 @@ on:
       - 'native-qt/**'
       - '.github/workflows/build-native-qt.yml'
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'GitHub Release を作成して配布物を添付する（手動実行時）'
+        required: false
+        default: false
+        type: boolean
+      release_version:
+        description: 'Release のバージョン（例: v0.1.0 / 0.1.0。未指定時は 0.1.0）'
+        required: false
+        type: string
+      prerelease:
+        description: 'pre-release として公開する'
+        required: false
+        default: true
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -416,7 +431,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [build, build-msix]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
     runs-on: ubuntu-latest
     # タグ push 時に Release 作成・添付を行うための権限
     permissions:
@@ -438,8 +453,42 @@ jobs:
           sha256sum InterstellarConsole-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
-      - name: GitHub Release へ添付
+      - name: タグ名を決定
+        id: tag
+        shell: bash
+        env:
+          TAG_INPUT: ${{ inputs.release_version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${TAG_INPUT:-0.1.0}"
+          else
+            TAG="${REF_NAME}"
+          fi
+          case "${TAG}" in v*) ;; *) TAG="v${TAG}" ;; esac
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "対象タグ: ${TAG}"
+
+      # 手動実行時は prerelease 入力を反映し、タグ push 時は既存 Release の
+      # pre-release 設定を変更しないため指定しない
+      - name: GitHub Release へ添付（手動実行）
+        if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.tag.outputs.tag }}
+          prerelease: ${{ inputs.prerelease }}
           files: dist/*
           generate_release_notes: true
+          fail_on_unmatched_files: true
+
+      - name: GitHub Release へ添付（タグ push）
+        if: github.event_name != 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          files: dist/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true
