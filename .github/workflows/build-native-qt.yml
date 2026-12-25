@@ -481,7 +481,15 @@ jobs:
           name: ${{ steps.tag.outputs.tag }}
           prerelease: ${{ inputs.prerelease }}
           files: dist/*
-          generate_release_notes: true
+          body: |
+            Interstellar Console ネイティブ版（フェーズ1・骨格）のリリース。
+
+            - Mac ネイティブ版 DMG（macos-native）
+            - Qt 版 macOS DMG（macos-qt）／ Windows インストーラー NSIS（windows-x64.exe）／ MSIX（windows-x64.msix、未署名のためこのままではインストール不可）
+            - SHA256SUMS.txt（チェックサム）
+
+            実機での起動と Stellarium 接続は未検証。
+          append_body: false
           fail_on_unmatched_files: true
 
       - name: GitHub Release へ添付（タグ push）
@@ -490,5 +498,13 @@ jobs:
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           files: dist/*
-          generate_release_notes: true
+          body: |
+            Interstellar Console ネイティブ版（フェーズ1・骨格）のリリース。
+
+            - Mac ネイティブ版 DMG（macos-native）
+            - Qt 版 macOS DMG（macos-qt）／ Windows インストーラー NSIS（windows-x64.exe）／ MSIX（windows-x64.msix、未署名のためこのままではインストール不可）
+            - SHA256SUMS.txt（チェックサム）
+
+            実機での起動と Stellarium 接続は未検証。
+          append_body: false
           fail_on_unmatched_files: true
