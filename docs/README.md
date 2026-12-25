@@ -28,7 +28,7 @@
 | [01-overview-and-architecture.md](01-overview-and-architecture.md) | 新規 | Stellarium・SSKB・ISC 各アプリ・Kindle ISC Remote・将来モバイル版の関係図、8090 / 8091 / `.ssc` / 結果ファイルの通信経路、起動モード4種、検証状態の2層モデル |
 | [02-stellarium-upstream.md](02-stellarium-upstream.md) | 新規 | Stellarium 25.4 基準の SSKB 要約（スクリプト実行モデル、Remote Control API、設定とユーザーディレクトリ、CLI、データ形式、プラグイン・投影・ショートカット、ライセンス） |
 | [03-apps-specification.md](03-apps-specification.md) | 新規 | アプリ一覧表、Tcl/Tk 版・Mac ネイティブ版・Qt 版の仕様とフェーズ範囲、共通プロトコル（8090 / 8091 / リモート ID 1〜9）、UI 共通仕様、モバイル版構想要約、既知の制限 |
-| [04-build-and-deploy.md](04-build-and-deploy.md) | 新規 | アプリ別前提環境、Tcl/Tk 版配置、Mac ネイティブ版（SwiftPM / DMG）、Qt 版（CMake プリセット・NSIS・MSIX・DMG・TGZ・LGPL v3）、GitHub Actions 案2件、リリース手順、トラブルシューティング |
+| [04-build-and-deploy.md](04-build-and-deploy.md) | 新規 | アプリ別前提環境、Tcl/Tk 版配置、Mac ネイティブ版（SwiftPM / DMG）、Qt 版（CMake プリセット・NSIS・MSIX・DMG・TGZ・LGPL v3）、GitHub Actions 2件（配置済み）、リリース手順、トラブルシューティング |
 | [mobile-remote-memo.md](mobile-remote-memo.md) | 既存公開済み | Android / iOS 版を Remote 専用クライアントとして進める場合の技術見通し・制約・候補（記録日 2026-12-20） |
 
 ---

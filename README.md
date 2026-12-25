@@ -85,14 +85,14 @@ ctest --preset linux
 
 配布物は Windows が NSIS インストーラー（`.exe`）と MSIX、macOS が DMG である。生成スクリプトは `native-qt/packaging/` 配下にある（`windows/build-installer.ps1`、`windows/build-msix.ps1`、`macos/build-dmg.sh`）。MSIX は署名必須であり、当面は自己署名証明書での配布を前提とする。
 
-GitHub Actions による自動ビルド・インストーラー生成のワークフロー案は各アプリの `packaging/github-actions-build.yml` に同梱してあり、`.github/workflows/` への実配置は未了である。
+GitHub Actions による自動ビルド・インストーラー生成のワークフローは `.github/workflows/` へ配置済みであり、2026-12-25 に Mac ネイティブ版 DMG、Qt 版 Windows NSIS・macOS DMG・MSIX の全経路が CI で成功した。案ファイルの正本は各アプリの `packaging/github-actions-build.yml` であり、修正時は両方へ同じ変更を入れる。MSIX は署名証明書未設定のため未署名であり、このままではインストールできない。
 
 ## 注意事項
 
 - Tcl 版とネイティブ版（Mac ネイティブ版・Qt 版）は同時起動しないこと。8091 が競合し、リモート ID の割当も掃除されてしまう。実機確認時は Stellarium を先に起動してから ISC を起動する。
 - macOS の Tcl 版では、Stellarium ウィンドウの最小化・前面化・最大化を AppleScript（System Events）で行うため、**システム設定 > プライバシーとセキュリティ > アクセシビリティ** で許可が必要である。
 - 未署名・未公証の配布物では SmartScreen（Windows）や Gatekeeper（macOS）の警告が出る。開き方は各アプリの README に記載してある。
-- Windows / macOS 実機でのネイティブ版ビルド、インストーラー生成、実機 Stellarium との接続は未検証である。検証済み範囲は各アプリの README と [docs/03-apps-specification.md](docs/03-apps-specification.md) に明記してある。
+- ネイティブ版のビルドとインストーラー生成は GitHub Actions の Windows / macOS ランナーで確認済みである（2026-12-25）。実機での起動、実機 Stellarium との接続、タグでの Release 生成、署名・公証は未検証である。検証済み範囲は各アプリの README と [docs/03-apps-specification.md](docs/03-apps-specification.md) に明記してある。
 
 ## ライセンス
 

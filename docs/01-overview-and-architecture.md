@@ -196,8 +196,8 @@ SSKB では API ごとに次の検証状態を管理する（`sskb-ref/docs__00-
 | --- | --- | --- |
 | **SSKB（Stellarium 25.4）** | 一部実機検証済み（Windows） | 1,724 スロット中 `runtime-verified` 79 件 / `documented` 1,645 件（2026-12-09）。macOS 実機は未検証（`sskb-ref/README.md`、`docs__coverage.md`） |
 | **Tcl/Tk 版（ISC 1.4g）** | 現行運用版（Mac 起動確認済み） | Windows で現行運用中、macOS 実機で起動確認済み（出典：ルート `README.md`〔`docs-push/README.md`〕）。Stellarium 24.4 / 25.4 対応記載だが、個別 API の 25.4 実機検証証明とは区別する（`sskb-ref/docs__06-field-reference-interstellar-console.md`） |
-| **Mac ネイティブ版（`../mac-native/`）** | コンパイル・実機通信とも**未検証** | Linux 環境で作成・静的レビュー済み。macOS 上の `swift build` / `swift run` / DMG 生成 / Stellarium 通信は未実施（`mac-native-ref/README.md`） |
-| **Qt 版（`../native-qt/`）** | Linux ビルド・単体テスト合格（Win/Mac 未検証） | Linux でビルド・Qt Test 4 スイート（URL 生成・フォームエンコード・JSON パース・サーバ・UI スモーク）合格（出典：ルート `README.md`〔`docs-push/README.md`〕）。Windows / macOS 実機ビルド、インストーラー（NSIS / MSIX / DMG）、GitHub Actions、実機 Stellarium 通信は未検証（`native-qt/README.md`） |
+| **Mac ネイティブ版（`../mac-native/`）** | CI ビルド・DMG 生成成功（実機未検証） | 2026-12-25、GitHub Actions（macOS ランナー）で SwiftPM ビルドと DMG 生成（637 KB、アイコン入り）の成功を確認。Mac 実機でのウィンドウ表示と Stellarium 通信は未実施 |
+| **Qt 版（`../native-qt/`）** | Linux・CI（Win/Mac）ビルド・テスト合格（実機未検証） | Linux でビルド・Qt Test 4 スイート合格。2026-12-25、GitHub Actions の Windows / macOS ランナーでもビルド・ctest 4/4・インストーラー生成（NSIS 16.3 MB、DMG 20.9 MB、MSIX 22.2 MB）の成功を確認。MSIX は未署名。実機での起動と Stellarium 通信は未検証 |
 | **モバイル版構想** | 検討メモのみ | 未着手（`memo-push/docs/mobile-remote-memo.md`） |
 
 ---

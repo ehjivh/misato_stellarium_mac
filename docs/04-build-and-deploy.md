@@ -1,8 +1,8 @@
 # 04. 各アプリのビルド・デプロイ方法
 
-本書は、Interstellar Console（ISC）の各アプリ（Tcl/Tk 版、Mac ネイティブ版、Qt 版）について、前提環境、ビルド・パッケージング手順、GitHub Actions 案、標準リリース手順、トラブルシューティングを横断的にまとめる。
+本書は、Interstellar Console（ISC）の各アプリ（Tcl/Tk 版、Mac ネイティブ版、Qt 版）について、前提環境、ビルド・パッケージング手順、GitHub Actions、標準リリース手順、トラブルシューティングを横断的にまとめる。
 
-> **検証状態の注意**：Mac ネイティブ版および Qt 版の Windows / macOS 実機ビルド、インストーラー生成（NSIS / MSIX / DMG）、署名・公証、GitHub Actions 実行は、本ドキュメント作成時点では**未検証**である（`mac-native-ref/README.md`、`native-qt/README.md`）。コマンド・設定は各アプリのソースおよび `packaging/` 配下に基づく。
+> **検証状態の注意**：2026-12-25、GitHub Actions の Windows / macOS ランナーで、Mac ネイティブ版 DMG と Qt 版インストーラー（NSIS / MSIX / DMG）の生成成功を確認した。実機での起動と Stellarium 接続、タグでの Release 生成、署名・公証は**未検証**である。MSIX は署名証明書未設定のため未署名であり、このままではインストールできない。コマンド・設定は各アプリのソースおよび `packaging/` 配下に基づく。
 
 ---
 
@@ -305,18 +305,17 @@ cmake --preset linux && cmake --build --preset linux && ctest --preset linux
 
 ---
 
-## 5. GitHub Actions 案（2 件）
+## 5. GitHub Actions（2 件、配置済み）
 
-> **配置状況の注意**：いずれのワークフロー案も、push 経路の制約のため **現状は各アプリの `packaging/` 配下に同梱されており、リポジトリ直下の `.github/workflows/` には未配置** である。有効化する際は下記の予定配置先へコピーすること。
+> **配置状況**：両ワークフローとも `.github/workflows/` へ配置済みであり（2026-12-25）、`main` への push（対象フォルダ変更時）と Pull Request で自動実行され、タグ `v*` で Release 添付まで進み、手動実行（`workflow_dispatch`）もできる。案ファイルの正本は各アプリの `packaging/github-actions-build.yml` であり、修正時は packaging 側と配置済みワークフロー側の両方へ同じ変更を入れる。
 
 ### 5.1 Qt 版（`native-qt`）
 
-- **現在の場所**：`../native-qt/packaging/github-actions-build.yml`
-- **有効化時の配置先**：`.github/workflows/build-native-qt.yml`
+- **配置先**：`.github/workflows/build-native-qt.yml`（表示名「Build Native Qt Installers」）。案ファイルの正本は `../native-qt/packaging/github-actions-build.yml`
 - **トリガー**：`main` への push / PR、タグ `v*` push、`workflow_dispatch`
 - **ジョブ構成**：
-  1. `build`（`windows-latest` / `macos-latest`、Qt `6.8.1` 固定）：configure / build / `ctest`、`windeployqt`・NSIS（`installer-windows`）、`macdeployqt`・`cpack -G DragNDrop`（`installer-macos`）。Secrets 設定時のみ署名（＋macOS 公証）。
-  2. `build-msix`（`windows-latest`、Qt `6.8.1`）：`build-msix.ps1` で MSIX 生成（`installer-windows-msix`）。**`native-qt/packaging/windows/msix/Assets/` の必須 PNG 3 種が前提**。
+  1. `build`（`windows-2022` / `macos-15`、Qt `6.8.1` 固定）：configure / build / `ctest`、`windeployqt`・NSIS（`installer-windows`）、`macdeployqt`・`cpack -G DragNDrop`（`installer-macos`）。Secrets 設定時のみ署名（＋macOS 公証）。Windows ランナーは Visual Studio 2022 搭載の `windows-2022`、macOS ランナーは AGL フレームワーク削除の影響を避けるため `macos-15` に固定している。
+  2. `build-msix`（`windows-2022`、Qt `6.8.1`）：`build-msix.ps1` で MSIX 生成（`installer-windows-msix`）。**`native-qt/packaging/windows/msix/Assets/` のモード別サブフォルダ（navigator / dome / gui / remote）の PNG が前提**（配置済み）。
   3. `release`（`ubuntu-latest`、タグ `v*` のみ、`permissions: contents: write`）：全 Artifact 取得、`SHA256SUMS.txt` 生成、GitHub Release へ添付。
 - **必要な GitHub Actions Secrets 名**（未設定時は未署名で生成）：
   - Windows NSIS：`WINDOWS_CODESIGN_PFX_BASE64`、`WINDOWS_CODESIGN_PASSWORD`、`WINDOWS_CODESIGN_TIMESTAMP_URL`（任意）
@@ -325,9 +324,8 @@ cmake --preset linux && cmake --build --preset linux && ctest --preset linux
 
 ### 5.2 Mac ネイティブ版（`mac-native`）
 
-- **現在の場所**：`../mac-native/packaging/github-actions-build.yml`（YAML 本体は本作業コピーに未同梱のため、詳細ステップ名は未確認）
-- **有効化時の配置先**：`.github/workflows/mac-native-build.yml`
-- **ジョブ構成**（`mac-native-ref/README.md` 記載）：`macos-14` 以降のランナーで `swift build`（`Tests/` があれば `swift test`）と `./mac-native/packaging/build-dmg.sh` を実行し、DMG を Artifact としてアップロード。タグ `v*` push 時は `release` ジョブ（`permissions: contents: write`）が GitHub Release へ添付。
+- **配置先**：`.github/workflows/mac-native-build.yml`（表示名「Build Mac Native DMG」）。案ファイルの正本は `../mac-native/packaging/github-actions-build.yml`
+- **ジョブ構成**：`macos-15` ランナーで `swift build`（`Tests/` があれば `swift test`）と `bash mac-native/packaging/build-dmg.sh` を実行し、DMG を Artifact（`InterstellarConsole-macos-dmg`）としてアップロード。タグ `v*` push 時は Release へ添付する。
 - **必要な GitHub Actions Secrets 名**（未設定時は ad-hoc 署名 DMG を生成）：
   - `APPLE_DEVELOPER_CERTIFICATE_P12_BASE64`、`APPLE_DEVELOPER_CERTIFICATE_PASSWORD`、`CODESIGN_IDENTITY`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD`、`APPLE_TEAM_ID`
 
