@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Interstellar Console (Qt 6) Windows MSIX マニフェスト雛形（Desktop Bridge / Win32 フルトラスト方式）
+  Interstellar Console Qt (Qt 6) Windows MSIX マニフェスト雛形（Desktop Bridge / Win32 フルトラスト方式）
 
   CMake の configure_file(... @ONLY) または packaging/windows/build-msix.ps1 で
   以下の @...@ プレースホルダを置換して AppxManifest.xml を生成する。
@@ -39,7 +39,7 @@
     ProcessorArchitecture="@ISC_MSIX_PROCESSOR_ARCHITECTURE@" />
 
   <Properties>
-    <DisplayName>Interstellar Console</DisplayName>
+    <DisplayName>Interstellar Console Qt</DisplayName>
     <PublisherDisplayName>Misato Observatory</PublisherDisplayName>
     <!-- 配置済み: Navigator 用 50x50 PNG（scale-200 含む） -->
     <Logo>Assets\navigator\StoreLogo.png</Logo>
@@ -66,12 +66,12 @@
     -->
     <Application
       Id="Navigator"
-      Executable="bin\interstellar-console.exe"
+      Executable="bin\interstellar-console-qt.exe"
       EntryPoint="Windows.FullTrustApplication"
       uap10:Parameters="--mode navi">
       <uap:VisualElements
-        DisplayName="ISC Navigator"
-        Description="Interstellar Console - Navigator Mode (Misato Observatory)"
+        DisplayName="Interstellar Console Qt (Navigator)"
+        Description="Interstellar Console Qt - Navigator Mode (Misato Observatory)"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\navigator\Square150x150Logo.png"
         Square44x44Logo="Assets\navigator\Square44x44Logo.png">
@@ -80,7 +80,7 @@
       <Extensions>
         <desktop:Extension
           Category="windows.fullTrustProcess"
-          Executable="bin\interstellar-console.exe">
+          Executable="bin\interstellar-console-qt.exe">
           <desktop:FullTrustProcess>
             <desktop:ParameterGroup GroupId="Navigator" Parameters="--mode navi" />
           </desktop:FullTrustProcess>
@@ -90,12 +90,12 @@
 
     <Application
       Id="Dome"
-      Executable="bin\interstellar-console.exe"
+      Executable="bin\interstellar-console-qt.exe"
       EntryPoint="Windows.FullTrustApplication"
       uap10:Parameters="--mode dome">
       <uap:VisualElements
-        DisplayName="ISC Dome"
-        Description="Interstellar Console - Dome Mode (Misato Observatory)"
+        DisplayName="Interstellar Console Qt (Dome)"
+        Description="Interstellar Console Qt - Dome Mode (Misato Observatory)"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\dome\Square150x150Logo.png"
         Square44x44Logo="Assets\dome\Square44x44Logo.png">
@@ -104,7 +104,7 @@
       <Extensions>
         <desktop:Extension
           Category="windows.fullTrustProcess"
-          Executable="bin\interstellar-console.exe">
+          Executable="bin\interstellar-console-qt.exe">
           <desktop:FullTrustProcess>
             <desktop:ParameterGroup GroupId="Dome" Parameters="--mode dome" />
           </desktop:FullTrustProcess>
@@ -114,12 +114,12 @@
 
     <Application
       Id="Gui"
-      Executable="bin\interstellar-console.exe"
+      Executable="bin\interstellar-console-qt.exe"
       EntryPoint="Windows.FullTrustApplication"
       uap10:Parameters="--mode gui">
       <uap:VisualElements
-        DisplayName="ISC GUI"
-        Description="Interstellar Console - GUI (Rescue) Mode (Misato Observatory)"
+        DisplayName="Interstellar Console Qt (GUI)"
+        Description="Interstellar Console Qt - GUI (Rescue) Mode (Misato Observatory)"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\gui\Square150x150Logo.png"
         Square44x44Logo="Assets\gui\Square44x44Logo.png">
@@ -128,7 +128,7 @@
       <Extensions>
         <desktop:Extension
           Category="windows.fullTrustProcess"
-          Executable="bin\interstellar-console.exe">
+          Executable="bin\interstellar-console-qt.exe">
           <desktop:FullTrustProcess>
             <desktop:ParameterGroup GroupId="Gui" Parameters="--mode gui" />
           </desktop:FullTrustProcess>
@@ -138,12 +138,12 @@
 
     <Application
       Id="Remote"
-      Executable="bin\interstellar-console.exe"
+      Executable="bin\interstellar-console-qt.exe"
       EntryPoint="Windows.FullTrustApplication"
       uap10:Parameters="--mode remote">
       <uap:VisualElements
-        DisplayName="ISC Remote"
-        Description="Interstellar Console - Remote Mode (Misato Observatory)"
+        DisplayName="Interstellar Console Qt (Remote)"
+        Description="Interstellar Console Qt - Remote Mode (Misato Observatory)"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\remote\Square150x150Logo.png"
         Square44x44Logo="Assets\remote\Square44x44Logo.png">
@@ -152,7 +152,7 @@
       <Extensions>
         <desktop:Extension
           Category="windows.fullTrustProcess"
-          Executable="bin\interstellar-console.exe">
+          Executable="bin\interstellar-console-qt.exe">
           <desktop:FullTrustProcess>
             <desktop:ParameterGroup GroupId="Remote" Parameters="--mode remote" />
           </desktop:FullTrustProcess>

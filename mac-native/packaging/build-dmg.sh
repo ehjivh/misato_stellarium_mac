@@ -4,16 +4,23 @@
 
 set -euo pipefail
 
-readonly APP_NAME="InterstellarConsole"
-readonly DISPLAY_NAME="Interstellar Console"
-readonly EXECUTABLE_NAME="InterstellarConsole"
+# 既存の Interstellar Console（Tcl/Tk 版）と共存できるよう、バンドル名・表示名・
+# 実行ファイル名・Bundle Identifier はすべて Native 付きの別名にする。
+readonly APP_NAME="Interstellar Console Native"
+readonly DISPLAY_NAME="Interstellar Console Native"
+readonly EXECUTABLE_NAME="InterstellarConsoleNative"
+# SwiftPM のターゲット名・製品名は内部名のため変更しない。ビルド成果物はこの名前で生成され、
+# バンドル内へ EXECUTABLE_NAME の名前で配置する。
+readonly SWIFT_PRODUCT_NAME="InterstellarConsole"
+# 配布物（DMG）ファイル名は従来どおり変更しない
+readonly DMG_BASENAME="InterstellarConsole"
 readonly MIN_MACOS_VERSION="14.0"
 
 # CFBundleIdentifier の既定値。
-# ISCInfoServer.swift 内の DispatchQueue ラベル（jp.misato.interstellar-console.info-server）と
+# ISCInfoServer.swift 内の DispatchQueue ラベル（jp.misato.interstellar-console-native.info-server）と
 # 逆ドメイン表記を揃えている。別組織・別ドメインで配布する場合は環境変数 BUNDLE_IDENTIFIER または
 # オプション --bundle-id で上書きすること。
-readonly DEFAULT_BUNDLE_IDENTIFIER="jp.misato.interstellar-console"
+readonly DEFAULT_BUNDLE_IDENTIFIER="jp.misato.interstellar-console-native"
 readonly DEFAULT_VERSION="0.1.0"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -202,8 +209,8 @@ build_binary() {
             --arch x86_64 \
             --show-bin-path)"
 
-        local arm64_bin="${arm64_bin_dir}/${EXECUTABLE_NAME}"
-        local x86_64_bin="${x86_64_bin_dir}/${EXECUTABLE_NAME}"
+        local arm64_bin="${arm64_bin_dir}/${SWIFT_PRODUCT_NAME}"
+        local x86_64_bin="${x86_64_bin_dir}/${SWIFT_PRODUCT_NAME}"
         [[ -f "${arm64_bin}" ]] || die "arm64 ビルド成果物が見つかりません: ${arm64_bin}"
         [[ -f "${x86_64_bin}" ]] || die "x86_64 ビルド成果物が見つかりません: ${x86_64_bin}"
 
@@ -225,7 +232,7 @@ build_binary() {
             --arch arm64 \
             --show-bin-path)"
 
-        local built_bin="${bin_dir}/${EXECUTABLE_NAME}"
+        local built_bin="${bin_dir}/${SWIFT_PRODUCT_NAME}"
         [[ -f "${built_bin}" ]] || die "ビルド成果物が見つかりません: ${built_bin}"
         cp "${built_bin}" "${dest_binary}"
     fi
@@ -382,7 +389,7 @@ main() {
     local macos_dir="${contents_dir}/MacOS"
     local resources_dir="${contents_dir}/Resources"
     local info_plist="${contents_dir}/Info.plist"
-    local dmg_name="${APP_NAME}-${version}-macos.dmg"
+    local dmg_name="${DMG_BASENAME}-${version}-macos.dmg"
     local tmp_dmg_path="${WORK_DIR}/${dmg_name}"
     local final_dmg_path="${output_dir}/${dmg_name}"
 

@@ -106,27 +106,36 @@ elseif(APPLE)
     endif()
 endif()
 
-add_executable(interstellar-console WIN32 MACOSX_BUNDLE
+add_executable(interstellar-console-qt WIN32 MACOSX_BUNDLE
     ${ISC_APP_SOURCES}
 )
-target_link_libraries(interstellar-console PRIVATE isc_ui)
+target_link_libraries(interstellar-console-qt PRIVATE isc_ui)
 
 # .rc コンパイル時に C++ 用フラグ（/W4 /utf-8 や -Wall 等）が rc.exe / windres へ渡らないよう限定する
 if(MSVC)
-    target_compile_options(interstellar-console PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4;/utf-8>)
+    target_compile_options(interstellar-console-qt PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4;/utf-8>)
 else()
-    target_compile_options(interstellar-console PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>)
+    target_compile_options(interstellar-console-qt PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic>)
 endif()
 
-set_target_properties(interstellar-console PROPERTIES
-    MACOSX_BUNDLE_BUNDLE_NAME "Interstellar Console"
-    MACOSX_BUNDLE_GUI_IDENTIFIER "jp.misato.interstellar-console"
+# 既存の Interstellar Console（Tcl/Tk 版）および Mac ネイティブ版と共存できるよう、
+# 実行ファイル名・バンドル名・Bundle Identifier はすべて Qt 付きの別名にする。
+set_target_properties(interstellar-console-qt PROPERTIES
+    MACOSX_BUNDLE_BUNDLE_NAME "Interstellar Console Qt"
+    MACOSX_BUNDLE_GUI_IDENTIFIER "jp.misato.interstellar-console-qt"
     MACOSX_BUNDLE_ICON_FILE "${ISC_MACOS_ICON_FILE}"
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
     MACOSX_BUNDLE_COPYRIGHT "Copyright Misato Observatory"
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in"
 )
+
+if(APPLE)
+    # .app バンドルのフォルダ名も表示名に合わせる（実行ファイル名は CFBundleExecutable へ自動反映）
+    set_target_properties(interstellar-console-qt PROPERTIES
+        OUTPUT_NAME "Interstellar Console Qt"
+    )
+endif()
 
 # テスト
 include(CTest)
@@ -160,7 +169,7 @@ endif()
 #       cpack を呼ぶ前提（packaging/ 配下のスクリプトを参照）。
 # ------------------------------------------------------------------------------
 if(APPLE)
-    install(TARGETS interstellar-console
+    install(TARGETS interstellar-console-qt
         BUNDLE DESTINATION .
     )
     install(FILES
@@ -169,7 +178,7 @@ if(APPLE)
         DESTINATION .
     )
 elseif(WIN32)
-    install(TARGETS interstellar-console
+    install(TARGETS interstellar-console-qt
         RUNTIME DESTINATION bin
     )
     install(FILES
@@ -193,24 +202,24 @@ elseif(WIN32)
         OPTIONAL
     )
 else()
-    install(TARGETS interstellar-console
+    install(TARGETS interstellar-console-qt
         RUNTIME DESTINATION bin
     )
     install(FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/README.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/packaging/LICENSE.Qt.txt"
-        DESTINATION share/doc/interstellar-console
+        DESTINATION share/doc/interstellar-console-qt
     )
 endif()
 
-set(CPACK_PACKAGE_NAME "InterstellarConsole")
+set(CPACK_PACKAGE_NAME "InterstellarConsoleQt")
 set(CPACK_PACKAGE_VENDOR "Misato Observatory")
-set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Interstellar Console (Qt 6) - Misato Observatory")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Interstellar Console Qt (Qt 6) - Misato Observatory")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 set(CPACK_PACKAGE_VERSION_MAJOR "${PROJECT_VERSION_MAJOR}")
 set(CPACK_PACKAGE_VERSION_MINOR "${PROJECT_VERSION_MINOR}")
 set(CPACK_PACKAGE_VERSION_PATCH "${PROJECT_VERSION_PATCH}")
-set(CPACK_PACKAGE_INSTALL_DIRECTORY "InterstellarConsole")
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "InterstellarConsoleQt")
 # CPackConfig.cmake 書き出し時に \ や $ や " を自動エスケープさせ、
 # ブラケット引数 [[...]] の NSIS スクリプトをそのまま project.nsi へ展開する
 set(CPACK_VERBATIM_VARIABLES YES)
@@ -238,8 +247,8 @@ if(WIN32)
     # NSIS 設定（makensis 未導入時でも定義しておき、cpack -G NSIS 明示指定時に適用する）
     # CPack 標準の NSIS.template.in には MUI_LANGUAGE "English" と "Japanese" の両方が
     # 組み込まれており、Windows の表示言語に応じて英語／日本語が自動選択される。
-    set(CPACK_NSIS_PACKAGE_NAME "Interstellar Console")
-    set(CPACK_NSIS_DISPLAY_NAME "Interstellar Console")
+    set(CPACK_NSIS_PACKAGE_NAME "Interstellar Console Qt")
+    set(CPACK_NSIS_DISPLAY_NAME "Interstellar Console Qt")
     set(CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64")
     set(CPACK_NSIS_EXECUTABLES_DIRECTORY "bin")
     set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/icons/icon48_b.ico")
@@ -248,12 +257,12 @@ if(WIN32)
     set(CPACK_NSIS_CONTACT "Misato Observatory")
     # 従来の CPACK_PACKAGE_EXECUTABLES / CPACK_CREATE_DESKTOP_LINKS / CPACK_NSIS_MODIFY_PATH は
     # 単一ショートカット生成が下の CPACK_NSIS_EXTRA_INSTALL_COMMANDS で作成する
-    # 4 モード別ショートカット（isc_navigator / isc_dome / isc_gui / isc_remote）と
+    # 4 モード別ショートカット（isc_qt_navigator / isc_qt_dome / isc_qt_gui / isc_qt_remote）と
     # 重複するため整理・削除し、モード別ショートカットに一本化している。
     set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
     set(CPACK_NSIS_UNINSTALL_NAME "Uninstall")
     set(CPACK_NSIS_MANIFEST_DPI_AWARE ON)
-    set(CPACK_NSIS_MUI_FINISHPAGE_RUN "interstellar-console.exe")
+    set(CPACK_NSIS_MUI_FINISHPAGE_RUN "interstellar-console-qt.exe")
     set(CPACK_NSIS_MENU_LINKS
         "README.md" "README"
         "LICENSE.Qt.txt" "Qt License Notice"
@@ -287,35 +296,35 @@ isc_winver_ok:
 
   ; Stellarium 前提条件（25.4-qt5 / 全ユーザー / 既定インストール先）の警告確認
   IfFileExists "C:\Program Files\Stellarium\*.*" isc_stel_ok
-  MessageBox MB_YESNO|MB_ICONEXCLAMATION "Stellarium が既定のインストール先 (C:\Program Files\Stellarium) に見つかりませんでした。$\r$\nInterstellar Console は Stellarium (25.4-qt5 / For all users / 既定のインストール先) の利用を前提としています。$\r$\nこのままインストールを続行しますか？$\r$\n$\r$\nStellarium was not found in the default folder (C:\Program Files\Stellarium).$\r$\nInterstellar Console assumes Stellarium (25.4-qt5 / For all users / default path).$\r$\nDo you want to continue installation?" /SD IDYES IDYES isc_stel_ok
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION "Stellarium が既定のインストール先 (C:\Program Files\Stellarium) に見つかりませんでした。$\r$\nInterstellar Console Qt は Stellarium (25.4-qt5 / For all users / 既定のインストール先) の利用を前提としています。$\r$\nこのままインストールを続行しますか？$\r$\n$\r$\nStellarium was not found in the default folder (C:\Program Files\Stellarium).$\r$\nInterstellar Console Qt assumes Stellarium (25.4-qt5 / For all users / default path).$\r$\nDo you want to continue installation?" /SD IDYES IDYES isc_stel_ok
   Abort
 isc_stel_ok:
 ]])
-    # デスクトップとスタートメニューに 4 モード別のショートカットを作成する（本家準拠の名称・アイコン）
+    # デスクトップとスタートメニューに 4 モード別のショートカットを作成する（アイコンは本家準拠、名称は Tcl 版ランチャーと衝突しない Qt 付き）
     set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS [[
   SetOutPath "$INSTDIR\bin"
-  CreateDirectory "$SMPROGRAMS\Interstellar Console"
-  CreateShortCut "$DESKTOP\isc_navigator.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode navi" "$INSTDIR\icons\icon48_b.ico" 0
-  CreateShortCut "$DESKTOP\isc_dome.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode dome" "$INSTDIR\icons\icon48_g.ico" 0
-  CreateShortCut "$DESKTOP\isc_gui.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode gui" "$INSTDIR\icons\icon48_s.ico" 0
-  CreateShortCut "$DESKTOP\isc_remote.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode remote" "$INSTDIR\icons\icon48_p.ico" 0
-  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_navigator.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode navi" "$INSTDIR\icons\icon48_b.ico" 0
-  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_dome.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode dome" "$INSTDIR\icons\icon48_g.ico" 0
-  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_gui.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode gui" "$INSTDIR\icons\icon48_s.ico" 0
-  CreateShortCut "$SMPROGRAMS\Interstellar Console\isc_remote.lnk" "$INSTDIR\bin\interstellar-console.exe" "--mode remote" "$INSTDIR\icons\icon48_p.ico" 0
+  CreateDirectory "$SMPROGRAMS\Interstellar Console Qt"
+  CreateShortCut "$DESKTOP\isc_qt_navigator.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode navi" "$INSTDIR\icons\icon48_b.ico" 0
+  CreateShortCut "$DESKTOP\isc_qt_dome.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode dome" "$INSTDIR\icons\icon48_g.ico" 0
+  CreateShortCut "$DESKTOP\isc_qt_gui.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode gui" "$INSTDIR\icons\icon48_s.ico" 0
+  CreateShortCut "$DESKTOP\isc_qt_remote.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode remote" "$INSTDIR\icons\icon48_p.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console Qt\isc_qt_navigator.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode navi" "$INSTDIR\icons\icon48_b.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console Qt\isc_qt_dome.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode dome" "$INSTDIR\icons\icon48_g.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console Qt\isc_qt_gui.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode gui" "$INSTDIR\icons\icon48_s.ico" 0
+  CreateShortCut "$SMPROGRAMS\Interstellar Console Qt\isc_qt_remote.lnk" "$INSTDIR\bin\interstellar-console-qt.exe" "--mode remote" "$INSTDIR\icons\icon48_p.ico" 0
   SetOutPath "$INSTDIR"
 ]])
     # アンインストール時に 4 モード別のショートカットおよびフォルダを削除する
     set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS [[
-  Delete "$DESKTOP\isc_navigator.lnk"
-  Delete "$DESKTOP\isc_dome.lnk"
-  Delete "$DESKTOP\isc_gui.lnk"
-  Delete "$DESKTOP\isc_remote.lnk"
-  Delete "$SMPROGRAMS\Interstellar Console\isc_navigator.lnk"
-  Delete "$SMPROGRAMS\Interstellar Console\isc_dome.lnk"
-  Delete "$SMPROGRAMS\Interstellar Console\isc_gui.lnk"
-  Delete "$SMPROGRAMS\Interstellar Console\isc_remote.lnk"
-  RMDir "$SMPROGRAMS\Interstellar Console"
+  Delete "$DESKTOP\isc_qt_navigator.lnk"
+  Delete "$DESKTOP\isc_qt_dome.lnk"
+  Delete "$DESKTOP\isc_qt_gui.lnk"
+  Delete "$DESKTOP\isc_qt_remote.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console Qt\isc_qt_navigator.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console Qt\isc_qt_dome.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console Qt\isc_qt_gui.lnk"
+  Delete "$SMPROGRAMS\Interstellar Console Qt\isc_qt_remote.lnk"
+  RMDir "$SMPROGRAMS\Interstellar Console Qt"
 ]])
     set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/packaging/LICENSE.Qt.txt")
     # LICENSE.Qt.txt は BOM なし UTF-8 のため、ライセンス画面表示での文字化けを避け、
@@ -324,7 +333,7 @@ isc_stel_ok:
 elseif(APPLE)
     set(CPACK_GENERATOR "DragNDrop")
     set(CPACK_PACKAGE_FILE_NAME "InterstellarConsole-${PROJECT_VERSION}-macos")
-    set(CPACK_DMG_VOLUME_NAME "Interstellar Console")
+    set(CPACK_DMG_VOLUME_NAME "Interstellar Console Qt")
     set(CPACK_DMG_FORMAT "UDZO")
     set(CPACK_DMG_DISABLE_APPLICATIONS_SYMLINK OFF)
 else()
@@ -345,7 +354,7 @@ else()
     set(_ISC_DEFAULT_MSIX_ARCH "x64")
 endif()
 
-set(ISC_MSIX_IDENTITY_NAME "MisatoObservatory.InterstellarConsole"
+set(ISC_MSIX_IDENTITY_NAME "MisatoObservatory.InterstellarConsoleQt"
     CACHE STRING "MSIX Identity の Name（Store 提出時は Partner Center 割当値に合わせる）")
 set(ISC_MSIX_PUBLISHER "CN=Misato Observatory"
     CACHE STRING "MSIX Identity の Publisher（署名証明書の Subject と完全一致が必須）")

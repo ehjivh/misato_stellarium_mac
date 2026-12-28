@@ -21,7 +21,7 @@ final class ISCAppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Interstellar Console Mac ネイティブ版 エントリポイント
+/// Interstellar Console Native（Mac ネイティブ版）エントリポイント
 @main
 struct ISCApp: App {
     @NSApplicationDelegateAdaptor(ISCAppDelegate.self) private var appDelegate

@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Interstellar Console (Qt 6) Windows 向け NSIS インストーラー（.exe）生成スクリプト
+    Interstellar Console Qt (Qt 6) Windows 向け NSIS インストーラー（.exe）生成スクリプト
 
 .DESCRIPTION
     Qt のインストールパスを引数 -QtDir または環境変数 QT_DIR で受け取り、
@@ -141,9 +141,9 @@ $QtDirCMake = $QtDirResolved -replace "\\", "/"
 $WindeployDirCMake = $WindeployDir -replace "\\", "/"
 
 if ($Preset -eq "windows-msvc") {
-    $ExePath = Join-Path $BuildDir "Release\interstellar-console.exe"
+    $ExePath = Join-Path $BuildDir "Release\interstellar-console-qt.exe"
 } else {
-    $ExePath = Join-Path $BuildDir "interstellar-console.exe"
+    $ExePath = Join-Path $BuildDir "interstellar-console-qt.exe"
 }
 
 Push-Location $NativeQtDir
@@ -205,7 +205,7 @@ try {
     Write-Host "インストーラーの生成が完了しました:" -ForegroundColor Green
     Write-Host ("  パス  : {0}" -f $installer.FullName)
     Write-Host ("  サイズ: {0:N2} MB ({1:N0} bytes)" -f $sizeMB, $installer.Length)
-    Write-Host "  同梱物: interstellar-console.exe, Qt ランタイム(windeployqt), icons\icon48_{b,g,s,p}.ico（4 モード別ショートカット含む）, README.md, LICENSE.Qt.txt"
+    Write-Host "  同梱物: interstellar-console-qt.exe, Qt ランタイム(windeployqt), icons\icon48_{b,g,s,p}.ico（4 モード別ショートカット含む）, README.md, LICENSE.Qt.txt"
 } finally {
     $env:PATH = $originalPath
     Pop-Location

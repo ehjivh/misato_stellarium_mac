@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Interstellar Console (Qt 6) macOS DMG 生成スクリプト
+# Interstellar Console Qt (Qt 6) macOS DMG 生成スクリプト
 #
 # 使い方:
 #   ./packaging/macos/build-dmg.sh /opt/homebrew/opt/qt
@@ -13,7 +13,7 @@
 # アイコンアセット（配置済み）:
 #   packaging/macos/AppIcon.icns は配置済みであり、CMakeLists.txt
 #   （MACOSX_BUNDLE_ICON_FILE / MACOSX_PACKAGE_LOCATION Resources）により
-#   interstellar-console.app へ自動的に組み込まれます。
+#   Interstellar Console Qt.app へ自動的に組み込まれます。
 #
 # macdeployqt と CPack DragNDrop の使い分け理由:
 #   macdeployqt に -dmg を付けて実行し、さらに cpack -G DragNDrop を呼ぶと
@@ -72,7 +72,7 @@ if [[ ! -f "${APP_ICON}" ]]; then
 fi
 
 BUILD_DIR="${NATIVE_QT_DIR}/build/macos"
-APP_BUNDLE="${BUILD_DIR}/interstellar-console.app"
+APP_BUNDLE="${BUILD_DIR}/Interstellar Console Qt.app"
 
 echo "[1/4] CMake configure（macos プリセット）..."
 cmake -S "${NATIVE_QT_DIR}" --preset macos -DCMAKE_PREFIX_PATH="${QT_DIR_ABS}"
@@ -107,4 +107,4 @@ echo ""
 echo "DMG の生成が完了しました:"
 echo "  パス  : ${DMG_FILE}"
 echo "  サイズ: ${SIZE_MB} MB (${SIZE_BYTES} bytes)"
-echo "  同梱物: interstellar-console.app（AppIcon.icns 同梱）, Applications リンク, README.md, LICENSE.Qt.txt"
+echo "  同梱物: Interstellar Console Qt.app（AppIcon.icns 同梱）, Applications リンク, README.md, LICENSE.Qt.txt"

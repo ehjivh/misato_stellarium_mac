@@ -48,7 +48,7 @@ final class AppViewModel: ObservableObject {
     /// ウィンドウタイトル（Tcl 版の形式に準拠）
     var windowTitle: String {
         let role = activeMode.isHostMode ? "Host" : settings.stellariumBaseURL
-        return "Interstellar Console :: main (\(activeMode.shortLabel), macOS, \(role))"
+        return "Interstellar Console Native :: main (\(activeMode.shortLabel), macOS, \(role))"
     }
 
     init(launchOptions: LaunchOptions = .parse()) {

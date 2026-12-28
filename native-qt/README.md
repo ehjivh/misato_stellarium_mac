@@ -1,4 +1,4 @@
-# Interstellar Console（Qt 6 Widgets 版）
+# Interstellar Console Qt（Qt 6 Widgets 版）
 
 みさと天文台のプラネタリウム制御ソフト「Interstellar Console（ISC）」の、Windows / macOS 両対応を目指したクロスプラットフォーム・ネイティブ版です。
 既存の Tcl/Tk 版 GUI を Qt 6 Widgets（C++17 + CMake）で置き換え、Stellarium 内で動く `.ssc` / `.inc` スクリプトはそのまま共有利用します。
@@ -54,7 +54,7 @@ cmake --build --preset macos
 ctest --preset macos
 ```
 
-Homebrew 以外の Qt（Qt Online Installer 等）を使う場合は `~/Qt/<version>/macos` のように指定します。ビルドすると `build/macos/interstellar-console.app` が生成されます。
+Homebrew 以外の Qt（Qt Online Installer 等）を使う場合は `~/Qt/<version>/macos` のように指定します。ビルドすると `build/macos/Interstellar Console Qt.app` が生成されます。
 
 #### Linux
 
@@ -69,7 +69,7 @@ ctest --preset linux
 ## 起動方法とモード
 
 ```bash
-./build/interstellar-console --mode gui
+./build/interstellar-console-qt --mode gui
 ```
 
 | オプション | 内容 |
@@ -80,7 +80,7 @@ ctest --preset linux
 | `--mode remote` | Remote モード（`終` ボタン非表示、Info Server は起動しない） |
 | `-h`, `--help` | 使い方を表示して終了 |
 
-設定タブ（Configuration パネル）で変更した接続先（既定 `http://localhost:8090`）、スクリプトディレクトリ（既定 `interstellar-console`）、Info Server ポート（既定 `8091`）、IO ディレクトリ（既定 `<QStandardPaths::AppDataLocation>/isc_io`、`isc_remote/` もこの配下に作成）、起動モード、Large GUI（フォント拡大）、ウィンドウサイズは `QSettings`（組織名 `MisatoObservatory` / アプリ名 `InterstellarConsole`）へ保存されます。MSIX パッケージのようにインストール先が読み取り専用の環境でも問題なく動作するよう、実行ファイル隣には書き込みません（NSIS 版・ポータブル実行でも同じ既定値を使用し、設定タブから任意の場所へ変更できます）。
+設定タブ（Configuration パネル）で変更した接続先（既定 `http://localhost:8090`）、スクリプトディレクトリ（既定 `interstellar-console`）、Info Server ポート（既定 `8091`）、IO ディレクトリ（既定 `<QStandardPaths::AppDataLocation>/isc_io`、`isc_remote/` もこの配下に作成）、起動モード、Large GUI（フォント拡大）、ウィンドウサイズは `QSettings`（組織名 `MisatoObservatory` / アプリ名 `InterstellarConsoleQt`）へ保存されます。MSIX パッケージのようにインストール先が読み取り専用の環境でも問題なく動作するよう、実行ファイル隣には書き込みません（NSIS 版・ポータブル実行でも同じ既定値を使用し、設定タブから任意の場所へ変更できます）。
 
 ## フェーズ1で動作する主な機能
 
@@ -109,7 +109,7 @@ ctest --preset linux
 
 ### 成果物の命名規則
 
-パッケージ名は `InterstellarConsole`、ベンダー名は `Misato Observatory`、バージョンは `native-qt/CMakeLists.txt` の `project(... VERSION ...)` から自動取得します。
+パッケージ名は `InterstellarConsoleQt`、ベンダー名は `Misato Observatory`、バージョンは `native-qt/CMakeLists.txt` の `project(... VERSION ...)` から自動取得します。
 
 | OS | 形式 | ファイル名規則 |
 | --- | --- | --- |
@@ -143,14 +143,14 @@ powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1
 
 Windows の既定の実行ポリシーではローカルの `.ps1` がブロックされる場合があります。上記のように `-ExecutionPolicy Bypass` で一時回避するか、必要に応じて `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を設定してください。
 
-インストーラーは日本語／英語表示（Windows の表示言語に応じて自動選択）、アンインストーラー、および以下の機能を備えます。既定のインストール先は `C:\Program Files\InterstellarConsole`（`bin\interstellar-console.exe`）です。
+インストーラーは日本語／英語表示（Windows の表示言語に応じて自動選択）、アンインストーラー、および以下の機能を備えます。既定のインストール先は `C:\Program Files\InterstellarConsoleQt`（`bin\interstellar-console-qt.exe`）です。
 
 - **アイコン配置済み**：実行ファイル埋め込み用 `packaging/windows/appicon.ico`（Navigator 由来）およびインストーラー本体／モード別ショートカット用 `packaging/icons/icon48_{b,g,s,p}.ico` は配置済みで、`CMakeLists.txt` 経由で自動組み込みされます。
-- **4 モード別ショートカット（デスクトップ／スタートメニュー）**：デスクトップおよびスタートメニュー（`Interstellar Console` フォルダ）に、本家 ISC 準拠の名称・モード別アイコンで以下のショートカットを自動作成し、アンインストール時に削除します（単一ショートカット作成設定との重複は整理済み）。
-  - `isc_navigator`（`--mode navi`、`icons\icon48_b.ico`：青）
-  - `isc_dome`（`--mode dome`、`icons\icon48_g.ico`：金）
-  - `isc_gui`（`--mode gui`、`icons\icon48_s.ico`：銀）
-  - `isc_remote`（`--mode remote`、`icons\icon48_p.ico`：桃）
+- **4 モード別ショートカット（デスクトップ／スタートメニュー）**：デスクトップおよびスタートメニュー（`Interstellar Console Qt` フォルダ）に、Tcl 版ランチャーと衝突しない Qt 付き名称・モード別アイコンで以下のショートカットを自動作成し、アンインストール時に削除します（単一ショートカット作成設定との重複は整理済み）。
+  - `isc_qt_navigator`（`--mode navi`、`icons\icon48_b.ico`：青）
+  - `isc_qt_dome`（`--mode dome`、`icons\icon48_g.ico`：金）
+  - `isc_qt_gui`（`--mode gui`、`icons\icon48_s.ico`：銀）
+  - `isc_qt_remote`（`--mode remote`、`icons\icon48_p.ico`：桃）
 - **前提条件チェック（日英併記）**：
   - Windows 10（ビルド番号 `10240`）未満の場合はエラーダイアログを表示して中止します。
   - `C:\Program Files\Stellarium` が見つからない場合は、Stellarium（`25.4-qt5` / For all users / 既定インストール先）前提の警告ダイアログを表示します（ネイティブ版は Stellarium の `scripts` 配下へ配置しないため、Yes で続行／No で中止）。
@@ -182,7 +182,7 @@ MSIX のインストール先（`C:\Program Files\WindowsApps\...`）は **読�
 
 `native-qt/packaging/windows/msix/Assets/` 配下に、ルート用 PNG 3 種および 4 起動モード別サブディレクトリ（`navigator/`・`dome/`・`gui/`・`remote/`、高 DPI 用 `.scale-200.png` を含む）のアイコン画像が **配置済み** です。
 
-`AppxManifest.xml.in` では `<Properties><Logo>` に `Assets\navigator\StoreLogo.png` を指定し、`<Applications>` に以下の 4 モード別 `<Application>` エントリ（同一の `bin\interstellar-console.exe`）を定義しています。
+`AppxManifest.xml.in` では `<Properties><Logo>` に `Assets\navigator\StoreLogo.png` を指定し、`<Applications>` に以下の 4 モード別 `<Application>` エントリ（同一の `bin\interstellar-console-qt.exe`）を定義しています。
 
 | Id | DisplayName | 起動引数（`uap10:Parameters` / `desktop:ParameterGroup`） | ロゴ参照先 |
 | --- | --- | --- | --- |
@@ -241,7 +241,7 @@ $cert = New-SelfSignedCertificate `
     -Type Custom `
     -Subject "CN=Misato Observatory" `
     -KeyUsage DigitalSignature `
-    -FriendlyName "Interstellar Console MSIX Dev Cert" `
+    -FriendlyName "Interstellar Console Qt MSIX Dev Cert" `
     -CertStoreLocation "Cert:\CurrentUser\My" `
     -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}") `
     -NotAfter (Get-Date).AddYears(2)
@@ -317,7 +317,7 @@ Add-AppxPackage -Path ".\InterstellarConsole-<version>-windows-x64.msix"
 
 Microsoft Store を使わず、天文台内サーバや自社 HTTPS サーバで自動更新を運用する選択肢として `.appinstaller` ファイル配布があります。
 
-- 構成：`InterstellarConsole.appinstaller`（XML）を Web サーバに置き、その中に自身の URI（`Uri`）と最新 `.msix` の URI（`MainPackage`）、更新チェック方針（例: `<UpdateSettings><OnLaunch HoursBetweenUpdateChecks="0" /></UpdateSettings>`）を記述する。
+- 構成：`InterstellarConsoleQt.appinstaller`（XML）を Web サーバに置き、その中に自身の URI（`Uri`）と最新 `.msix` の URI（`MainPackage`）、更新チェック方針（例: `<UpdateSettings><OnLaunch HoursBetweenUpdateChecks="0" /></UpdateSettings>`）を記述する。
 - 配布条件：
   - `.msix` は利用者端末で信頼済みの証明書（自己署名 `.cer` 登録済み、または商用コード署名証明書）で署名すること。
   - ホスティングサーバは **HTTPS**（推奨）、適切な MIME タイプ（`.msix` → `application/msix`、`.appinstaller` → `application/appinstaller`）、およびバイト範囲リクエスト（`Accept-Ranges: bytes`）に対応すること。
@@ -326,7 +326,7 @@ Microsoft Store を使わず、天文台内サーバや自社 HTTPS サーバで
 ### macOS（DMG ディスクイメージ）
 
 前提：CMake 3.21 以上、Qt 6.4 以上（`bin/macdeployqt` を含む）、Xcode Command Line Tools。  
-`CMakeLists.txt` の `MACOSX_BUNDLE` 設定と `packaging/macos/Info.plist.in` により、Bundle Identifier（`jp.misato.interstellar-console`）、表示名（`Interstellar Console`）、最小 macOS バージョン（既定 `12.0`）、およびアプリアイコン（配置済みの `packaging/macos/AppIcon.icns`、`Contents/Resources/AppIcon.icns` へ自動組み込み）が設定されます。
+`CMakeLists.txt` の `MACOSX_BUNDLE` 設定と `packaging/macos/Info.plist.in` により、Bundle Identifier（`jp.misato.interstellar-console-qt`）、表示名（`Interstellar Console Qt`）、最小 macOS バージョン（既定 `12.0`）、およびアプリアイコン（配置済みの `packaging/macos/AppIcon.icns`、`Contents/Resources/AppIcon.icns` へ自動組み込み）が設定されます。
 
 #### 生成手順
 

@@ -13,11 +13,13 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QCoreApplication::setOrganizationName(QString::fromLatin1(isc::kOrganizationName));
     QCoreApplication::setApplicationName(QString::fromLatin1(isc::kApplicationName));
+    // 既存の Interstellar Console（Tcl/Tk 版）と区別できる表示名
+    QCoreApplication::setApplicationDisplayName(QStringLiteral("Interstellar Console Qt"));
 
     const isc::LaunchOptions launchOpts = isc::parseLaunchArguments(app.arguments());
     if (launchOpts.showHelp) {
         QTextStream out(stdout);
-        out << isc::launchUsageText(app.arguments().value(0, QStringLiteral("interstellar-console")));
+        out << isc::launchUsageText(app.arguments().value(0, QStringLiteral("interstellar-console-qt")));
         return 0;
     }
     if (!launchOpts.errorMessage.isEmpty()) {

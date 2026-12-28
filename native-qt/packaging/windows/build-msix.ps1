@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Interstellar Console (Qt 6) Windows 向け MSIX パッケージ生成スクリプト
+    Interstellar Console Qt (Qt 6) Windows 向け MSIX パッケージ生成スクリプト
 
 .DESCRIPTION
     CMake configure -> build -> ステージングフォルダ配置 -> windeployqt ->
@@ -66,7 +66,7 @@
 
 .PARAMETER IdentityName
     AppxManifest.xml の Identity Name 値。省略時は環境変数 MSIX_IDENTITY_NAME、
-    さらに未指定なら "MisatoObservatory.InterstellarConsole" を使用します。
+    さらに未指定なら "MisatoObservatory.InterstellarConsoleQt" を使用します。
 
 .PARAMETER TimestampUrl
     signtool 用のタイムスタンプサーバ URL（任意）。省略時は環境変数 MSIX_TIMESTAMP_URL を使用します。
@@ -314,7 +314,7 @@ if ([string]::IsNullOrWhiteSpace($Publisher)) {
     $Publisher = "CN=Misato Observatory"
 }
 if ([string]::IsNullOrWhiteSpace($IdentityName)) {
-    $IdentityName = "MisatoObservatory.InterstellarConsole"
+    $IdentityName = "MisatoObservatory.InterstellarConsoleQt"
 }
 
 # 証明書パスの検証（指定がある場合のみ）
@@ -334,9 +334,9 @@ $MsixPath = Join-Path $BuildDir ("InterstellarConsole-{0}-windows-x64.msix" -f $
 $QtDirCMake = $QtDirResolved -replace "\\", "/"
 
 if ($Preset -eq "windows-msvc") {
-    $ExePath = Join-Path $BuildDir "Release\interstellar-console.exe"
+    $ExePath = Join-Path $BuildDir "Release\interstellar-console-qt.exe"
 } else {
-    $ExePath = Join-Path $BuildDir "interstellar-console.exe"
+    $ExePath = Join-Path $BuildDir "interstellar-console-qt.exe"
 }
 
 Push-Location $NativeQtDir
@@ -368,7 +368,7 @@ try {
     New-Item -Path $StagingBinDir -ItemType Directory -Force | Out-Null
     New-Item -Path $StagingAssetsDir -ItemType Directory -Force | Out-Null
 
-    Copy-Item -Path $ExePath -Destination (Join-Path $StagingBinDir "interstellar-console.exe") -Force
+    Copy-Item -Path $ExePath -Destination (Join-Path $StagingBinDir "interstellar-console-qt.exe") -Force
     Copy-Item -Path (Join-Path $NativeQtDir "README.md") -Destination (Join-Path $StagingDir "README.md") -Force
     Copy-Item -Path $LicenseQtPath -Destination (Join-Path $StagingDir "LICENSE.Qt.txt") -Force
     Copy-Item -Path (Join-Path $AssetsDir "*") -Destination $StagingAssetsDir -Recurse -Force
@@ -382,7 +382,7 @@ try {
         "--release",
         "--no-compiler-runtime",
         "--dir", $StagingBinDir,
-        (Join-Path $StagingBinDir "interstellar-console.exe")
+        (Join-Path $StagingBinDir "interstellar-console-qt.exe")
     )
     $env:PATH = $originalPath
 
@@ -447,7 +447,7 @@ try {
     Write-Host ("  サイズ  : {0:N2} MB ({1:N0} bytes)" -f $sizeMB, $msixItem.Length)
     Write-Host ("  署名状態: {0}" -f $signStatus)
     Write-Host ("  Identity: {0} / {1} / {2}" -f $IdentityName, $Publisher, $MsixVersion)
-    Write-Host "  同梱物  : bin\interstellar-console.exe, Qt ランタイム(windeployqt), Assets\, AppxManifest.xml, README.md, LICENSE.Qt.txt"
+    Write-Host "  同梱物  : bin\interstellar-console-qt.exe, Qt ランタイム(windeployqt), Assets\, AppxManifest.xml, README.md, LICENSE.Qt.txt"
 } finally {
     $env:PATH = $originalPath
     Pop-Location

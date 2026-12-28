@@ -91,7 +91,7 @@
 
 - **技術選定**：Swift 5.9 以上、SwiftUI（必要に応じて AppKit 併用）、Swift Package Manager（`Package.swift`、Xcode プロジェクトは生成しない）。
 - **対応 OS / 依存**：macOS 14（Sonoma）以降、Apple Silicon（`arm64` 既定、`--universal` で `arm64` + `x86_64` 可）。外部依存なし（`Foundation` / `SwiftUI` / `AppKit` / `Combine` / `Network` / `Darwin` のみ）。
-- **Bundle Identifier**：既定 `jp.misato.interstellar-console`（`--bundle-id` / `BUNDLE_IDENTIFIER` で上書き可）。
+- **Bundle Identifier**：既定 `jp.misato.interstellar-console-native`（`--bundle-id` / `BUNDLE_IDENTIFIER` で上書き可）。
 - **設定永続化**：`SettingsStore` で `~/Library/Application Support/Stellarium/isc-mac-native/settings.json` へ保存（既存 `config.ini` / `initialSettings.isc.txt` と非衝突）。
 
 ### フェーズ1の実装範囲と未対応
@@ -112,7 +112,7 @@
 - **技術選定**：Qt 6.4 以上 Widgets（C++17 + CMake 3.21+）。使用モジュールは `Widgets` / `Network` / `Test` のみ。QML・サードパーティ依存なし。
 - **不採用候補との比較要点**（`native-qt/SPEC.md`）：Tauri（Web/Node 依存と高密度 UI の二重化）、Avalonia（.NET ランタイム同梱・Qt 文化圏との乖離）、SwiftUI + WinUI 3（コードベース二重化）を退け、Stellarium 本体と整合する Qt 6 Widgets を採用。
 - **レイヤー構成**：`src/core/`（`LaunchMode`, `AppSettingsStore`）、`src/network/`（`StellariumClient`：非同期 HTTP、5 秒タイムアウト、純粋関数エンコード、複数命令のキュー順序送信）、`src/server/`（`IscInfoServer`：`QTcpServer`、起動時 `isc_remote/1..9` 掃除、IPv4-mapped 正規化、`..` 拒否）、`src/ui/`（`Theme`, `MainWindow`, 各パネル）、`tests/`（Qt Test 4 スイート：`test_stellarium_client` / `test_isc_info_server` / `test_launch_mode` / `test_mainwindow_smoke`）。
-- **設定永続化**：`QSettings("MisatoObservatory", "InterstellarConsole")`。IO ディレクトリ既定値は `<QStandardPaths::AppDataLocation>/isc_io`（MSIX の読み取り専用インストール先への書き込みを回避するため実行ファイル隣には書かない。設定タブで任意パスへ変更可能。ポート・IO ディレクトリ変更は再起動後に反映）。
+- **設定永続化**：`QSettings("MisatoObservatory", "InterstellarConsoleQt")`。IO ディレクトリ既定値は `<QStandardPaths::AppDataLocation>/isc_io`（MSIX の読み取り専用インストール先への書き込みを回避するため実行ファイル隣には書かない。設定タブで任意パスへ変更可能。ポート・IO ディレクトリ変更は再起動後に反映）。
 
 ### 4.1 フェーズ1の実装範囲と実結線ボタン
 
@@ -192,7 +192,7 @@
 | IPv4-mapped IPv6 正規化 | なし | あり（`::ffff:x.x.x.x` → IPv4） | あり（`toIPv4Address`） |
 | パストラバーサル防御 | なし（`$server_root$fname` 連結） | あり（`standardizedFileURL` で `404`） | あり（デコード前後 `..`/`\` 検査＋`canonicalFilePath` で `404`） |
 | 配信 `Content-Type` | `text/plain` 固定 | `text/plain` 等＋`Content-Length` | 拡張子に応じ `text/plain` / `application/json` / `text/html`（UTF-8） |
-| 設定保存先 | `initialSettings.isc.txt` 等へ分散 | `~/Library/Application Support/Stellarium/isc-mac-native/settings.json` | `QSettings("MisatoObservatory", "InterstellarConsole")` |
+| 設定保存先 | `initialSettings.isc.txt` 等へ分散 | `~/Library/Application Support/Stellarium/isc-mac-native/settings.json` | `QSettings("MisatoObservatory", "InterstellarConsoleQt")` |
 
 > **参照元**：`interstellar-console-windows/interstellar-console/src/iscserv.tcl`、Tcl/Tk 版ソース、`native-qt/src/network/StellariumClient.cpp`、`native-qt/src/server/IscInfoServer.cpp`、`mac-native/INVENTORY.md`、`native-qt/INVENTORY.md`。
 

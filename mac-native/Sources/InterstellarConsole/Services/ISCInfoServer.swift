@@ -34,7 +34,7 @@ final class ISCInfoServer: @unchecked Sendable {
     private static let lfDelimiter = Data([0x0A, 0x0A])
 
     /// すべてのソケット処理・リモート ID 割当を直列化して競合を防ぐ
-    private let queue = DispatchQueue(label: "jp.misato.interstellar-console.info-server")
+    private let queue = DispatchQueue(label: "jp.misato.interstellar-console-native.info-server")
     private var listener: NWListener?
     private var serverRootURL: URL?
     private var listeningPort: UInt16 = 8091

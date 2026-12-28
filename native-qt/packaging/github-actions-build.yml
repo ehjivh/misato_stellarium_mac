@@ -135,7 +135,7 @@ jobs:
         run: |
           $windeployDir = Join-Path $PWD "build\windows-msvc\windeploy"
           New-Item -Path $windeployDir -ItemType Directory -Force | Out-Null
-          $exePath = Join-Path $PWD "build\windows-msvc\Release\interstellar-console.exe"
+          $exePath = Join-Path $PWD "build\windows-msvc\Release\interstellar-console-qt.exe"
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --dir $windeployDir $exePath
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -166,7 +166,7 @@ jobs:
             if (-not [string]::IsNullOrWhiteSpace($env:TIMESTAMP_URL)) {
               $signArgs += @("/tr", $env:TIMESTAMP_URL, "/td", "SHA256")
             }
-            $signArgs += "build\windows-msvc\Release\interstellar-console.exe"
+            $signArgs += "build\windows-msvc\Release\interstellar-console-qt.exe"
             & $signtool @signArgs
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } finally {
@@ -250,7 +250,7 @@ jobs:
         working-directory: native-qt
         run: |
           set -euo pipefail
-          "${QT_ROOT_DIR}/bin/macdeployqt" build/macos/interstellar-console.app -always-overwrite
+          "${QT_ROOT_DIR}/bin/macdeployqt" "build/macos/Interstellar Console Qt.app" -always-overwrite
 
       - name: .app のコード署名（macOS・Secrets 設定時のみ）
         if: matrix.platform == 'macos'
@@ -279,8 +279,8 @@ jobs:
           rm -f "${CERT_PATH}"
           codesign --deep --force --options runtime --timestamp \
             --sign "${APPLE_SIGNING_IDENTITY}" \
-            build/macos/interstellar-console.app
-          codesign --verify --deep --strict build/macos/interstellar-console.app
+            "build/macos/Interstellar Console Qt.app"
+          codesign --verify --deep --strict "build/macos/Interstellar Console Qt.app"
 
       - name: DMG 生成（macOS・CPack DragNDrop）
         if: matrix.platform == 'macos'

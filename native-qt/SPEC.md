@@ -1,4 +1,4 @@
-# Interstellar Console クロスプラットフォーム・ネイティブ版（Qt 6）仕様書 v0.1
+# Interstellar Console Qt（クロスプラットフォーム・ネイティブ版、Qt 6）仕様書 v0.1
 
 ## 1. 目的
 
@@ -76,7 +76,7 @@ Tcl 版実測値を QSS で一括適用する。
 
 ## 6. 設定の永続化
 
-`QSettings("MisatoObservatory", "InterstellarConsole")` を使い、以下を保存・復元する。
+`QSettings("MisatoObservatory", "InterstellarConsoleQt")` を使い、以下を保存・復元する。
 
 - Stellarium 接続先ホスト / ポート / スクリプトディレクトリ
 - ISC Info Server ポート / IO ディレクトリ（既定 `<QStandardPaths::AppDataLocation>/isc_io`。`isc_remote/` もその配下へ作成。MSIX の読み取り専用インストール先への書き込みを避けつつ NSIS 版・ポータブル実行とも共通化し、設定タブで任意パスへ変更可能）
@@ -108,7 +108,7 @@ Tcl 版実測値を QSS で一括適用する。
 
 - **パッケージ共通仕様**
   - CMake / `install()` / `CPack` でパッケージ設定を一元管理する。
-  - パッケージ名は `InterstellarConsole`、ベンダー名は `Misato Observatory`、バージョンは `project(... VERSION ...)` から取得する。
+  - パッケージ名は `InterstellarConsoleQt`、ベンダー名は `Misato Observatory`、バージョンは `project(... VERSION ...)` から取得する。
   - CPack 単体では Qt 本体の DLL / framework / プラグインは同梱されないため、`windeployqt` / `macdeployqt` を先に実行してから `cpack` を呼ぶ前提とする。
   - LGPL v3 対応として、Qt の動的リンクを維持し、ライセンス全文を複製しない案内ファイル（`packaging/LICENSE.Qt.txt`）と `README.md` を各パッケージに同梱する。
 - **Windows：NSIS（`.exe`）＋ MSIX（`.msix`）の併用**

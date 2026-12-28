@@ -60,7 +60,7 @@ MainWindow::MainWindow(const AppSettingsData &initialSettings,
     }
 
     updateStatusBar();
-    appendLog(QStringLiteral("Interstellar Console (Qt 版 フェーズ1) を起動しました。モード: %1")
+    appendLog(QStringLiteral("Interstellar Console Qt（フェーズ1）を起動しました。モード: %1")
                   .arg(launchModeDisplayName(settings_.launchMode)));
 }
 
@@ -382,7 +382,7 @@ void MainWindow::appendLog(const QString &message)
 void MainWindow::setMode(LaunchMode mode)
 {
     settings_.launchMode = mode;
-    setWindowTitle(QStringLiteral("Interstellar Console (Qt) - %1").arg(launchModeDisplayName(mode)));
+    setWindowTitle(QStringLiteral("Interstellar Console Qt - %1").arg(launchModeDisplayName(mode)));
 
     if (exitButton_) {
         exitButton_->setVisible(isHostMode(mode));

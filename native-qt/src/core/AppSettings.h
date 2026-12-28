@@ -9,7 +9,7 @@
 namespace isc {
 
 inline constexpr const char *kOrganizationName = "MisatoObservatory";
-inline constexpr const char *kApplicationName = "InterstellarConsole";
+inline constexpr const char *kApplicationName = "InterstellarConsoleQt";
 
 struct AppSettingsData {
     QString stellariumHost = QStringLiteral("localhost");

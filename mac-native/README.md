@@ -1,4 +1,4 @@
-# Interstellar Console Mac ネイティブ版（フェーズ1）
+# Interstellar Console Native（Mac ネイティブ版、フェーズ1）
 
 Windows / Tcl/Tk 版 Interstellar Console（ISC）の GUI 層を、Swift / SwiftUI で macOS ネイティブアプリとして再実装したプロジェクトです。  
 既存の `.ssc` / `.inc` スクリプト仕様を変更せずにそのまま利用する前提で、まずは **フェーズ1（棚卸しと骨格）** を実装しています。
@@ -46,7 +46,7 @@ swift run InterstellarConsole --mode remote
 
 ## インストーラー（DMG）
 
-SwiftPM でビルドした実行ファイルを `InterstellarConsole.app` へ組み立て、`/Applications` へのシンボリックリンクを同梱した配布用 DMG を生成できます。
+SwiftPM でビルドした実行ファイルを `Interstellar Console Native.app` へ組み立て、`/Applications` へのシンボリックリンクを同梱した配布用 DMG を生成できます。
 
 ### 成果物の命名規則
 
@@ -76,22 +76,22 @@ cd mac-native
 ./packaging/build-dmg.sh --output-dir /path/to/out
 ```
 
-- 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console` です（`ISCInfoServer.swift` の `DispatchQueue` ラベルと統一しています。別ドメインで配布する場合は `--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書きできます）。
+- 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console-native` です（`ISCInfoServer.swift` の `DispatchQueue` ラベルと統一しています。別ドメインで配布する場合は `--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書きできます）。
 - SwiftPM のビルドキャッシュや `.app` のステージングは一時ディレクトリで行われるため、作業ツリーには生成した DMG 以外残りません。
-- アプリアイコン `mac-native/packaging/AppIcon.icns` は配置済みであり、`./packaging/build-dmg.sh` 実行時に `InterstellarConsole.app` へ自動的に組み込まれます（別のアイコンを使う場合は環境変数 `APP_ICON_PATH` で上書きできます）。
+- アプリアイコン `mac-native/packaging/AppIcon.icns` は配置済みであり、`./packaging/build-dmg.sh` 実行時に `Interstellar Console Native.app` へ自動的に組み込まれます（別のアイコンを使う場合は環境変数 `APP_ICON_PATH` で上書きできます）。
 
 ### インストール手順
 
 1. 配布された `InterstellarConsole-<version>-macos.dmg` をダブルクリックしてマウントします。
-2. 開いたウィンドウ内の `InterstellarConsole.app` を `Applications` フォルダへドラッグ＆ドロップします。
-3. DMG ボリュームを取り出し、アプリケーションフォルダから `InterstellarConsole` を起動します。
+2. 開いたウィンドウ内の `Interstellar Console Native.app` を `Applications` フォルダへドラッグ＆ドロップします。
+3. DMG ボリュームを取り出し、アプリケーションフォルダから `Interstellar Console Native` を起動します。
 
 ### 未署名・未公証ビルドを開く場合（Gatekeeper 警告への対処）
 
 既定では ad-hoc 署名（`codesign --sign -`）かつ未公証のため、macOS の Gatekeeper によって起動がブロックされることがあります。配布元を信頼できる場合に限り、次のいずれかの方法で開いてください。
 
-1. **Finder から開く**：アプリケーションフォルダ内の `InterstellarConsole.app` を右クリック（Control＋クリック）し、メニューから「開く」を選択します。確認ダイアログでも「開く」を押します。
-2. **システム設定から許可する**：一度起動がブロックされた後、「システム設定」→「プライバシーとセキュリティ」を開き、画面下部に表示される `InterstellarConsole` の「このまま開く」をクリックします。
+1. **Finder から開く**：アプリケーションフォルダ内の `Interstellar Console Native.app` を右クリック（Control＋クリック）し、メニューから「開く」を選択します。確認ダイアログでも「開く」を押します。
+2. **システム設定から許可する**：一度起動がブロックされた後、「システム設定」→「プライバシーとセキュリティ」を開き、画面下部に表示される `Interstellar Console Native` の「このまま開く」をクリックします。
 
 ### 署名・公証を行う場合（Developer ID 配布）
 

@@ -89,7 +89,7 @@ swift run InterstellarConsole --mode remote
 
 ### 3.2 DMG 生成（`packaging/build-dmg.sh`）
 
-SwiftPM のリリース実行ファイルから `InterstellarConsole.app` と `/Applications` シンボリックリンクを組み立て、`mac-native/dist/InterstellarConsole-<version>-macos.dmg`（既定バージョン `0.1.0`）を生成する。
+SwiftPM のリリース実行ファイルから `Interstellar Console Native.app` と `/Applications` シンボリックリンクを組み立て、`mac-native/dist/InterstellarConsole-<version>-macos.dmg`（既定バージョン `0.1.0`）を生成する。
 
 ```bash
 cd mac-native
@@ -99,7 +99,7 @@ cd mac-native
 ./packaging/build-dmg.sh --version 0.2.0 --universal --output-dir /path/to/out
 ```
 
-- 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console`（`--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書き可）。
+- 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console-native`（`--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書き可）。
 - アプリアイコンは `mac-native/packaging/AppIcon.icns`（本家 Navigator アイコン由来）を配置済みで自動組み込みされる。`APP_ICON_PATH` で差し替えも可能。
 
 ### 3.3 署名・公証（Developer ID 配布）
@@ -123,7 +123,7 @@ NOTARY_PROFILE="<プロファイル名>" \
 
 ### 3.4 インストールと Gatekeeper
 
-1. DMG をマウントし、`InterstellarConsole.app` を `Applications` へドラッグ＆ドロップする。
+1. DMG をマウントし、`Interstellar Console Native.app` を `Applications` へドラッグ＆ドロップする。
 2. 未署名・未公証ビルドで Gatekeeper にブロックされた場合（配布元を信頼できる場合のみ）：
    - Finder で `.app` を右クリック（Control＋クリック）→「開く」→確認ダイアログで「開く」、または
    - 「システム設定」→「プライバシーとセキュリティ」下部の「このまま開く」をクリックする。
@@ -177,7 +177,7 @@ powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1
 powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1 -QtDir "C:\Qt\<version>\mingw_64" -Preset windows-mingw
 ```
 
-- 出力：`build\<preset>\InterstellarConsole-<version>-windows-<arch>.exe`（規定インストール先 `C:\Program Files\InterstellarConsole\bin\interstellar-console.exe`）。
+- 出力：`build\<preset>\InterstellarConsole-<version>-windows-<arch>.exe`（規定インストール先 `C:\Program Files\InterstellarConsoleQt\bin\interstellar-console-qt.exe`）。
 - 機能：スタートメニュー、任意のデスクトップショートカット、アンインストーラー、日英自動切替（CPack 既定テンプレートは ANSI のため文字化け回避としてライセンスページを省略し、`LICENSE.Qt.txt` を同梱＋スタートメニューから参照する）。
 - SmartScreen：未署名のため「Windows によって PC が保護されました」と表示される場合がある。一般配布で警告を抑止するには EV / OV 証明書による `signtool` 署名が必要。
 
@@ -192,7 +192,7 @@ powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-installer.ps1
 | アンインストール時のデータ | `QSettings` と AppData の `isc_io/` は残存 | MSIX 仮想化領域・パッケージデータは削除（外部指定 `isc_io/` は残存） |
 | コード署名 | 未署名でも実行可（SmartScreen 警告あり） | **署名必須**（未署名はインストール不可） |
 
-**アイコン**：本家ISCのモード別アイコン（Navigator=青／Dome=金／GUI=銀／Remote=桃）から生成し、`native-qt/packaging/windows/msix/Assets/`（モード別サブフォルダ＋scale-200）と `native-qt/packaging/icons/` へ配置済み。NSIS版はデスクトップとスタートメニューへ4モードのショートカット（`--mode`引数＋モード別アイコン）を作成し、Windows 10未満では中止、Stellarium不在時は警告する。MSIX版は4モードを別アプリ（ISC Navigator等）として登録する。
+**アイコン**：本家ISCのモード別アイコン（Navigator=青／Dome=金／GUI=銀／Remote=桃）から生成し、`native-qt/packaging/windows/msix/Assets/`（モード別サブフォルダ＋scale-200）と `native-qt/packaging/icons/` へ配置済み。NSIS版はデスクトップとスタートメニューへ4モードのショートカット（`--mode`引数＋モード別アイコン）を作成し、Windows 10未満では中止、Stellarium不在時は警告する。MSIX版は4モードを別アプリ（Interstellar Console Qt (Navigator) 等）として登録する。
 
 - `StoreLogo.png`（50×50、必須）
 - `Square44x44Logo.png`（44×44、必須）
@@ -260,7 +260,7 @@ powershell -ExecutionPolicy Bypass -File .\packaging\windows\build-msix.ps1
 | `MSIX_CERT_PATH` | `-CertPath` | 任意 | 署名用 `.pfx` パス（未指定時は未署名生成＋警告） |
 | `MSIX_CERT_PASSWORD` | （引数なし） | 任意 | `.pfx` パスワード（履歴残存防止のため環境変数のみ） |
 | `MSIX_PUBLISHER` | `-Publisher` | 任意 | 証明書の `Subject` と完全一致必須（既定 `CN=Misato Observatory`） |
-| `MSIX_IDENTITY_NAME` | `-IdentityName` | 任意 | 既定 `MisatoObservatory.InterstellarConsole` |
+| `MSIX_IDENTITY_NAME` | `-IdentityName` | 任意 | 既定 `MisatoObservatory.InterstellarConsoleQt` |
 | `MSIX_TIMESTAMP_URL` | `-TimestampUrl` | 任意 | `signtool` タイムスタンプサーバ URL |
 | `WINDOWS_SDK_BIN_DIR` | `-WindowsSdkBinDir` | 任意 | `makeappx.exe` / `signtool.exe` の配置先（省略時は自動探索） |
 
@@ -283,7 +283,7 @@ cd native-qt
 # または QT_DIR="$HOME/Qt/<version>/macos" ./packaging/macos/build-dmg.sh
 ```
 
-DMG の二重生成を避け、`/Applications` リンク・`README.md`・`LICENSE.Qt.txt` をまとめて配置するため、`macdeployqt` は **`-dmg` なし** で `.app` 展開のみに使用し、DMG 化は `cpack -G DragNDrop` で行う。最小 macOS バージョンは既定 `12.0`、Bundle ID は `jp.misato.interstellar-console`。
+DMG の二重生成を避け、`/Applications` リンク・`README.md`・`LICENSE.Qt.txt` をまとめて配置するため、`macdeployqt` は **`-dmg` なし** で `.app` 展開のみに使用し、DMG 化は `cpack -G DragNDrop` で行う。最小 macOS バージョンは既定 `12.0`、Bundle ID は `jp.misato.interstellar-console-qt`、バンドル名は `Interstellar Console Qt.app`。
 
 現在は未署名・未公証のため Gatekeeper 警告が出る。一般配布時は `.app` を `codesign --deep --force --options runtime --timestamp` → DMG 生成・署名 → `xcrun notarytool submit <dmg> --wait` → `xcrun stapler staple <dmg>` の順に行う。
 

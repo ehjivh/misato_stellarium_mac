@@ -10,8 +10,10 @@ Stellarium 本体とは HTTP で連携する。ISC 側の GUI アプリが Stell
 | アプリ | フォルダ | 技術 | 対応 OS | 状態 |
 | --- | --- | --- | --- | --- |
 | Tcl/Tk 版（現行運用版） | `interstellar-console-windows/`、`macos/` | Tcl/Tk 8.6+ | Windows / macOS | 運用中。Mac 実機で起動確認済み |
-| Mac ネイティブ版 | `mac-native/` | Swift / SwiftUI（外部依存なし） | macOS 14+ | フェーズ1（骨格・8090 クライアント・8091 互換サーバ、一部ボタン実結線）。CI でビルド・DMG 生成確認済み。実機での起動・Stellarium 接続は未検証 |
-| Qt 版 | `native-qt/` | Qt 6 Widgets / C++17 / CMake | Windows / macOS | フェーズ1（8タブ UI・8090 クライアント・8091 互換サーバ・主要ボタン実結線）。CI で Windows / macOS ビルド・テスト・インストーラー生成確認済み。実機での起動・Stellarium 接続は未検証 |
+| Mac ネイティブ版（Interstellar Console Native） | `mac-native/` | Swift / SwiftUI（外部依存なし） | macOS 14+ | フェーズ1（骨格・8090 クライアント・8091 互換サーバ、一部ボタン実結線）。CI でビルド・DMG 生成確認済み。実機での起動・Stellarium 接続は未検証 |
+| Qt 版（Interstellar Console Qt） | `native-qt/` | Qt 6 Widgets / C++17 / CMake | Windows / macOS | フェーズ1（8タブ UI・8090 クライアント・8091 互換サーバ・主要ボタン実結線）。CI で Windows / macOS ビルド・テスト・インストーラー生成確認済み。実機での起動・Stellarium 接続は未検証 |
+
+ネイティブ版2種は、既存の Interstellar Console（Tcl/Tk 版）環境へインストールしても上書きしないよう、アプリ名・実行ファイル名・Bundle Identifier・インストール先・ショートカット名をすべて別名にしてある（Mac ネイティブ版は「Interstellar Console Native」、Qt 版は「Interstellar Console Qt」）。ただし `.ssc` / `.inc` スクリプトと 8090 / 8091 ポートは共有仕様のため、同時起動はできない。
 
 起動モードは各版共通で4種ある。Navigator（平面スクリーン）、Dome（ドーム投影）、GUI (Rescue)（既存 Stellarium へ接続する救済起動）、Remote（LAN 内の別端末からの遠隔操作）である。
 
