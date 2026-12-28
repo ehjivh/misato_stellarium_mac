@@ -85,9 +85,13 @@ QUrl buildDirectScriptUrl(const QString &host, quint16 port)
 
 QByteArray encodeFormField(const QString &key, const QString &value)
 {
-    // RFC 3986 非予約文字以外をすべて %XX に変換し、+ や & や日本語 UTF-8 を安全に送る
+    // Tcl 版の送信形式に合わせる: Stellarium の RemoteControl は
+    // id のスラッシュや code の括弧・引用符をパーセントエンコードすると
+    // 解釈できない（wrong id / HTTP 400）。区切り文字（& = + %）と
+    // 空白・非ASCIIのみを %XX に変換し、/ ( ) ' " ; , : はそのまま送る
+    const QByteArray keepRaw("/()'\";,:");
     const QByteArray encodedKey = QUrl::toPercentEncoding(key);
-    const QByteArray encodedValue = QUrl::toPercentEncoding(value);
+    const QByteArray encodedValue = QUrl::toPercentEncoding(value, keepRaw);
     return encodedKey + '=' + encodedValue;
 }
 

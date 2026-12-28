@@ -36,10 +36,10 @@ enum StellariumClientError: LocalizedError, Sendable {
 /// - POST /api/scripts/direct
 /// - GET  /api/main/status
 actor StellariumClient {
-    /// RFC 3986 非予約文字（application/x-www-form-urlencoded 値エンコード用）
+    /// フォーム値でそのまま送る文字。Stellarium の RemoteControl は括弧・引用符をパーセントエンコードすると解釈できないため Tcl 版送信形式に合わせる
     private static let formValueAllowed: CharacterSet = {
         var set = CharacterSet.alphanumerics
-        set.insert(charactersIn: "-._~")
+        set.insert(charactersIn: "-._~()'\";,:")
         return set
     }()
 

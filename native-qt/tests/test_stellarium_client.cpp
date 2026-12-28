@@ -26,20 +26,20 @@ void TestStellariumClient::urlBuilders()
 
 void TestStellariumClient::runScriptBodyEncoding()
 {
-    // scriptDir が結合され、スラッシュもパーセントエンコードされる
+    // scriptDir が結合され、スラッシュは Tcl 版送信形式に合わせてそのまま送る
     QCOMPARE(isc::stellarium::buildRunScriptBody(QStringLiteral("interstellar-console"),
                                                  QStringLiteral("setCardinal.ssc")),
-             QByteArrayLiteral("id=interstellar-console%2FsetCardinal.ssc"));
+             QByteArrayLiteral("id=interstellar-console/setCardinal.ssc"));
 
     // すでに相対パスを含む場合は scriptDir を二重付与しない
     QCOMPARE(isc::stellarium::buildRunScriptBody(QStringLiteral("interstellar-console"),
                                                  QStringLiteral("custom/foo.ssc")),
-             QByteArrayLiteral("id=custom%2Ffoo.ssc"));
+             QByteArrayLiteral("id=custom/foo.ssc"));
 
     // scriptDir 末尾スラッシュを正規化
     QCOMPARE(isc::stellarium::buildRunScriptBody(QStringLiteral("isc/"),
                                                  QStringLiteral("unsetFlagGridLines.ssc")),
-             QByteArrayLiteral("id=isc%2FunsetFlagGridLines.ssc"));
+             QByteArrayLiteral("id=isc/unsetFlagGridLines.ssc"));
 }
 
 void TestStellariumClient::directScriptBodyEncoding()
