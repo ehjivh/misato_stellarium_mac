@@ -14,7 +14,7 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationName(QString::fromLatin1(isc::kOrganizationName));
     QCoreApplication::setApplicationName(QString::fromLatin1(isc::kApplicationName));
     // 既存の Interstellar Console（Tcl/Tk 版）と区別できる表示名
-    QCoreApplication::setApplicationDisplayName(QStringLiteral("Interstellar Console Qt"));
+    QGuiApplication::setApplicationDisplayName(QStringLiteral("Interstellar Console Qt"));
 
     const isc::LaunchOptions launchOpts = isc::parseLaunchArguments(app.arguments());
     if (launchOpts.showHelp) {
