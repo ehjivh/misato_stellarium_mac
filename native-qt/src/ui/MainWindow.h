@@ -4,6 +4,8 @@
 #include "network/StellariumClient.h"
 
 #include <QMainWindow>
+#include <QMap>
+#include <QStringList>
 #include <QVector>
 
 class QCheckBox;
@@ -74,6 +76,12 @@ private:
     void onApplySettingsRequested();
     void setPanelVisible(QWidget *panel, bool visible);
 
+    void updateStarLabels(bool show, const QStringList &starKeys, bool allowCreateRetry = true);
+    bool loadStarLabelIdsFromDisk();
+    void selectObjectAndRefresh(const QString &target);
+    void reloadObjectListPanels();
+    void syncViewState(double fov, double alt, double az, bool fromConfigPanel);
+
     AppSettingsData settings_;
     StellariumClient *client_ = nullptr;
     IscInfoServer *infoServer_ = nullptr;
@@ -81,6 +89,14 @@ private:
 
     SelectionTab currentTab_ = SelectionTab::General;
     QString lastStatusSummary_;
+    QString lastSentAppLanguage_;
+    QString lastDateArg_;
+    int docUrlIndex_ = 0;
+    QMap<QString, QString> starLabelIds_;
+
+    double viewFov_ = 190.0;
+    double viewAltitude_ = 90.0;
+    double viewAzimuth_ = 180.0;
 
     QPushButton *exitButton_ = nullptr;
     QVector<QPushButton *> tabButtons_;

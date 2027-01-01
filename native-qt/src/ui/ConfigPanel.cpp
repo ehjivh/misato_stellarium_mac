@@ -1,5 +1,8 @@
 #include "ui/ConfigPanel.h"
 
+#include "core/StellariumCommands.h"
+#include "network/StellariumClient.h"
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
@@ -9,8 +12,25 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <cmath>
 
 namespace isc::ui {
+namespace {
+
+constexpr double kInitGamma = 2.20;
+constexpr double kInitViewFov = 190.0;
+constexpr double kInitViewportX = 0.0;
+constexpr double kInitViewportY = 0.0;
+constexpr double kInitViewAlt = 90.0;
+constexpr double kInitViewAz = 180.0;
+
+QString formatZeroSafe(double value, int decimals)
+{
+    const double normalized = (std::fabs(value) < std::pow(10.0, -(decimals + 2))) ? 0.0 : value;
+    return QString::number(normalized, 'f', decimals);
+}
+
+} // namespace
 
 ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
     : QGroupBox(QStringLiteral("Configuration"), parent)
@@ -26,32 +46,60 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
         row->setSpacing(2);
         for (const QString &label : {QStringLiteral("Off"), QStringLiteral("GUI"), QStringLiteral("INFO1"),
                                      QStringLiteral("2"), QStringLiteral("3")}) {
-            row->addWidget(makeStubButton(label, onLog, this, QStringLiteral("GUI & Info %1").arg(label)));
+            row->addWidget(makeWiredButton(label, [this, label]() {
+                if (client_) client_->sendDirectLines(commands::buildGuiInfoCommands(label));
+            }, this));
         }
         layout->addLayout(row);
     }
 
-    const auto addFineAdjustRow = [this, layout, onLog](const QString &title, const QString &defaultValue) {
+    const auto addAdjustRow = [this, layout](const QString &title,
+                                             const QString &defaultText,
+                                             const std::function<void()> &onReset,
+                                             const std::function<void()> &onEnter,
+                                             const std::function<void(double)> &onStep,
+                                             double bigStep,
+                                             double smallStep) -> QLineEdit * {
         layout->addWidget(new QLabel(title, this));
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("初"), onLog, this, QStringLiteral("%1 初").arg(title)));
-        row->addWidget(makeEntry(defaultValue, 58, this));
-        row->addWidget(makeStubButton(QStringLiteral("≪"), onLog, this, QStringLiteral("%1 ≪").arg(title)));
-        row->addWidget(makeStubButton(QStringLiteral("<"), onLog, this, QStringLiteral("%1 <").arg(title)));
-        row->addWidget(makeStubButton(QStringLiteral(">"), onLog, this, QStringLiteral("%1 >").arg(title)));
-        row->addWidget(makeStubButton(QStringLiteral("≫"), onLog, this, QStringLiteral("%1 ≫").arg(title)));
+        row->addWidget(makeWiredButton(QStringLiteral("初"), onReset, this));
+        auto *edit = makeEntry(defaultText, 64, this);
+        connect(edit, &QLineEdit::returnPressed, this, onEnter);
+        row->addWidget(edit);
+        row->addWidget(makeWiredButton(QStringLiteral("≪"), [onStep, bigStep]() { onStep(-bigStep); }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("<"), [onStep, smallStep]() { onStep(-smallStep); }, this));
+        row->addWidget(makeWiredButton(QStringLiteral(">"), [onStep, smallStep]() { onStep(smallStep); }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("≫"), [onStep, bigStep]() { onStep(bigStep); }, this));
         layout->addLayout(row);
+        return edit;
     };
 
     // Display Gamma
-    addFineAdjustRow(QStringLiteral("Display Gamma"), QStringLiteral("1.00"));
+    {
+        const auto applyGamma = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 0.0, 100.0);
+            const QString formatted = formatZeroSafe(clamped, 2);
+            gammaEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectCode(QStringLiteral("core.setDisplayGamma(%1)").arg(formatted));
+            }
+        };
+        gammaEdit_ = addAdjustRow(
+            QStringLiteral("Display Gamma"),
+            QStringLiteral("2.20"),
+            [applyGamma]() { applyGamma(kInitGamma); },
+            [this, applyGamma]() { applyGamma(readEntryDouble(gammaEdit_, kInitGamma)); },
+            [this, applyGamma](double delta) { applyGamma(readEntryDouble(gammaEdit_, kInitGamma) + delta); },
+            0.1,
+            0.01);
+    }
 
     // Projection Mode
     layout->addWidget(new QLabel(QStringLiteral("Projection Mode"), this));
     {
-        auto *combo = new QComboBox(this);
-        combo->addItems({
+        projectionCombo_ = new QComboBox(this);
+        projectionCombo_->addItems({
             QStringLiteral("ProjectionPerspective"),
             QStringLiteral("ProjectionEqualArea"),
             QStringLiteral("ProjectionStereographic"),
@@ -64,8 +112,13 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
             QStringLiteral("ProjectionSinusoidal"),
             QStringLiteral("ProjectionMiller")
         });
-        combo->setCurrentText(QStringLiteral("ProjectionStereographic"));
-        layout->addWidget(combo);
+        projectionCombo_->setCurrentText(QStringLiteral("ProjectionStereographic"));
+        connect(projectionCombo_, QOverload<int>::of(&QComboBox::activated), this, [this](int) {
+            if (!client_) return;
+            client_->sendDirectCode(
+                QStringLiteral("core.setProjectionMode(\"%1\")").arg(projectionCombo_->currentText()));
+        });
+        layout->addWidget(projectionCombo_);
     }
 
     // Disk Viewport
@@ -73,20 +126,119 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("初期値"), onLog, this, QStringLiteral("Disk Viewport 初期値")));
-        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog, this, QStringLiteral("Disk Viewport Off")));
-        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog, this, QStringLiteral("Disk Viewport ON")));
+        row->addWidget(makeWiredButton(QStringLiteral("初期値"), [this]() {
+            if (client_) client_->sendDirectCode(QStringLiteral("core.setDiskViewport(false)"));
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("Off"), [this]() {
+            if (client_) client_->sendDirectCode(QStringLiteral("core.setDiskViewport(false)"));
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("ON"), [this]() {
+            if (client_) client_->sendDirectCode(QStringLiteral("core.setDiskViewport(true)"));
+        }, this));
         layout->addLayout(row);
     }
 
-    // View FOV / Viewport X / Y / Altitude / Azimuth
-    addFineAdjustRow(QStringLiteral("View FOV"), QStringLiteral("60.0"));
-    addFineAdjustRow(QStringLiteral("Viewport X"), QStringLiteral("0.00"));
-    addFineAdjustRow(QStringLiteral("Viewport Y"), QStringLiteral("0.00"));
-    addFineAdjustRow(QStringLiteral("View Altitude"), QStringLiteral("20.0"));
-    addFineAdjustRow(QStringLiteral("View Azimuth"), QStringLiteral("180.0"));
+    // View FOV
+    {
+        const auto applyFov = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 5.0, 360.0);
+            viewFovEdit_->setText(formatZeroSafe(clamped, 2));
+            notifyViewChanged();
+            if (client_) {
+                client_->sendDirectCode(
+                    QStringLiteral("StelMovementMgr.zoomTo(%1,0.0)").arg(formatZeroSafe(clamped, 2)));
+            }
+        };
+        viewFovEdit_ = addAdjustRow(
+            QStringLiteral("View FOV"),
+            QStringLiteral("190.00"),
+            [applyFov]() { applyFov(kInitViewFov); },
+            [this, applyFov]() { applyFov(readEntryDouble(viewFovEdit_, kInitViewFov)); },
+            [this, applyFov](double delta) { applyFov(readEntryDouble(viewFovEdit_, kInitViewFov) + delta); },
+            5.0,
+            0.5);
+    }
 
-    // 設定ファイル編集
+    // Viewport X / Y
+    {
+        const auto sendViewport = [this]() {
+            if (!client_) return;
+            const QString xStr = formatZeroSafe(readEntryDouble(viewportXEdit_, kInitViewportX), 3);
+            const QString yStr = formatZeroSafe(readEntryDouble(viewportYEdit_, kInitViewportY), 3);
+            client_->sendDirectCode(QStringLiteral("StelMovementMgr.moveViewport(%1,%2,0.0)").arg(xStr, yStr));
+        };
+        const auto applyVpX = [this, sendViewport](double value) {
+            viewportXEdit_->setText(formatZeroSafe(value, 3));
+            sendViewport();
+        };
+        viewportXEdit_ = addAdjustRow(
+            QStringLiteral("Viewport X"),
+            QStringLiteral("0.000"),
+            [applyVpX]() { applyVpX(kInitViewportX); },
+            [this, applyVpX]() { applyVpX(readEntryDouble(viewportXEdit_, kInitViewportX)); },
+            [this, applyVpX](double delta) { applyVpX(readEntryDouble(viewportXEdit_, kInitViewportX) + delta); },
+            0.1,
+            0.01);
+
+        const auto applyVpY = [this, sendViewport](double value) {
+            viewportYEdit_->setText(formatZeroSafe(value, 3));
+            sendViewport();
+        };
+        viewportYEdit_ = addAdjustRow(
+            QStringLiteral("Viewport Y"),
+            QStringLiteral("0.000"),
+            [applyVpY]() { applyVpY(kInitViewportY); },
+            [this, applyVpY]() { applyVpY(readEntryDouble(viewportYEdit_, kInitViewportY)); },
+            [this, applyVpY](double delta) { applyVpY(readEntryDouble(viewportYEdit_, kInitViewportY) + delta); },
+            0.1,
+            0.01);
+    }
+
+    // View Altitude / Azimuth
+    {
+        const auto sendAltAz = [this](double alt, double az) {
+            const double clampedAlt = commands::adjustClamped(alt, 0.0, 0.0, 90.0);
+            const double wrappedAz = commands::wrapAzimuth(az);
+            viewAltEdit_->setText(formatZeroSafe(clampedAlt, 3));
+            viewAzEdit_->setText(formatZeroSafe(wrappedAz, 2));
+            notifyViewChanged();
+            if (client_) {
+                client_->sendDirectCode(commands::buildMoveToAltAziCommand(clampedAlt, wrappedAz, 0.0));
+            }
+        };
+
+        viewAltEdit_ = addAdjustRow(
+            QStringLiteral("View Altitude"),
+            QStringLiteral("90.000"),
+            [this, sendAltAz]() { sendAltAz(kInitViewAlt, readEntryDouble(viewAzEdit_, kInitViewAz)); },
+            [this, sendAltAz]() {
+                sendAltAz(readEntryDouble(viewAltEdit_, kInitViewAlt),
+                          readEntryDouble(viewAzEdit_, kInitViewAz));
+            },
+            [this, sendAltAz](double delta) {
+                sendAltAz(readEntryDouble(viewAltEdit_, kInitViewAlt) + delta,
+                          readEntryDouble(viewAzEdit_, kInitViewAz));
+            },
+            5.0,
+            0.5);
+
+        viewAzEdit_ = addAdjustRow(
+            QStringLiteral("View Azimuth"),
+            QStringLiteral("180.00"),
+            [this, sendAltAz]() { sendAltAz(readEntryDouble(viewAltEdit_, kInitViewAlt), kInitViewAz); },
+            [this, sendAltAz]() {
+                sendAltAz(readEntryDouble(viewAltEdit_, kInitViewAlt),
+                          readEntryDouble(viewAzEdit_, kInitViewAz));
+            },
+            [this, sendAltAz](double delta) {
+                sendAltAz(readEntryDouble(viewAltEdit_, kInitViewAlt),
+                          readEntryDouble(viewAzEdit_, kInitViewAz) + delta);
+            },
+            10.0,
+            1.0);
+    }
+
+    // 設定ファイル編集（フェーズ4 で実装予定）
     layout->addWidget(makeSectionHeader(QStringLiteral("設定ファイル編集"), this));
     {
         const QStringList files = {
@@ -98,11 +250,11 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
             QStringLiteral("フォルダを開く")
         };
         for (const QString &file : files) {
-            layout->addWidget(makeStubButton(file, onLog, this));
+            layout->addWidget(makeStubButton(file, onLog, this, QString(), 4));
         }
     }
 
-    // ネイティブ接続・表示設定（フェーズ1で実結線）
+    // ネイティブ接続・表示設定
     layout->addWidget(makeSectionHeader(QStringLiteral("接続・表示設定 (Qt 版)"), this));
     auto *form = new QFormLayout();
     form->setHorizontalSpacing(6);
@@ -142,6 +294,29 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
     layout->addStretch(1);
 }
 
+void ConfigPanel::setStellariumClient(StellariumClient *client)
+{
+    client_ = client;
+}
+
+void ConfigPanel::setViewStateCallbacks(const std::function<void(double, double, double)> &onViewChanged)
+{
+    viewChangedCb_ = onViewChanged;
+}
+
+void ConfigPanel::setViewState(double fov, double alt, double az)
+{
+    if (viewFovEdit_) {
+        viewFovEdit_->setText(formatZeroSafe(fov, 2));
+    }
+    if (viewAltEdit_) {
+        viewAltEdit_->setText(formatZeroSafe(alt, 3));
+    }
+    if (viewAzEdit_) {
+        viewAzEdit_->setText(formatZeroSafe(az, 2));
+    }
+}
+
 void ConfigPanel::loadSettings(const AppSettingsData &data)
 {
     hostEdit_->setText(data.stellariumHost);
@@ -173,6 +348,26 @@ void ConfigPanel::applyFormTo(AppSettingsData &data) const
         data.launchMode = mode;
     }
     data.largeGui = largeGuiCheck_->isChecked();
+}
+
+double ConfigPanel::readEntryDouble(QLineEdit *edit, double fallback) const
+{
+    if (!edit) {
+        return fallback;
+    }
+    bool ok = false;
+    const double value = edit->text().trimmed().toDouble(&ok);
+    return ok ? value : fallback;
+}
+
+void ConfigPanel::notifyViewChanged()
+{
+    if (viewChangedCb_) {
+        viewChangedCb_(
+            readEntryDouble(viewFovEdit_, kInitViewFov),
+            readEntryDouble(viewAltEdit_, kInitViewAlt),
+            readEntryDouble(viewAzEdit_, kInitViewAz));
+    }
 }
 
 } // namespace isc::ui

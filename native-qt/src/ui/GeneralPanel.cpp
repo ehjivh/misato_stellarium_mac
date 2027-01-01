@@ -1,18 +1,44 @@
 #include "ui/GeneralPanel.h"
 
+#include "core/StellariumCommands.h"
 #include "network/StellariumClient.h"
 
 #include <QComboBox>
+#include <QDateTime>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <cmath>
 
 namespace isc::ui {
+namespace {
+
+constexpr double kInitMilkyWay = 1.0;
+constexpr double kInitAbsStarScale = 1.0;
+constexpr double kInitRelStarScale = 1.0;
+constexpr double kInitLandscapeTrans = 0.0;
+constexpr double kInitAltitude = 0.0;
+constexpr double kInitLatitude = 34.19189835;
+constexpr double kInitLongitude = 135.18989563;
+constexpr double kInitMinFps = 18.0;
+constexpr double kInitViewFov = 190.0;
+constexpr double kInitViewAltitude = 90.0;
+constexpr double kInitViewAzimuth = 180.0;
+
+QString formatZeroSafe(double value, int decimals)
+{
+    const double normalized = (std::fabs(value) < std::pow(10.0, -(decimals + 2))) ? 0.0 : value;
+    return QString::number(normalized, 'f', decimals);
+}
+
+} // namespace
 
 GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, QWidget *parent)
     : QGroupBox(QStringLiteral("General"), parent)
+    , client_(client)
+    , onLog_(onLog)
 {
     auto *layout = new QVBoxLayout(this);
     layout->setSpacing(4);
@@ -23,23 +49,66 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("全"), onLog, this, QStringLiteral("初期設定 全")));
-        row->addWidget(makeStubButton(QStringLiteral("VIEW"), onLog, this, QStringLiteral("初期設定 VIEW")));
-        row->addWidget(makeStubButton(QStringLiteral("場所"), onLog, this, QStringLiteral("初期設定 場所")));
-        row->addWidget(makeStubButton(QStringLiteral("20時"), onLog, this, QStringLiteral("初期設定 20時")));
+        row->addWidget(makeWiredButton(QStringLiteral("全"), [this]() {
+            if (!client_) return;
+            client_->sendCommands(commands::buildInitAllCommands(domeMode_));
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("VIEW"), [this]() {
+            if (!client_) return;
+            client_->runScript(QStringLiteral("localInitView.ssc"));
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("場所"), [this]() {
+            if (!client_) return;
+            QStringList cmds = {
+                QStringLiteral("localInitLocation.ssc"),
+                QStringLiteral("setLandscape.ssc")
+            };
+            if (domeMode_) {
+                cmds.append(QStringLiteral("updateCardinal.ssc"));
+            }
+            client_->sendCommands(cmds);
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("20時"), [this]() {
+            if (!client_) return;
+            const QString iso = QDateTime::currentDateTime().date().toString(QStringLiteral("yyyy-MM-dd"))
+                                + QStringLiteral("T20:00:00");
+            if (lastDateUpdatedCb_) {
+                lastDateUpdatedCb_(iso);
+            }
+            client_->sendDirectCode(commands::buildSetDateCommand(iso));
+        }, this));
         layout->addLayout(row);
     }
 
     // 時刻レート（日周運動）
     layout->addWidget(new QLabel(QStringLiteral("時刻レート"), this));
     {
+        const auto applyTimeRate = [this](double value) {
+            const QString formatted = formatZeroSafe(value, 1);
+            timeRateEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectCode(QStringLiteral("core.setTimeRate(%1)").arg(formatted));
+            }
+        };
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("０"), onLog, this, QStringLiteral("時刻レート 0")));
-        row->addWidget(makeStubButton(QStringLiteral("実"), onLog, this, QStringLiteral("時刻レート 実")));
-        row->addWidget(makeEntry(QStringLiteral("1"), 52, this));
-        row->addWidget(makeStubButton(QStringLiteral("＜"), onLog, this, QStringLiteral("時刻レート -20")));
-        row->addWidget(makeStubButton(QStringLiteral("＞"), onLog, this, QStringLiteral("時刻レート +20")));
+        row->addWidget(makeWiredButton(QStringLiteral("０"), [applyTimeRate]() {
+            applyTimeRate(0.0);
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("実"), [applyTimeRate]() {
+            applyTimeRate(1.0);
+        }, this));
+        timeRateEdit_ = makeEntry(QStringLiteral("0.0"), 52, this);
+        connect(timeRateEdit_, &QLineEdit::returnPressed, this, [this, applyTimeRate]() {
+            applyTimeRate(readEntryDouble(timeRateEdit_, 0.0));
+        });
+        row->addWidget(timeRateEdit_);
+        row->addWidget(makeWiredButton(QStringLiteral("＜"), [this, applyTimeRate]() {
+            applyTimeRate(readEntryDouble(timeRateEdit_, 0.0) - 20.0);
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("＞"), [this, applyTimeRate]() {
+            applyTimeRate(readEntryDouble(timeRateEdit_, 0.0) + 20.0);
+        }, this));
         layout->addLayout(row);
     }
 
@@ -48,9 +117,30 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog, this, QStringLiteral("光害 ON")));
-        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog, this, QStringLiteral("光害 Off")));
-        row->addWidget(makeStubButton(QStringLiteral("太陽系OFF"), onLog, this, QStringLiteral("太陽系OFF")));
+        row->addWidget(makeWiredButton(QStringLiteral("ON"), [this]() {
+            if (!client_) return;
+            client_->sendCommands({
+                QStringLiteral("setLightPollution.ssc"),
+                QStringLiteral("setLandscape.ssc")
+            });
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("Off"), [this]() {
+            if (!client_) return;
+            client_->sendCommands({
+                QStringLiteral("unsetLightPollution.ssc"),
+                QStringLiteral("setLandscape.ssc")
+            });
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("太陽系OFF"), [this]() {
+            if (starLabelCb_) {
+                starLabelCb_(false, commands::starLabelGroupKeys(QStringLiteral("solarsystem")));
+            }
+            if (!client_) return;
+            client_->sendCommands({
+                QStringLiteral("unsetSolarSystemLightPollution.ssc"),
+                QStringLiteral("setLandscape.ssc")
+            });
+        }, this));
         layout->addLayout(row);
     }
 
@@ -59,45 +149,117 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("FOG"), onLog, this, QStringLiteral("大気 FOG")));
-        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog, this, QStringLiteral("大気 ON")));
-        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog, this, QStringLiteral("大気 Off")));
+        row->addWidget(makeWiredButton(QStringLiteral("FOG"), [this]() {
+            if (!client_) return;
+            client_->sendDirectLines({
+                QStringLiteral("LandscapeMgr.setFlagAtmosphere(true)"),
+                QStringLiteral("LandscapeMgr.setFlagFog(true)")
+            });
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("ON"), [this]() {
+            if (!client_) return;
+            client_->sendDirectLines({
+                QStringLiteral("LandscapeMgr.setFlagFog(false)"),
+                QStringLiteral("LandscapeMgr.setFlagAtmosphere(true)")
+            });
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("Off"), [this]() {
+            if (!client_) return;
+            client_->sendDirectLines({
+                QStringLiteral("LandscapeMgr.setFlagFog(false)"),
+                QStringLiteral("LandscapeMgr.setFlagAtmosphere(false)")
+            });
+        }, this));
         layout->addLayout(row);
     }
 
     // 天の川 光量
     layout->addWidget(new QLabel(QStringLiteral("天の川 光量"), this));
     {
+        const auto applyMilkyWay = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 0.0, 100.0);
+            const QString formatted = formatZeroSafe(clamped, 1);
+            milkyWayEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectCode(QStringLiteral("MilkyWay.setIntensity(%1)").arg(formatted));
+            }
+        };
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("初期値"), onLog, this, QStringLiteral("天の川 初期値")));
-        row->addWidget(makeEntry(QStringLiteral("1.0"), 52, this));
-        row->addWidget(makeStubButton(QStringLiteral("＜"), onLog, this, QStringLiteral("天の川 -0.1")));
-        row->addWidget(makeStubButton(QStringLiteral("＞"), onLog, this, QStringLiteral("天の川 +0.1")));
+        row->addWidget(makeWiredButton(QStringLiteral("初期値"), [applyMilkyWay]() {
+            applyMilkyWay(kInitMilkyWay);
+        }, this));
+        milkyWayEdit_ = makeEntry(QStringLiteral("1.0"), 52, this);
+        connect(milkyWayEdit_, &QLineEdit::returnPressed, this, [this, applyMilkyWay]() {
+            applyMilkyWay(readEntryDouble(milkyWayEdit_, kInitMilkyWay));
+        });
+        row->addWidget(milkyWayEdit_);
+        row->addWidget(makeWiredButton(QStringLiteral("＜"), [this, applyMilkyWay]() {
+            applyMilkyWay(readEntryDouble(milkyWayEdit_, kInitMilkyWay) - 0.1);
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("＞"), [this, applyMilkyWay]() {
+            applyMilkyWay(readEntryDouble(milkyWayEdit_, kInitMilkyWay) + 0.1);
+        }, this));
         layout->addLayout(row);
     }
 
     // 星表現（絶対）
     layout->addWidget(new QLabel(QStringLiteral("星表現（絶対）"), this));
     {
+        const auto applyAbsScale = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 0.0, 100.0);
+            const QString formatted = formatZeroSafe(clamped, 2);
+            absStarEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectCode(QStringLiteral("StelSkyDrawer.setAbsoluteStarScale(%1)").arg(formatted));
+            }
+        };
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("初期値"), onLog, this, QStringLiteral("星表現(絶対) 初期値")));
-        row->addWidget(makeEntry(QStringLiteral("1.00"), 52, this));
-        row->addWidget(makeStubButton(QStringLiteral("＜"), onLog, this, QStringLiteral("星表現(絶対) -0.05")));
-        row->addWidget(makeStubButton(QStringLiteral("＞"), onLog, this, QStringLiteral("星表現(絶対) +0.05")));
+        row->addWidget(makeWiredButton(QStringLiteral("初期値"), [applyAbsScale]() {
+            applyAbsScale(kInitAbsStarScale);
+        }, this));
+        absStarEdit_ = makeEntry(QStringLiteral("1.00"), 52, this);
+        connect(absStarEdit_, &QLineEdit::returnPressed, this, [this, applyAbsScale]() {
+            applyAbsScale(readEntryDouble(absStarEdit_, kInitAbsStarScale));
+        });
+        row->addWidget(absStarEdit_);
+        row->addWidget(makeWiredButton(QStringLiteral("＜"), [this, applyAbsScale]() {
+            applyAbsScale(readEntryDouble(absStarEdit_, kInitAbsStarScale) - 0.05);
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("＞"), [this, applyAbsScale]() {
+            applyAbsScale(readEntryDouble(absStarEdit_, kInitAbsStarScale) + 0.05);
+        }, this));
         layout->addLayout(row);
     }
 
     // 星表現（相対）
     layout->addWidget(new QLabel(QStringLiteral("星表現（相対）"), this));
     {
+        const auto applyRelScale = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 0.0, 100.0);
+            const QString formatted = formatZeroSafe(clamped, 2);
+            relStarEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectCode(QStringLiteral("StelSkyDrawer.setRelativeStarScale(%1)").arg(formatted));
+            }
+        };
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("初期値"), onLog, this, QStringLiteral("星表現(相対) 初期値")));
-        row->addWidget(makeEntry(QStringLiteral("1.00"), 52, this));
-        row->addWidget(makeStubButton(QStringLiteral("＜"), onLog, this, QStringLiteral("星表現(相対) -0.05")));
-        row->addWidget(makeStubButton(QStringLiteral("＞"), onLog, this, QStringLiteral("星表現(相対) +0.05")));
+        row->addWidget(makeWiredButton(QStringLiteral("初期値"), [applyRelScale]() {
+            applyRelScale(kInitRelStarScale);
+        }, this));
+        relStarEdit_ = makeEntry(QStringLiteral("1.00"), 52, this);
+        connect(relStarEdit_, &QLineEdit::returnPressed, this, [this, applyRelScale]() {
+            applyRelScale(readEntryDouble(relStarEdit_, kInitRelStarScale));
+        });
+        row->addWidget(relStarEdit_);
+        row->addWidget(makeWiredButton(QStringLiteral("＜"), [this, applyRelScale]() {
+            applyRelScale(readEntryDouble(relStarEdit_, kInitRelStarScale) - 0.05);
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("＞"), [this, applyRelScale]() {
+            applyRelScale(readEntryDouble(relStarEdit_, kInitRelStarScale) + 0.05);
+        }, this));
         layout->addLayout(row);
     }
 
@@ -106,31 +268,61 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog, this, QStringLiteral("流星群名 Off")));
-        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog, this, QStringLiteral("流星群名 ON")));
+        row->addWidget(makeWiredButton(QStringLiteral("Off"), [this]() {
+            if (client_) client_->sendDirectCode(QStringLiteral("MeteorShowers.setEnableMarker(false)"));
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("ON"), [this]() {
+            if (client_) client_->sendDirectCode(QStringLiteral("MeteorShowers.setEnableMarker(true)"));
+        }, this));
         layout->addLayout(row);
     }
     layout->addWidget(new QLabel(QStringLiteral("流星 ZHR"), this));
     {
+        const auto applyZhr = [this](double value, bool show) {
+            const double clamped = show ? commands::adjustClamped(value, 0.0, 0.0, 1.0e9) : 0.0;
+            const QString formatted = formatZeroSafe(clamped, 0);
+            meteorZhrEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectLines({
+                    QStringLiteral("SporadicMeteorMgr.setFlagShow(%1)")
+                        .arg(show ? QStringLiteral("true") : QStringLiteral("false")),
+                    QStringLiteral("SporadicMeteorMgr.setZHR(%1)").arg(formatted)
+                });
+            }
+        };
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("0"), onLog, this, QStringLiteral("流星 ZHR 0")));
-        row->addWidget(makeEntry(QStringLiteral("0"), 52, this));
-        row->addWidget(makeStubButton(QStringLiteral("<"), onLog, this, QStringLiteral("流星 ZHR -1000")));
-        row->addWidget(makeStubButton(QStringLiteral(">"), onLog, this, QStringLiteral("流星 ZHR +1000")));
+        row->addWidget(makeWiredButton(QStringLiteral("0"), [applyZhr]() {
+            applyZhr(0.0, false);
+        }, this));
+        meteorZhrEdit_ = makeEntry(QStringLiteral("0"), 52, this);
+        connect(meteorZhrEdit_, &QLineEdit::returnPressed, this, [this, applyZhr]() {
+            applyZhr(readEntryDouble(meteorZhrEdit_, 0.0), true);
+        });
+        row->addWidget(meteorZhrEdit_);
+        row->addWidget(makeWiredButton(QStringLiteral("<"), [this, applyZhr]() {
+            applyZhr(readEntryDouble(meteorZhrEdit_, 0.0) - 1000.0, true);
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral(">"), [this, applyZhr]() {
+            applyZhr(readEntryDouble(meteorZhrEdit_, 0.0) + 1000.0, true);
+        }, this));
         layout->addLayout(row);
     }
 
-    // 方角（フェーズ1で実結線：setCardinal.ssc / unsetCardinal.ssc）
+    // 方角（KANA 時は setCardinalWithRuby.ssc、通常時は setCardinal.ssc）
     layout->addWidget(new QLabel(QStringLiteral("方角"), this));
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeWiredButton(QStringLiteral("Off"), [client]() {
-            if (client) client->runScript(QStringLiteral("unsetCardinal.ssc"));
+        row->addWidget(makeWiredButton(QStringLiteral("Off"), [this]() {
+            if (client_) client_->runScript(QStringLiteral("unsetCardinal.ssc"));
         }, this));
-        row->addWidget(makeWiredButton(QStringLiteral("ON"), [client]() {
-            if (client) client->runScript(QStringLiteral("setCardinal.ssc"));
+        row->addWidget(makeWiredButton(QStringLiteral("ON"), [this]() {
+            if (!client_) return;
+            const QString script = (appLanguage_ == QLatin1String("KANA"))
+                ? QStringLiteral("setCardinalWithRuby.ssc")
+                : QStringLiteral("setCardinal.ssc");
+            client_->runScript(script);
         }, this));
         layout->addLayout(row);
     }
@@ -138,43 +330,112 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
     // 風景（透）
     layout->addWidget(new QLabel(QStringLiteral("風景（透）"), this));
     {
+        const auto applyTransparency = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 0.0, 1.0);
+            const QString formatted = formatZeroSafe(clamped, 1);
+            landscapeTransEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectCode(QStringLiteral("LandscapeMgr.setLandscapeTransparency(%1)").arg(formatted));
+            }
+        };
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("初"), onLog, this, QStringLiteral("風景 初期値")));
-        row->addWidget(makeEntry(QStringLiteral("1.0"), 52, this));
-        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog, this, QStringLiteral("風景 ON")));
-        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog, this, QStringLiteral("風景 Off")));
+        row->addWidget(makeWiredButton(QStringLiteral("初"), [applyTransparency]() {
+            applyTransparency(kInitLandscapeTrans);
+        }, this));
+        landscapeTransEdit_ = makeEntry(QStringLiteral("0.0"), 52, this);
+        connect(landscapeTransEdit_, &QLineEdit::returnPressed, this, [this, applyTransparency]() {
+            applyTransparency(readEntryDouble(landscapeTransEdit_, kInitLandscapeTrans));
+        });
+        row->addWidget(landscapeTransEdit_);
+        row->addWidget(makeWiredButton(QStringLiteral("ON"), [this]() {
+            if (client_) client_->sendDirectCode(QStringLiteral("LandscapeMgr.setFlagLandscape(true)"));
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("Off"), [this]() {
+            if (client_) client_->sendDirectCode(QStringLiteral("LandscapeMgr.setFlagLandscape(false)"));
+        }, this));
         layout->addLayout(row);
     }
 
     // 視点（Navi/GUI 時）
     naviViewGroup_ = new QWidget(this);
     {
+        const auto syncAndLoad = [this]() {
+            if (getViewStateCb_) {
+                getViewStateCb_(&viewFov_, &viewAltitude_, &viewAzimuth_);
+            }
+        };
+        const auto applyAz = [this, syncAndLoad](double az, bool relative) {
+            syncAndLoad();
+            viewAzimuth_ = commands::wrapAzimuth(relative ? (viewAzimuth_ + az) : az);
+            if (viewChangedCb_) {
+                viewChangedCb_(viewFov_, viewAltitude_, viewAzimuth_);
+            }
+            if (client_) {
+                client_->sendDirectCode(commands::buildMoveToAltAziCommand(viewAltitude_, viewAzimuth_, 0.0));
+            }
+        };
+        const auto applyAlt = [this, syncAndLoad](double delta) {
+            syncAndLoad();
+            viewAltitude_ = commands::adjustClamped(viewAltitude_, delta, 0.0, 90.0);
+            if (viewChangedCb_) {
+                viewChangedCb_(viewFov_, viewAltitude_, viewAzimuth_);
+            }
+            if (client_) {
+                client_->sendDirectCode(commands::buildMoveToAltAziCommand(viewAltitude_, viewAzimuth_, 0.0));
+            }
+        };
+        const auto applyFov = [this, syncAndLoad](double delta) {
+            syncAndLoad();
+            viewFov_ = commands::adjustClamped(viewFov_, delta, 5.0, 360.0);
+            if (viewChangedCb_) {
+                viewChangedCb_(viewFov_, viewAltitude_, viewAzimuth_);
+            }
+            if (client_) {
+                client_->sendDirectCode(
+                    QStringLiteral("StelMovementMgr.zoomTo(%1,0.0)").arg(formatZeroSafe(viewFov_, 2)));
+            }
+        };
+
         auto *v = new QVBoxLayout(naviViewGroup_);
         v->setContentsMargins(0, 2, 0, 2);
         v->setSpacing(2);
         v->addWidget(makeSectionHeader(QStringLiteral("VIEW"), naviViewGroup_));
         auto *r1 = new QHBoxLayout();
         r1->setSpacing(2);
-        r1->addWidget(makeStubButton(QStringLiteral("北"), onLog, naviViewGroup_, QStringLiteral("VIEW 北")));
-        r1->addWidget(makeStubButton(QStringLiteral("東"), onLog, naviViewGroup_, QStringLiteral("VIEW 東")));
-        r1->addWidget(makeStubButton(QStringLiteral("南"), onLog, naviViewGroup_, QStringLiteral("VIEW 南")));
-        r1->addWidget(makeStubButton(QStringLiteral("西"), onLog, naviViewGroup_, QStringLiteral("VIEW 西")));
-        r1->addWidget(makeStubButton(QStringLiteral("↑"), onLog, naviViewGroup_, QStringLiteral("VIEW ↑")));
+        r1->addWidget(makeWiredButton(QStringLiteral("北"), [applyAz]() { applyAz(0.0, false); }, naviViewGroup_));
+        r1->addWidget(makeWiredButton(QStringLiteral("東"), [applyAz]() { applyAz(90.0, false); }, naviViewGroup_));
+        r1->addWidget(makeWiredButton(QStringLiteral("南"), [applyAz]() { applyAz(180.0, false); }, naviViewGroup_));
+        r1->addWidget(makeWiredButton(QStringLiteral("西"), [applyAz]() { applyAz(270.0, false); }, naviViewGroup_));
+        r1->addWidget(makeWiredButton(QStringLiteral("↑"), [applyAlt]() { applyAlt(5.0); }, naviViewGroup_));
         v->addLayout(r1);
         auto *r2 = new QHBoxLayout();
         r2->setSpacing(2);
-        r2->addWidget(makeStubButton(QStringLiteral("初期値"), onLog, naviViewGroup_, QStringLiteral("VIEW 初期値")));
-        r2->addWidget(makeStubButton(QStringLiteral("−"), onLog, naviViewGroup_, QStringLiteral("VIEW −")));
-        r2->addWidget(makeStubButton(QStringLiteral("+"), onLog, naviViewGroup_, QStringLiteral("VIEW +")));
-        r2->addWidget(makeStubButton(QStringLiteral("←"), onLog, naviViewGroup_, QStringLiteral("VIEW ←")));
-        r2->addWidget(makeStubButton(QStringLiteral("→"), onLog, naviViewGroup_, QStringLiteral("VIEW →")));
-        r2->addWidget(makeStubButton(QStringLiteral("↓"), onLog, naviViewGroup_, QStringLiteral("VIEW ↓")));
+        r2->addWidget(makeWiredButton(QStringLiteral("初期値"), [this]() {
+            viewFov_ = kInitViewFov;
+            viewAltitude_ = kInitViewAltitude;
+            viewAzimuth_ = kInitViewAzimuth;
+            if (viewChangedCb_) {
+                viewChangedCb_(viewFov_, viewAltitude_, viewAzimuth_);
+            }
+            if (client_) {
+                client_->sendDirectLines({
+                    QStringLiteral("StelMovementMgr.zoomTo(%1,0.0)").arg(formatZeroSafe(viewFov_, 2)),
+                    commands::buildMoveToAltAziCommand(viewAltitude_, viewAzimuth_, 0.0)
+                });
+            }
+        }, naviViewGroup_));
+        // Tcl 版どおり: 「−」はズームアウト（FOV +5.0）、「+」はズームイン（FOV -5.0）
+        r2->addWidget(makeWiredButton(QStringLiteral("−"), [applyFov]() { applyFov(5.0); }, naviViewGroup_));
+        r2->addWidget(makeWiredButton(QStringLiteral("+"), [applyFov]() { applyFov(-5.0); }, naviViewGroup_));
+        r2->addWidget(makeWiredButton(QStringLiteral("←"), [applyAz]() { applyAz(-10.0, true); }, naviViewGroup_));
+        r2->addWidget(makeWiredButton(QStringLiteral("→"), [applyAz]() { applyAz(10.0, true); }, naviViewGroup_));
+        r2->addWidget(makeWiredButton(QStringLiteral("↓"), [applyAlt]() { applyAlt(-5.0); }, naviViewGroup_));
         v->addLayout(r2);
     }
     layout->addWidget(naviViewGroup_);
 
-    // 方角切替（Dome 時）
+    // 方角切替（Dome 時：フェーズ4 で実装予定）
     domeViewGroup_ = new QWidget(this);
     {
         auto *v = new QVBoxLayout(domeViewGroup_);
@@ -183,17 +444,17 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
         v->addWidget(makeSectionHeader(QStringLiteral("方角切替"), domeViewGroup_));
         auto *r1 = new QHBoxLayout();
         r1->setSpacing(2);
-        r1->addWidget(makeEntry(QStringLiteral("10"), 52, domeViewGroup_));
+        r1->addWidget(makeEntry(QStringLiteral("5"), 52, domeViewGroup_));
         r1->addWidget(new QLabel(QStringLiteral("秒"), domeViewGroup_));
-        r1->addWidget(makeStubButton(QStringLiteral("＜"), onLog, domeViewGroup_, QStringLiteral("方角切替秒 ＜")));
-        r1->addWidget(makeStubButton(QStringLiteral("＞"), onLog, domeViewGroup_, QStringLiteral("方角切替秒 ＞")));
+        r1->addWidget(makeStubButton(QStringLiteral("＜"), onLog_, domeViewGroup_, QStringLiteral("方角切替秒 ＜"), 4));
+        r1->addWidget(makeStubButton(QStringLiteral("＞"), onLog_, domeViewGroup_, QStringLiteral("方角切替秒 ＞"), 4));
         v->addLayout(r1);
         auto *r2 = new QHBoxLayout();
         r2->setSpacing(2);
-        r2->addWidget(makeStubButton(QStringLiteral("0"), onLog, domeViewGroup_, QStringLiteral("方角 0")));
-        r2->addWidget(makeStubButton(QStringLiteral("90"), onLog, domeViewGroup_, QStringLiteral("方角 90")));
-        r2->addWidget(makeStubButton(QStringLiteral("180"), onLog, domeViewGroup_, QStringLiteral("方角 180")));
-        r2->addWidget(makeStubButton(QStringLiteral("270"), onLog, domeViewGroup_, QStringLiteral("方角 270")));
+        r2->addWidget(makeStubButton(QStringLiteral("0"), onLog_, domeViewGroup_, QStringLiteral("方角 0"), 4));
+        r2->addWidget(makeStubButton(QStringLiteral("90"), onLog_, domeViewGroup_, QStringLiteral("方角 90"), 4));
+        r2->addWidget(makeStubButton(QStringLiteral("180"), onLog_, domeViewGroup_, QStringLiteral("方角 180"), 4));
+        r2->addWidget(makeStubButton(QStringLiteral("270"), onLog_, domeViewGroup_, QStringLiteral("方角 270"), 4));
         v->addLayout(r2);
     }
     layout->addWidget(domeViewGroup_);
@@ -201,69 +462,133 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
     // 場所
     layout->addWidget(makeSectionHeader(QStringLiteral("場所"), this));
     {
-        auto *planetCombo = new QComboBox(this);
-        planetCombo->addItems({
-            QStringLiteral("Earth"),
-            QStringLiteral("Moon"),
+        planetCombo_ = new QComboBox(this);
+        planetCombo_->addItems({
+            QStringLiteral("Sun"),
             QStringLiteral("Mercury"),
             QStringLiteral("Venus"),
+            QStringLiteral("Earth"),
+            QStringLiteral("Moon"),
             QStringLiteral("Mars"),
             QStringLiteral("Jupiter"),
             QStringLiteral("Saturn"),
             QStringLiteral("Uranus"),
             QStringLiteral("Neptune")
         });
-        layout->addWidget(planetCombo);
+        planetCombo_->setCurrentText(QStringLiteral("Earth"));
+        connect(planetCombo_, QOverload<int>::of(&QComboBox::activated), this, [this](int) {
+            sendObserverLocation(true);
+        });
+        layout->addWidget(planetCombo_);
 
+        const auto applyAltitude = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 0.0, 1.0e9);
+            altitudeEdit_->setText(formatZeroSafe(clamped, 0));
+            sendObserverLocation(false);
+        };
         auto *altRow = new QHBoxLayout();
         altRow->setSpacing(2);
         altRow->addWidget(new QLabel(QStringLiteral("高"), this));
-        altRow->addWidget(makeStubButton(QStringLiteral("初"), onLog, this, QStringLiteral("高度 初")));
-        altRow->addWidget(makeEntry(QStringLiteral("0"), 58, this));
+        altRow->addWidget(makeWiredButton(QStringLiteral("初"), [applyAltitude]() {
+            applyAltitude(kInitAltitude);
+        }, this));
+        altitudeEdit_ = makeEntry(QStringLiteral("0"), 58, this);
+        connect(altitudeEdit_, &QLineEdit::returnPressed, this, [this, applyAltitude]() {
+            applyAltitude(readEntryDouble(altitudeEdit_, kInitAltitude));
+        });
+        altRow->addWidget(altitudeEdit_);
         altRow->addWidget(new QLabel(QStringLiteral("m"), this));
         layout->addLayout(altRow);
 
+        const auto applyLatitude = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, -90.0, 90.0);
+            latitudeEdit_->setText(formatZeroSafe(clamped, 8));
+            sendObserverLocation(false);
+        };
         auto *latRow = new QHBoxLayout();
         latRow->setSpacing(2);
         latRow->addWidget(new QLabel(QStringLiteral("緯度"), this));
-        latRow->addWidget(makeStubButton(QStringLiteral("初"), onLog, this, QStringLiteral("緯度 初")));
-        latRow->addWidget(makeEntry(QStringLiteral("34.14"), 58, this));
-        latRow->addWidget(makeStubButton(QStringLiteral("Ｓ"), onLog, this, QStringLiteral("緯度 Ｓ")));
-        latRow->addWidget(makeStubButton(QStringLiteral("Ｎ"), onLog, this, QStringLiteral("緯度 Ｎ")));
+        latRow->addWidget(makeWiredButton(QStringLiteral("初"), [applyLatitude]() {
+            applyLatitude(kInitLatitude);
+        }, this));
+        latitudeEdit_ = makeEntry(QStringLiteral("34.19189835"), 80, this);
+        connect(latitudeEdit_, &QLineEdit::returnPressed, this, [this, applyLatitude]() {
+            applyLatitude(readEntryDouble(latitudeEdit_, kInitLatitude));
+        });
+        latRow->addWidget(latitudeEdit_);
+        latRow->addWidget(makeWiredButton(QStringLiteral("Ｓ"), [this, applyLatitude]() {
+            applyLatitude(readEntryDouble(latitudeEdit_, kInitLatitude) - 5.0);
+        }, this));
+        latRow->addWidget(makeWiredButton(QStringLiteral("Ｎ"), [this, applyLatitude]() {
+            applyLatitude(readEntryDouble(latitudeEdit_, kInitLatitude) + 5.0);
+        }, this));
         layout->addLayout(latRow);
 
+        const auto applyLongitude = [this](double value) {
+            const double wrapped = commands::wrapLongitude(value);
+            longitudeEdit_->setText(formatZeroSafe(wrapped, 8));
+            sendObserverLocation(false);
+        };
         auto *lonRow = new QHBoxLayout();
         lonRow->setSpacing(2);
         lonRow->addWidget(new QLabel(QStringLiteral("経度"), this));
-        lonRow->addWidget(makeStubButton(QStringLiteral("初"), onLog, this, QStringLiteral("経度 初")));
-        lonRow->addWidget(makeEntry(QStringLiteral("135.40"), 58, this));
-        lonRow->addWidget(makeStubButton(QStringLiteral("Ｗ"), onLog, this, QStringLiteral("経度 Ｗ")));
-        lonRow->addWidget(makeStubButton(QStringLiteral("Ｅ"), onLog, this, QStringLiteral("経度 Ｅ")));
+        lonRow->addWidget(makeWiredButton(QStringLiteral("初"), [applyLongitude]() {
+            applyLongitude(kInitLongitude);
+        }, this));
+        longitudeEdit_ = makeEntry(QStringLiteral("135.18989563"), 80, this);
+        connect(longitudeEdit_, &QLineEdit::returnPressed, this, [this, applyLongitude]() {
+            applyLongitude(readEntryDouble(longitudeEdit_, kInitLongitude));
+        });
+        lonRow->addWidget(longitudeEdit_);
+        lonRow->addWidget(makeWiredButton(QStringLiteral("Ｗ"), [this, applyLongitude]() {
+            applyLongitude(readEntryDouble(longitudeEdit_, kInitLongitude) - 5.0);
+        }, this));
+        lonRow->addWidget(makeWiredButton(QStringLiteral("Ｅ"), [this, applyLongitude]() {
+            applyLongitude(readEntryDouble(longitudeEdit_, kInitLongitude) + 5.0);
+        }, this));
         layout->addLayout(lonRow);
     }
 
     // 最小FPS
     layout->addWidget(new QLabel(QStringLiteral("最小FPS"), this));
     {
+        const auto applyMinFps = [this](double value) {
+            const double clamped = commands::adjustClamped(value, 0.0, 1.0, 1000.0);
+            const QString formatted = formatZeroSafe(clamped, 1);
+            minFpsEdit_->setText(formatted);
+            if (client_) {
+                client_->sendDirectCode(QStringLiteral("core.setMinFps(%1)").arg(formatted));
+            }
+        };
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("初"), onLog, this, QStringLiteral("最小FPS 初")));
-        row->addWidget(makeEntry(QStringLiteral("18"), 52, this));
-        row->addWidget(makeStubButton(QStringLiteral("＜"), onLog, this, QStringLiteral("最小FPS -1.0")));
-        row->addWidget(makeStubButton(QStringLiteral("＞"), onLog, this, QStringLiteral("最小FPS +1.0")));
+        row->addWidget(makeWiredButton(QStringLiteral("初"), [applyMinFps]() {
+            applyMinFps(kInitMinFps);
+        }, this));
+        minFpsEdit_ = makeEntry(QStringLiteral("18.0"), 52, this);
+        connect(minFpsEdit_, &QLineEdit::returnPressed, this, [this, applyMinFps]() {
+            applyMinFps(readEntryDouble(minFpsEdit_, kInitMinFps));
+        });
+        row->addWidget(minFpsEdit_);
+        row->addWidget(makeWiredButton(QStringLiteral("＜"), [this, applyMinFps]() {
+            applyMinFps(commands::stepMinFps(readEntryDouble(minFpsEdit_, kInitMinFps), -1.0));
+        }, this));
+        row->addWidget(makeWiredButton(QStringLiteral("＞"), [this, applyMinFps]() {
+            applyMinFps(commands::stepMinFps(readEntryDouble(minFpsEdit_, kInitMinFps), 1.0));
+        }, this));
         layout->addLayout(row);
     }
 
-    // 時計
+    // 時計（date-monitor.tcl：フェーズ4 で実装予定）
     layout->addWidget(new QLabel(QStringLiteral("時計"), this));
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog, this, QStringLiteral("時計 Off")));
-        row->addWidget(makeStubButton(QStringLiteral("A"), onLog, this, QStringLiteral("時計 A")));
-        row->addWidget(makeStubButton(QStringLiteral("B"), onLog, this, QStringLiteral("時計 B")));
-        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog, this, QStringLiteral("時計 ON")));
-        row->addWidget(makeStubButton(QStringLiteral("調整"), onLog, this, QStringLiteral("時計 調整")));
+        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog_, this, QStringLiteral("時計 Off"), 4));
+        row->addWidget(makeStubButton(QStringLiteral("A"), onLog_, this, QStringLiteral("時計 A"), 4));
+        row->addWidget(makeStubButton(QStringLiteral("B"), onLog_, this, QStringLiteral("時計 B"), 4));
+        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog_, this, QStringLiteral("時計 ON"), 4));
+        row->addWidget(makeStubButton(QStringLiteral("調整"), onLog_, this, QStringLiteral("時計 調整"), 4));
         layout->addLayout(row);
     }
 
@@ -273,11 +598,68 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
 
 void GeneralPanel::setDomeMode(bool domeMode)
 {
+    domeMode_ = domeMode;
     if (naviViewGroup_) {
         naviViewGroup_->setVisible(!domeMode);
     }
     if (domeViewGroup_) {
         domeViewGroup_->setVisible(domeMode);
+    }
+}
+
+void GeneralPanel::setAppLanguage(const QString &appLanguage)
+{
+    appLanguage_ = appLanguage;
+}
+
+void GeneralPanel::setStarLabelCallback(const std::function<void(bool, const QStringList &)> &cb)
+{
+    starLabelCb_ = cb;
+}
+
+void GeneralPanel::setLastDateUpdatedCallback(const std::function<void(const QString &)> &cb)
+{
+    lastDateUpdatedCb_ = cb;
+}
+
+void GeneralPanel::setViewStateCallbacks(const std::function<void(double, double, double)> &onViewChanged,
+                                         const std::function<void(double *, double *, double *)> &getViewState)
+{
+    viewChangedCb_ = onViewChanged;
+    getViewStateCb_ = getViewState;
+}
+
+void GeneralPanel::setViewState(double fov, double alt, double az)
+{
+    viewFov_ = fov;
+    viewAltitude_ = alt;
+    viewAzimuth_ = az;
+}
+
+double GeneralPanel::readEntryDouble(QLineEdit *edit, double fallback) const
+{
+    if (!edit) {
+        return fallback;
+    }
+    bool ok = false;
+    const double value = edit->text().trimmed().toDouble(&ok);
+    return ok ? value : fallback;
+}
+
+void GeneralPanel::sendObserverLocation(bool includeLandscape)
+{
+    if (!client_) {
+        return;
+    }
+    const QString cmd = commands::buildSetObserverLocationCommand(
+        longitudeEdit_->text(),
+        latitudeEdit_->text(),
+        altitudeEdit_->text(),
+        planetCombo_->currentText());
+    if (includeLandscape) {
+        client_->sendCommands({cmd, QStringLiteral("setLandscape.ssc")});
+    } else {
+        client_->sendDirectCode(cmd);
     }
 }
 

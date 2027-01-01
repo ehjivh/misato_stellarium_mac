@@ -1,7 +1,7 @@
-# Interstellar Console Native（Mac ネイティブ版、フェーズ1）
+# Interstellar Console Native（Mac ネイティブ版、フェーズ2）
 
 Windows / Tcl/Tk 版 Interstellar Console（ISC）の GUI 層を、Swift / SwiftUI で macOS ネイティブアプリとして再実装したプロジェクトです。  
-既存の `.ssc` / `.inc` スクリプト仕様を変更せずにそのまま利用する前提で、まずは **フェーズ1（棚卸しと骨格）** を実装しています。
+既存の `.ssc` / `.inc` スクリプト仕様を変更せずにそのまま利用する前提で、**フェーズ2（Selection 系全コントロール結線・`objects_*.txt` 読込・HTML 整形）** まで実装しています。
 
 ---
 
@@ -138,9 +138,15 @@ NOTARY_PROFILE="<プロファイル名>" \
 
 ## アーキテクチャ概要
 
+- **コマンド生成・整形・読込**: `Services/StellariumCommands.swift`
+  - `misato-gui.tcl` に準拠した `.ssc` / `direct` コマンド列生成、星座英語名変換（`Bootes` 二重送信、`アルゴ船座` 4星座対応）、アステリズム選択/解除、星個別ラベル CSV 読込
+  - `selectioninfo` HTML 整形（`<hr>` 67文字罫線、改行化、`<sup>`/`<sub>`、タグ除去、ギリシャ文字等のエンティティ展開）
+  - `objects_*.txt` / `list_fov-circular.txt` の探索・読込（設定 IO ディレクトリ → `<io>/scripts/<scriptDir>` → 絶対パス `<scriptDir>` → `~/Library/Application Support/Stellarium/scripts/<scriptDir>` → カレントディレクトリ）
+- **直列コマンドキュー**: `ViewModels/AppViewModel.swift`
+  - `.ssc` と `direct` の混在コマンド列を 1 件ずつ順序送信し、Stellarium の `direct` 1 行制約を遵守（エラー時は残キュー破棄）
 - **Stellarium クライアント（ポート 8090）**: `Services/StellariumClient.swift`
-  - `POST /api/scripts/run`（`id=<scriptDir>/<file>.ssc`）
-  - `POST /api/scripts/direct`（`code=<1行スクリプト>`、複数行はクラッシュ防止のため送信拒否）
+  - `POST /api/scripts/run`（`id=<scriptDir>/<file>.ssc`、`/` はそのまま送信）
+  - `POST /api/scripts/direct`（`code=<1行スクリプト>`、`(`・`)`・引用符等はそのまま送信、複数行は送信拒否）
   - `GET /api/main/status`（JSON オブジェクト検証＋バージョン差異に強い Optional デコード）
 - **ISC Info Server 互換サーバ（ポート 8091）**: `Services/ISCInfoServer.swift`
   - `GET /` → `ok\r\n`（疎通確認）
@@ -153,16 +159,24 @@ NOTARY_PROFILE="<プロファイル名>" \
 
 ---
 
-## フェーズ1の到達範囲と Mac 実機での確認手順
+## 現在の到達範囲と Mac 実機での確認手順
 
-### 実装済み（フェーズ1）
+### 実装済み（フェーズ2時点）
 - Tcl 版全18ファイル・全タブ・全パネル・`date-gui` / `media-gui`・起動モード4種の棚卸し正本（[INVENTORY.md](INVENTORY.md)）
 - ダークテーマ（通常ボタン背景 `#383838`・文字 `#ff6060`、選択中タブ `#d08000`・黒文字、`labelframe` 風グループ枠）
-- 上部バー（`GUI` / `Selection` 8タブ）、中央マルチカラムパネル骨格、下部バー（`Log / Send or Exec an SSC` / `Options`）
-- `StellariumClient`（8090）による `main/status` 取得、`.ssc` 実行、`direct` 1行送信
+- 上部バー（`GUI` / `Selection` 8タブ）、中央マルチカラムパネル、下部バー（`Log / Send or Exec an SSC` / `Options`）
+- `StellariumClient`（8090）による `main/status` 取得、`.ssc` 実行、`direct` 1行送信、および `AppViewModel` の直列コマンドキュー
+- 実結線済み Selection 系コントロール（`misato-gui.tcl` 準拠）：
+  - `General`（初期設定、時刻レート、太陽系・光害、大気、天の川光量、星表現、流星群名/ZHR、方角、風景、VIEW、場所、最小FPS）
+  - `Constellation`（初期値、名称、線、絵 `Off`/`1`〜`5`、境界線、アステリズム、星座選択、黄道帯、恒星名称）
+  - 季節別 4 パネル（星座 `SET`/`Unset`、アステリズム `SET`/`Unset`、恒星個別ラベル `全Off`/`全ON`/各星 `ON`/`Off`）
+  - `Solar System`（初期値、表示、天体名称、軌道、地球軌道、表示サイズ、名称個別10天体）
+  - `Objects` / `Objects 1` / `Objects 2`（位置表示、カタログ選択 NGC/IC/M、ヒント/ラベル、写真表示、リセット、天体選択＋500ms後 `main/status` 再取得、移動&ズーム10種、視野円 Off/ON/`list_fov-circular.txt` 4列、`objects_*.txt` 6ファイル 3列読込・動的ボタン生成）
+  - `Grid Lines`（初期値、座標線表示、高度方位、黄経/黄緯、黄道、赤経/赤緯、天の赤道、太陽日周運動、銀経/銀緯、銀河面）
+  - `Object Info`（`main/status` 要約、HTML 整形済み `selectioninfo`、生 JSON、動作ログ、整形済みテキストのクリップボードコピー）
+  - `Configuration`（GUI & Info of Screen、Display Gamma、Projection Mode、Disk Viewport、View FOV、Viewport X/Y、View Altitude/Azimuth、接続・サーバ設定と JSON 永続化）
+- 下部バー：`Clr`、`Date`（直近設定日時の `core.setDate` 挿入）、`Doc`（URL 循環表示）、`EXEC`（URL は送信拒否）、`Lang`（`core.setAppLanguage`、`KANA`→`ja_JP`）
 - `ISCInfoServer`（8091）の内蔵起動・停止・再起動と `iscserv.tcl` 互換エンドポイント
-- `Configuration` タブでの接続設定・モード既定値・Large GUI 設定と JSON 永続化
-- `Object Info` タブでの `main/status` 要約・`selectioninfo` 生文字列・生 JSON・動作ログ表示とクリップボードコピー
 - `date-gui` / `media-gui` のスタブシート表示
 
 ### Mac 実機での動作確認手順
@@ -181,7 +195,6 @@ NOTARY_PROFILE="<プロファイル名>" \
 ## 既知の制限
 
 - **実機未検証**: GitHub Actions（macos-15）で `swift build` と DMG 生成の成功を確認済みです。Mac 実機での起動・ウィンドウ表示および Stellarium との実通信検証は**未実施**です。
-- **フェーズ2未対応**: `General` / `Constellation` / 季節別星座4種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` の各ボタンは配置骨格のみで、対応する `.ssc` や `direct` 呼び出しへの結線は未実装です（押下時はログへ案内を表示します）。`selectioninfo` の HTML→プレーンテキスト整形もフェーズ2予定です。
 - **フェーズ3未対応**: `date-gui.tcl`（日時操作・惑星出入時刻・ユーザ時刻）および `media-gui.tcl`（`list_sky-image.txt` 読込・Sky Image 表示制御）はスタブシートのみです。
-- **フェーズ4未対応**: Stellarium 本体の起動・終了管理、`config.ini` 準備（`isc-prepare` 相当）、スケジューラ（`isc-scheduler` 相当）、時計オーバーレイ（`date-monitor`）、黒マスク（`black-mask`）、`終` ボタンの待機/終了メニュー、Remote 接続先選択ダイアログと ID 自動取得、日英多言語切替は未実装です。
+- **フェーズ4未対応**: Stellarium 本体の起動・終了管理、`config.ini` 準備（`isc-prepare` 相当）、スケジューラ（`isc-scheduler` 相当）、時計オーバーレイ（`date-monitor`）、黒マスク（`black-mask`）、Dome モードの `方角切替`、`終` ボタンの待機/終了メニュー、設定ファイル・`objects_*.txt`・`list_fov-circular.txt` の `編集`/`フォルダを開く`、Remote 接続先選択ダイアログと ID 自動取得、日英多言語切替は未実装です。
 - **URL 送信ガード**: 下部バーの `Doc` ボタンで表示された `http://` / `https://` URL は、誤送信防止のため **EXEC** 時に Stellarium へ送信せずログ案内のみ行います。

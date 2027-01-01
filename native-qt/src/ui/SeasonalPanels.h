@@ -4,6 +4,11 @@
 
 #include <QGroupBox>
 #include <QStringList>
+#include <functional>
+
+namespace isc {
+class StellariumClient;
+}
 
 namespace isc::ui {
 
@@ -19,7 +24,10 @@ class SeasonConstellationPanel : public QGroupBox {
     Q_OBJECT
 
 public:
-    SeasonConstellationPanel(Season season, const LogCallback &onLog, QWidget *parent = nullptr);
+    SeasonConstellationPanel(Season season,
+                             StellariumClient *client,
+                             const LogCallback &onLog,
+                             QWidget *parent = nullptr);
 };
 
 // 季節別アステリズム・恒星個別ラベルパネル
@@ -27,7 +35,15 @@ class SeasonAsterismStarPanel : public QGroupBox {
     Q_OBJECT
 
 public:
-    SeasonAsterismStarPanel(Season season, const LogCallback &onLog, QWidget *parent = nullptr);
+    SeasonAsterismStarPanel(Season season,
+                            StellariumClient *client,
+                            const LogCallback &onLog,
+                            QWidget *parent = nullptr);
+
+    void setStarLabelCallback(const std::function<void(bool, const QStringList &)> &cb);
+
+private:
+    std::function<void(bool, const QStringList &)> starLabelCb_;
 };
 
 } // namespace isc::ui

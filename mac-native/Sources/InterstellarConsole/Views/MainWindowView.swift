@@ -397,6 +397,9 @@ struct MainWindowView: View {
                         .labelsHidden()
                         .pickerStyle(.menu)
                         .frame(width: 82)
+                        .onChange(of: viewModel.settings.appLanguage) { _, newValue in
+                            viewModel.applyAppLanguage(newValue)
+                        }
                     }
 
                     Toggle("外部Editor", isOn: $viewModel.settings.useExternalEditor)

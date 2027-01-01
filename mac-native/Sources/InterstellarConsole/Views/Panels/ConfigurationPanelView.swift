@@ -1,18 +1,21 @@
 import SwiftUI
 
 /// misato-gui.tcl の .lf_config（Configuration パネル）
-/// Tcl 版設定コントロール骨格と、フェーズ1実動作の接続・サーバ・永続化設定を提供する。
 struct ConfigurationPanelView: View {
     @ObservedObject var viewModel: AppViewModel
 
-    @State private var displayGammaText = "2.2"
+    @State private var displayGammaText = "2.20"
     @State private var projectionMode = "ProjectionStereographic"
-    @State private var viewFovText = "190.0"
-    @State private var viewportXText = "0.0"
-    @State private var viewportYText = "0.0"
-    @State private var viewAltitudeText = "90.0"
-    @State private var viewAzimuthText = "180.0"
+    @State private var viewportXText = "0.000"
+    @State private var viewportYText = "0.000"
     @State private var portText = ""
+
+    private let initGamma = 2.20
+    private let initViewFov = 190.0
+    private let initViewportX = 0.0
+    private let initViewportY = 0.0
+    private let initViewAlt = 90.0
+    private let initViewAz = 180.0
 
     private let projectionModes = [
         "ProjectionPerspective",
@@ -20,12 +23,12 @@ struct ConfigurationPanelView: View {
         "ProjectionStereographic",
         "ProjectionFisheye",
         "ProjectionHammer",
+        "ProjectionMollweide",
         "ProjectionCylinder",
         "ProjectionMercator",
         "ProjectionOrthographic",
         "ProjectionSinusoidal",
-        "ProjectionMiller",
-        "ProjectionMollweide"
+        "ProjectionMiller"
     ]
 
     private let configFiles = [
@@ -41,21 +44,30 @@ struct ConfigurationPanelView: View {
     var body: some View {
         ISCLabelFrame("Configuration", large: large, expandsHeight: true) {
             VStack(alignment: .leading, spacing: 6) {
-                // フェーズ1 実動作セクション
-                ISCSectionBanner("ネイティブ接続・サーバ設定（フェーズ1対応）", large: large)
+                ISCSectionBanner("ネイティブ接続・サーバ設定", large: large)
                 nativeSettingsSection
 
-                // Tcl 版骨格セクション
-                ISCSectionBanner("GUI & Info of Screen（フェーズ2）", large: large)
+                ISCSectionBanner("GUI & Info of Screen", large: large)
                 HStack(spacing: 3) {
-                    stubButton("Off", label: "GUI/Info Off")
-                    stubButton("GUI", label: "GUI")
-                    stubButton("INFO1", label: "INFO1")
-                    stubButton("2", label: "INFO2")
-                    stubButton("3", label: "INFO3")
+                    ForEach(["Off", "GUI", "INFO1", "2", "3"], id: \.self) { label in
+                        actionButton(label) {
+                            viewModel.enqueueCommands(StellariumCommands.guiInfoCommands(mode: label))
+                        }
+                    }
                 }
 
-                adjustRow("Display Gamma", value: $displayGammaText)
+                adjustRow(
+                    "Display Gamma",
+                    value: $displayGammaText,
+                    bigStep: 0.1,
+                    smallStep: 0.01,
+                    onReset: { applyGamma(initGamma) },
+                    onSubmit: { applyGamma(StellariumCommands.parseDouble(displayGammaText, fallback: initGamma)) },
+                    onStep: { delta in
+                        applyGamma(StellariumCommands.parseDouble(displayGammaText, fallback: initGamma) + delta)
+                    }
+                )
+
                 HStack(spacing: 4) {
                     Text("Projection Mode")
                         .font(ISCTheme.smallFont(large: large))
@@ -68,6 +80,9 @@ struct ConfigurationPanelView: View {
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
+                    .onChange(of: projectionMode) { _, newValue in
+                        viewModel.sendDirect("core.setProjectionMode(\"\(newValue)\")")
+                    }
                 }
 
                 HStack(spacing: 3) {
@@ -75,16 +90,90 @@ struct ConfigurationPanelView: View {
                         .font(ISCTheme.smallFont(large: large))
                         .foregroundColor(ISCTheme.labelForeground)
                         .frame(width: 96, alignment: .leading)
-                    stubButton("初期値", label: "Disk Viewport 初期値")
-                    stubButton("Off", label: "Disk Viewport Off")
-                    stubButton("ON", label: "Disk Viewport ON")
+                    actionButton("初期値") { viewModel.sendDirect("core.setDiskViewport(false)") }
+                    actionButton("Off") { viewModel.sendDirect("core.setDiskViewport(false)") }
+                    actionButton("ON") { viewModel.sendDirect("core.setDiskViewport(true)") }
                 }
 
-                adjustRow("View FOV", value: $viewFovText)
-                adjustRow("Viewport X", value: $viewportXText)
-                adjustRow("Viewport Y", value: $viewportYText)
-                adjustRow("View Altitude", value: $viewAltitudeText)
-                adjustRow("View Azimuth", value: $viewAzimuthText)
+                adjustRow(
+                    "View FOV",
+                    value: $viewModel.viewFovText,
+                    bigStep: 5.0,
+                    smallStep: 0.5,
+                    onReset: { applyViewFov(initViewFov) },
+                    onSubmit: { applyViewFov(StellariumCommands.parseDouble(viewModel.viewFovText, fallback: initViewFov)) },
+                    onStep: { delta in
+                        applyViewFov(StellariumCommands.parseDouble(viewModel.viewFovText, fallback: initViewFov) + delta)
+                    }
+                )
+
+                adjustRow(
+                    "Viewport X",
+                    value: $viewportXText,
+                    bigStep: 0.1,
+                    smallStep: 0.01,
+                    onReset: { applyViewportX(initViewportX) },
+                    onSubmit: { applyViewportX(StellariumCommands.parseDouble(viewportXText, fallback: initViewportX)) },
+                    onStep: { delta in
+                        applyViewportX(StellariumCommands.parseDouble(viewportXText, fallback: initViewportX) + delta)
+                    }
+                )
+
+                adjustRow(
+                    "Viewport Y",
+                    value: $viewportYText,
+                    bigStep: 0.1,
+                    smallStep: 0.01,
+                    onReset: { applyViewportY(initViewportY) },
+                    onSubmit: { applyViewportY(StellariumCommands.parseDouble(viewportYText, fallback: initViewportY)) },
+                    onStep: { delta in
+                        applyViewportY(StellariumCommands.parseDouble(viewportYText, fallback: initViewportY) + delta)
+                    }
+                )
+
+                adjustRow(
+                    "View Altitude",
+                    value: $viewModel.viewAltitudeText,
+                    bigStep: 5.0,
+                    smallStep: 0.5,
+                    onReset: {
+                        sendAltAz(alt: initViewAlt, az: StellariumCommands.parseDouble(viewModel.viewAzimuthText, fallback: initViewAz))
+                    },
+                    onSubmit: {
+                        sendAltAz(
+                            alt: StellariumCommands.parseDouble(viewModel.viewAltitudeText, fallback: initViewAlt),
+                            az: StellariumCommands.parseDouble(viewModel.viewAzimuthText, fallback: initViewAz)
+                        )
+                    },
+                    onStep: { delta in
+                        sendAltAz(
+                            alt: StellariumCommands.parseDouble(viewModel.viewAltitudeText, fallback: initViewAlt) + delta,
+                            az: StellariumCommands.parseDouble(viewModel.viewAzimuthText, fallback: initViewAz)
+                        )
+                    }
+                )
+
+                adjustRow(
+                    "View Azimuth",
+                    value: $viewModel.viewAzimuthText,
+                    bigStep: 10.0,
+                    smallStep: 1.0,
+                    onReset: {
+                        sendAltAz(alt: StellariumCommands.parseDouble(viewModel.viewAltitudeText, fallback: initViewAlt), az: initViewAz)
+                    },
+                    onSubmit: {
+                        sendAltAz(
+                            alt: StellariumCommands.parseDouble(viewModel.viewAltitudeText, fallback: initViewAlt),
+                            az: StellariumCommands.parseDouble(viewModel.viewAzimuthText, fallback: initViewAz)
+                        )
+                    },
+                    onStep: { delta in
+                        sendAltAz(
+                            alt: StellariumCommands.parseDouble(viewModel.viewAltitudeText, fallback: initViewAlt),
+                            az: StellariumCommands.parseDouble(viewModel.viewAzimuthText, fallback: initViewAz) + delta
+                        )
+                    }
+                )
 
                 if viewModel.activeMode.isHostMode {
                     ISCSectionBanner("設定ファイル編集（フェーズ4）", large: large)
@@ -112,6 +201,44 @@ struct ConfigurationPanelView: View {
                 portText = newString
             }
         }
+    }
+
+    private func applyGamma(_ value: Double) {
+        let clamped = StellariumCommands.adjustClamped(value, delta: 0.0, min: 0.0, max: 100.0)
+        let formatted = StellariumCommands.formatFixed(clamped, decimals: 2)
+        displayGammaText = formatted
+        viewModel.sendDirect("core.setDisplayGamma(\(formatted))")
+    }
+
+    private func applyViewFov(_ value: Double) {
+        let clamped = StellariumCommands.adjustClamped(value, delta: 0.0, min: 5.0, max: 360.0)
+        let formatted = StellariumCommands.formatFixed(clamped, decimals: 2)
+        viewModel.viewFovText = formatted
+        viewModel.sendDirect("StelMovementMgr.zoomTo(\(formatted),0.0)")
+    }
+
+    private func applyViewportX(_ value: Double) {
+        viewportXText = StellariumCommands.formatFixed(value, decimals: 3)
+        sendViewport()
+    }
+
+    private func applyViewportY(_ value: Double) {
+        viewportYText = StellariumCommands.formatFixed(value, decimals: 3)
+        sendViewport()
+    }
+
+    private func sendViewport() {
+        let xStr = StellariumCommands.formatFixed(StellariumCommands.parseDouble(viewportXText, fallback: initViewportX), decimals: 3)
+        let yStr = StellariumCommands.formatFixed(StellariumCommands.parseDouble(viewportYText, fallback: initViewportY), decimals: 3)
+        viewModel.sendDirect("StelMovementMgr.moveViewport(\(xStr),\(yStr),0.0)")
+    }
+
+    private func sendAltAz(alt: Double, az: Double) {
+        let clampedAlt = StellariumCommands.adjustClamped(alt, delta: 0.0, min: 0.0, max: 90.0)
+        let wrappedAz = StellariumCommands.wrapAzimuth(az)
+        viewModel.viewAltitudeText = StellariumCommands.formatFixed(clampedAlt, decimals: 3)
+        viewModel.viewAzimuthText = StellariumCommands.formatFixed(wrappedAz, decimals: 2)
+        viewModel.enqueueCommands([StellariumCommands.moveToAltAziCommand(alt: clampedAlt, az: wrappedAz)])
     }
 
     private var nativeSettingsSection: some View {
@@ -244,25 +371,45 @@ struct ConfigurationPanelView: View {
         }
     }
 
-    private func adjustRow(_ label: String, value: Binding<String>) -> some View {
+    private func adjustRow(
+        _ label: String,
+        value: Binding<String>,
+        bigStep: Double,
+        smallStep: Double,
+        onReset: @escaping () -> Void,
+        onSubmit: @escaping () -> Void,
+        onStep: @escaping (Double) -> Void
+    ) -> some View {
         HStack(spacing: 3) {
             Text(label)
                 .font(ISCTheme.smallFont(large: large))
                 .foregroundColor(ISCTheme.labelForeground)
                 .frame(width: 96, alignment: .leading)
                 .lineLimit(1)
-            stubButton("初", label: "\(label) 初")
+            actionButton("初", action: onReset)
             TextField("", text: value)
                 .iscEntryStyle(large: large)
-                .frame(width: 58)
-            stubButton("≪", label: "\(label) ≪")
-            stubButton("<", label: "\(label) <")
-            stubButton(">", label: "\(label) >")
-            stubButton("≫", label: "\(label) ≫")
+                .frame(width: 62)
+                .onSubmit(onSubmit)
+            actionButton("≪") { onStep(-bigStep) }
+            actionButton("<") { onStep(-smallStep) }
+            actionButton(">") { onStep(smallStep) }
+            actionButton("≫") { onStep(bigStep) }
         }
     }
 
-    private func stubButton(_ title: String, label: String, phase: Int = 2) -> some View {
+    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(
+                ISCButtonStyle(
+                    font: ISCTheme.smallFont(large: large),
+                    horizontalPadding: 5,
+                    verticalPadding: 2
+                )
+            )
+    }
+
+    private func stubButton(_ title: String, label: String, phase: Int) -> some View {
         Button(title) {
             viewModel.reportUnimplementedFeature(label, phase: phase)
         }

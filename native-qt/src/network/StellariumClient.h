@@ -18,6 +18,7 @@ struct MainStatusSummary {
     QString locationName;
     QString planet;
     QString selectedObjectTitle;
+    QString selectionInfoHtml;
     QString selectionInfoPlain;
     QString rawJson;
     QString parseError;
@@ -72,6 +73,8 @@ public:
     void sendDirectCode(const QString &codeLine);
     // 複数行を 1 行ずつ順番に送信する（送信前に全行を検証）
     void sendDirectLines(const QStringList &lines);
+    // .ssc ファイル名（scripts/run）と direct 1 行（scripts/direct）の混在列を直列送信する
+    void sendCommands(const QStringList &commands);
 
 signals:
     void statusReceived(const isc::MainStatusSummary &summary);
@@ -80,18 +83,23 @@ signals:
     void logMessage(const QString &message);
 
 private:
-    void sendNextQueuedDirectLine();
+    struct QueuedCommand {
+        bool isScript = false;
+        QString payload;
+    };
+
+    void sendNextQueuedCommand();
     void postForm(const QUrl &url,
                   const QByteArray &body,
                   const QString &context,
-                  bool continueDirectQueue);
+                  bool continueCommandQueue);
 
     QNetworkAccessManager manager_;
     QString host_ = QStringLiteral("localhost");
     quint16 port_ = 8090;
     QString scriptDir_ = QStringLiteral("interstellar-console");
-    QQueue<QString> directQueue_;
-    bool directQueueInFlight_ = false;
+    QQueue<QueuedCommand> commandQueue_;
+    bool commandQueueInFlight_ = false;
 };
 
 } // namespace isc

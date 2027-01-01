@@ -162,6 +162,7 @@ MainStatusSummary parseMainStatusJson(const QByteArray &jsonBytes)
     summary.planet = locObj.value(QStringLiteral("planet")).toString();
 
     const QString selectionHtml = root.value(QStringLiteral("selectioninfo")).toString();
+    summary.selectionInfoHtml = selectionHtml;
     summary.selectionInfoPlain = stripHtmlToPlainText(selectionHtml);
     if (!summary.selectionInfoPlain.isEmpty()) {
         const QStringList lines = summary.selectionInfoPlain.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
@@ -292,33 +293,78 @@ void StellariumClient::sendDirectLines(const QStringList &lines)
     }
 
     for (const QString &line : validated) {
-        directQueue_.enqueue(line);
+        commandQueue_.enqueue({false, line});
     }
-    if (!directQueueInFlight_) {
-        sendNextQueuedDirectLine();
+    if (!commandQueueInFlight_) {
+        sendNextQueuedCommand();
     }
 }
 
-void StellariumClient::sendNextQueuedDirectLine()
+void StellariumClient::sendCommands(const QStringList &commands)
 {
-    if (directQueue_.isEmpty()) {
-        directQueueInFlight_ = false;
+    QVector<QueuedCommand> validated;
+    validated.reserve(commands.size());
+    for (const QString &raw : commands) {
+        const QString trimmed = raw.trimmed();
+        if (trimmed.isEmpty()) {
+            const QString msg = QStringLiteral("送信内容が空です。");
+            emit logMessage(QStringLiteral("送信拒否: %1").arg(msg));
+            emit requestFailed(QStringLiteral("scripts/queue"), msg);
+            return;
+        }
+        if (stellarium::isScriptFileName(trimmed)) {
+            validated.append({true, trimmed});
+        } else {
+            QString errorReason;
+            if (!stellarium::validateDirectCodeLine(trimmed, &errorReason)) {
+                emit logMessage(QStringLiteral("送信拒否: %1").arg(errorReason));
+                emit requestFailed(QStringLiteral("scripts/direct"), errorReason);
+                return;
+            }
+            validated.append({false, trimmed});
+        }
+    }
+
+    if (validated.isEmpty()) {
         return;
     }
 
-    directQueueInFlight_ = true;
-    const QString line = directQueue_.dequeue();
-    const QUrl url = stellarium::buildDirectScriptUrl(host_, port_);
-    const QByteArray body = stellarium::buildDirectScriptBody(line);
-    const QString context = QStringLiteral("scripts/direct %1").arg(line);
-    emit logMessage(QStringLiteral("送信 POST %1 (%2)").arg(url.toString(), line));
-    postForm(url, body, context, true);
+    for (const QueuedCommand &cmd : validated) {
+        commandQueue_.enqueue(cmd);
+    }
+    if (!commandQueueInFlight_) {
+        sendNextQueuedCommand();
+    }
+}
+
+void StellariumClient::sendNextQueuedCommand()
+{
+    if (commandQueue_.isEmpty()) {
+        commandQueueInFlight_ = false;
+        return;
+    }
+
+    commandQueueInFlight_ = true;
+    const QueuedCommand cmd = commandQueue_.dequeue();
+    if (cmd.isScript) {
+        const QUrl url = stellarium::buildRunScriptUrl(host_, port_);
+        const QByteArray body = stellarium::buildRunScriptBody(scriptDir_, cmd.payload);
+        const QString context = QStringLiteral("scripts/run %1").arg(cmd.payload);
+        emit logMessage(QStringLiteral("送信 POST %1 (%2)").arg(url.toString(), QString::fromUtf8(body)));
+        postForm(url, body, context, true);
+    } else {
+        const QUrl url = stellarium::buildDirectScriptUrl(host_, port_);
+        const QByteArray body = stellarium::buildDirectScriptBody(cmd.payload);
+        const QString context = QStringLiteral("scripts/direct %1").arg(cmd.payload);
+        emit logMessage(QStringLiteral("送信 POST %1 (%2)").arg(url.toString(), cmd.payload));
+        postForm(url, body, context, true);
+    }
 }
 
 void StellariumClient::postForm(const QUrl &url,
                                 const QByteArray &body,
                                 const QString &context,
-                                bool continueDirectQueue)
+                                bool continueCommandQueue)
 {
     QNetworkRequest request(url);
     request.setTransferTimeout(kDefaultTimeoutMs);
@@ -326,7 +372,7 @@ void StellariumClient::postForm(const QUrl &url,
                       QStringLiteral("application/x-www-form-urlencoded; charset=utf-8"));
 
     QNetworkReply *reply = manager_.post(request, body);
-    connect(reply, &QNetworkReply::finished, this, [this, reply, context, continueDirectQueue]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, context, continueCommandQueue]() {
         const QString responseText = QString::fromUtf8(reply->readAll()).trimmed();
         const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto netErr = reply->error();
@@ -340,9 +386,9 @@ void StellariumClient::postForm(const QUrl &url,
                                     .arg(errStr);
             emit logMessage(msg);
             emit requestFailed(context, msg);
-            if (continueDirectQueue) {
-                directQueue_.clear();
-                directQueueInFlight_ = false;
+            if (continueCommandQueue) {
+                commandQueue_.clear();
+                commandQueueInFlight_ = false;
             }
             return;
         }
@@ -351,8 +397,8 @@ void StellariumClient::postForm(const QUrl &url,
         emit logMessage(QStringLiteral("応答 %1 (HTTP %2): %3").arg(context).arg(httpStatus).arg(summary));
         emit scriptResponseReceived(context, responseText);
 
-        if (continueDirectQueue) {
-            sendNextQueuedDirectLine();
+        if (continueCommandQueue) {
+            sendNextQueuedCommand();
         }
     });
 }

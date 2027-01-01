@@ -1,5 +1,7 @@
 #include "ui/ObjectInfoPanel.h"
 
+#include "core/StellariumCommands.h"
+
 #include <QApplication>
 #include <QClipboard>
 #include <QHBoxLayout>
@@ -55,8 +57,11 @@ void ObjectInfoPanel::setStatusSummary(const MainStatusSummary &summary)
     if (!summary.locationName.isEmpty() || !summary.planet.isEmpty()) {
         text += QStringLiteral("場所: %1 (%2)\n").arg(summary.locationName, summary.planet);
     }
-    if (!summary.selectionInfoPlain.isEmpty()) {
-        text += QStringLiteral("\n--- 選択天体情報 ---\n%1\n").arg(summary.selectionInfoPlain);
+    const QString formattedSelection = !summary.selectionInfoHtml.isEmpty()
+        ? commands::formatSelectionInfoHtml(summary.selectionInfoHtml)
+        : summary.selectionInfoPlain;
+    if (!formattedSelection.isEmpty()) {
+        text += QStringLiteral("\n--- 選択天体情報 ---\n%1\n").arg(formattedSelection);
     } else {
         text += QStringLiteral("\n（選択天体情報なし）\n");
     }

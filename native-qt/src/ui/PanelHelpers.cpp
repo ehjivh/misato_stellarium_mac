@@ -9,13 +9,14 @@ namespace isc::ui {
 QPushButton *makeStubButton(const QString &label,
                             const LogCallback &onLog,
                             QWidget *parent,
-                            const QString &logContext)
+                            const QString &logContext,
+                            int phase)
 {
     auto *button = new QPushButton(label, parent);
     const QString display = logContext.isEmpty() ? label : QStringLiteral("%1 (%2)").arg(label, logContext);
-    QObject::connect(button, &QPushButton::clicked, button, [onLog, display]() {
+    QObject::connect(button, &QPushButton::clicked, button, [onLog, display, phase]() {
         if (onLog) {
-            onLog(QStringLiteral("未結線（フェーズ2）: %1").arg(display));
+            onLog(QStringLiteral("未結線（フェーズ%1）: %2").arg(phase).arg(display));
         }
     });
     return button;

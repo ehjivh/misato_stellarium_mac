@@ -32,7 +32,7 @@
 | **Avalonia（.NET / C#）** | 単一コードベースで XAML ベース | .NET ランタイム同梱・配布構成が増え、Stellarium の Qt/C++ 文化圏から離れる | 不採用 |
 | **SwiftUI + WinUI 3** | 各 OS で最もネイティブな見た目 | コードベースが 2 つになり保守コストが倍増する（画面・通信・サーバを二重実装） | 不採用 |
 
-## 4. アーキテクチャ（フェーズ1）
+## 4. アーキテクチャ（フェーズ2）
 
 ```
 [ISC Qt 版 (native-qt)] --HTTP 8090--> [Stellarium RemoteControl]
@@ -51,11 +51,11 @@
 
 ### レイヤー構成
 
-- `src/core/`：起動モード引数解析（`LaunchMode`）、`QSettings` 永続化（`AppSettingsStore`）
-- `src/network/`：`StellariumClient`（非同期 HTTP、5 秒タイムアウト、URL・フォームエンコードの純粋関数、JSON 要約パーサ）
+- `src/core/`：起動モード引数解析（`LaunchMode`）、`QSettings` 永続化（`AppSettingsStore`）、コマンド生成・HTML 整形・`objects_*.txt` パース/探索・星ラベル CSV 処理（`StellariumCommands`）
+- `src/network/`：`StellariumClient`（非同期 HTTP、5 秒タイムアウト、区切り文字のみのフォームエンコード、`.ssc` / `direct` 混在直列キュー、JSON 要約パーサ）
 - `src/server/`：`IscInfoServer`（`QTcpServer`、起動時 `isc_remote/1..9` 掃除、IPv4-mapped IPv6 正規化、パストラバーサル拒否）
-- `src/ui/`：`Theme`（QSS ダークテーマ）、`MainWindow`、各パネル（`QGroupBox` ベース）
-- `tests/`：Qt Test 4 スイート（ネットワーク・サーバ・引数/設定・UI スモーク）
+- `src/ui/`：`Theme`（QSS ダークテーマ）、`MainWindow`、各パネル（`QGroupBox` ベース、Selection 系全コントロール実結線済み）
+- `tests/`：Qt Test 5 スイート（ネットワーク・サーバ・引数/設定・UI スモーク・フェーズ2コマンド/パース/HTML整形）
 
 ## 5. UI 同等性（ダークテーマ配色）
 
@@ -87,16 +87,17 @@ Tcl 版実測値を QSS で一括適用する。
 
 ## 7. 送信の安全性制約
 
-- `POST /api/scripts/direct` および `run` は `application/x-www-form-urlencoded; charset=utf-8` でパーセントエンコードして送信する。
+- `POST /api/scripts/direct` および `run` は `application/x-www-form-urlencoded; charset=utf-8` で送信する。Stellarium の RemoteControl が解釈できるよう、スラッシュ・括弧・引用符等はエンコードせず区切り文字・空白・非ASCIIのみをパーセントエンコードする。
 - `direct` に複数行（`\n` / `\r`）を送ると Stellarium がクラッシュする恐れがあるため、送信前に拒否してログへ理由を出す。
-- 複数命令が必要なボタン（星座絵 `1`〜`5` など）はキュー経由で 1 行ずつ順序送信する。
+- 複数命令が必要なボタン（星座絵 `1`〜`5`、軌道一括、全初期化など）は `StellariumClient::sendCommands` / `sendDirectLines` の直列キュー経由で 1 件ずつ順序送信する。
+- 下部バーで `http://` / `https://` URL が入力されている場合は送信せずログで案内する。
 
 ## 8. フェーズ計画
 
-- **フェーズ1**：棚卸し対応付け、CMake プロジェクト、全パネル配置、ダークテーマ、`StellariumClient` 基盤＋主要ボタン結線、`ISC Info Server` 互換、設定永続化、単体テスト、ドキュメント
-- **フェーズ2**：Selection 系全ボタンの `.ssc` / `direct` 結線、`objects_*.txt` 読込、HTML 整形
+- **フェーズ1（完了）**：棚卸し対応付け、CMake プロジェクト、全パネル配置、ダークテーマ、`StellariumClient` 基盤、`ISC Info Server` 互換、設定永続化、単体テスト、ドキュメント
+- **フェーズ2（完了）**：Selection 系全ボタンの `.ssc` / `direct` 結線、`objects_*.txt` / `list_fov-circular.txt` 読込、`selectioninfo` HTML 整形、混在直列コマンドキュー、単体テスト追加
 - **フェーズ3**：`date-gui.tcl` / `media-gui.tcl` の同等実装
-- **フェーズ4**：`isc-scheduler` / `isc-prepare` / `date-monitor` / `black-mask` / プロセス管理 / Remote 詳細 / Dome 詳細 / 日英切替
+- **フェーズ4**：`isc-scheduler` / `isc-prepare` / `date-monitor` / `black-mask` / プロセス管理 / Remote 詳細 / Dome 詳細（方角切替含む）/ 編集ボタン・外部エディタ連携 / 日英切替
 
 ## 9. 制約
 

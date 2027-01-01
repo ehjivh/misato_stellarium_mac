@@ -30,6 +30,8 @@ add_library(isc_core STATIC
     src/core/LaunchMode.cpp
     src/core/AppSettings.h
     src/core/AppSettings.cpp
+    src/core/StellariumCommands.h
+    src/core/StellariumCommands.cpp
     src/network/StellariumClient.h
     src/network/StellariumClient.cpp
     src/server/IscInfoServer.h
@@ -160,6 +162,10 @@ if(BUILD_TESTING)
     set_tests_properties(test_mainwindow_smoke PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     )
+
+    add_executable(test_phase2_commands tests/test_phase2_commands.cpp)
+    target_link_libraries(test_phase2_commands PRIVATE isc_core Qt6::Test)
+    add_test(NAME test_phase2_commands COMMAND test_phase2_commands)
 endif()
 
 # ------------------------------------------------------------------------------

@@ -12,11 +12,12 @@ namespace isc::ui {
 
 using LogCallback = std::function<void(const QString &)>;
 
-// フェーズ2で結線予定のボタンを作る（押下時に未結線ログを出力する）
+// 後続フェーズで結線予定のボタンを作る（押下時に未結線ログを出力する）
 QPushButton *makeStubButton(const QString &label,
                             const LogCallback &onLog,
                             QWidget *parent = nullptr,
-                            const QString &logContext = QString());
+                            const QString &logContext = QString(),
+                            int phase = 2);
 
 // 実処理に結線済みのボタンを作る
 QPushButton *makeWiredButton(const QString &label,

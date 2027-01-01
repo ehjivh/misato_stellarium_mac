@@ -1,5 +1,6 @@
 #include "ui/MainWindow.h"
 
+#include "core/StellariumCommands.h"
 #include "server/IscInfoServer.h"
 #include "ui/ConfigPanel.h"
 #include "ui/ConstellationPanel.h"
@@ -16,6 +17,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateTime>
+#include <QFile>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -24,9 +26,22 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStatusBar>
+#include <QTimer>
 #include <QVBoxLayout>
 
 namespace isc::ui {
+namespace {
+
+const QStringList &documentUrls()
+{
+    static const QStringList kUrls = {
+        QStringLiteral("https://stellarium.org/doc/head/scripting.html"),
+        QStringLiteral("http://www.nct9.ne.jp/m_hiroi/tcl_tk_doc/")
+    };
+    return kUrls;
+}
+
+} // namespace
 
 MainWindow::MainWindow(const AppSettingsData &initialSettings,
                        StellariumClient *client,
@@ -38,11 +53,16 @@ MainWindow::MainWindow(const AppSettingsData &initialSettings,
     , client_(client)
     , infoServer_(infoServer)
     , persistSettings_(persistSettings)
+    , lastSentAppLanguage_(initialSettings.appLanguage == QLatin1String("KANA")
+                               ? QStringLiteral("ja_JP")
+                               : initialSettings.appLanguage)
+    , lastDateArg_(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss")))
 {
     buildUi();
     applyTheme();
     setMode(settings_.launchMode);
     configPanel_->loadSettings(settings_);
+    reloadObjectListPanels();
     selectTab(SelectionTab::General);
 
     if (settings_.windowSize.isValid()) {
@@ -60,7 +80,7 @@ MainWindow::MainWindow(const AppSettingsData &initialSettings,
     }
 
     updateStatusBar();
-    appendLog(QStringLiteral("Interstellar Console Qt（フェーズ1）を起動しました。モード: %1")
+    appendLog(QStringLiteral("Interstellar Console Qt を起動しました。モード: %1")
                   .arg(launchModeDisplayName(settings_.launchMode)));
 }
 
@@ -72,6 +92,12 @@ void MainWindow::buildUi()
     rootLayout->setSpacing(4);
 
     const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
+    const auto starLabelCb = [this](bool show, const QStringList &keys) {
+        updateStarLabels(show, keys);
+    };
+    const auto selectObjectCb = [this](const QString &target) {
+        selectObjectAndRefresh(target);
+    };
 
     // === 上部バー（GUI フレーム + Selection タブボタン列） ===
     auto *topRow = new QHBoxLayout();
@@ -88,8 +114,8 @@ void MainWindow::buildUi()
     exitButton_->setObjectName(QStringLiteral("exitButton"));
     guiLayout->addWidget(exitButton_);
 
-    guiLayout->addWidget(makeStubButton(QStringLiteral("日時"), logCb, guiGroup, QStringLiteral("日時GUI / フェーズ3")));
-    guiLayout->addWidget(makeStubButton(QStringLiteral("Media"), logCb, guiGroup, QStringLiteral("Media GUI / フェーズ3")));
+    guiLayout->addWidget(makeStubButton(QStringLiteral("日時"), logCb, guiGroup, QStringLiteral("日時GUI"), 3));
+    guiLayout->addWidget(makeStubButton(QStringLiteral("Media"), logCb, guiGroup, QStringLiteral("Media GUI"), 3));
 
     auto *reloadButton = makeWiredButton(QStringLiteral("Reload"), [this]() {
         if (client_) {
@@ -143,22 +169,60 @@ void MainWindow::buildUi()
     panelsLayout->setSpacing(6);
 
     generalPanel_ = new GeneralPanel(client_, logCb, panelsHost);
+    generalPanel_->setAppLanguage(settings_.appLanguage);
+    generalPanel_->setStarLabelCallback(starLabelCb);
+    generalPanel_->setLastDateUpdatedCallback([this](const QString &iso) {
+        lastDateArg_ = iso;
+    });
+    generalPanel_->setViewStateCallbacks(
+        [this](double fov, double alt, double az) {
+            syncViewState(fov, alt, az, false);
+        },
+        [this](double *fov, double *alt, double *az) {
+            if (fov) *fov = viewFov_;
+            if (alt) *alt = viewAltitude_;
+            if (az) *az = viewAzimuth_;
+        });
+
     constellationPanel_ = new ConstellationPanel(client_, logCb, panelsHost);
-    springConstelPanel_ = new SeasonConstellationPanel(Season::Spring, logCb, panelsHost);
-    springAsterismPanel_ = new SeasonAsterismStarPanel(Season::Spring, logCb, panelsHost);
-    summerConstelPanel_ = new SeasonConstellationPanel(Season::Summer, logCb, panelsHost);
-    summerAsterismPanel_ = new SeasonAsterismStarPanel(Season::Summer, logCb, panelsHost);
-    autumnConstelPanel_ = new SeasonConstellationPanel(Season::Autumn, logCb, panelsHost);
-    autumnAsterismPanel_ = new SeasonAsterismStarPanel(Season::Autumn, logCb, panelsHost);
-    winterConstelPanel_ = new SeasonConstellationPanel(Season::Winter, logCb, panelsHost);
-    winterAsterismPanel_ = new SeasonAsterismStarPanel(Season::Winter, logCb, panelsHost);
-    solarSystemPanel_ = new SolarSystemPanel(logCb, panelsHost);
-    objectsPanel_ = new ObjectsPanel(logCb, panelsHost);
+    constellationPanel_->setStarLabelCallback(starLabelCb);
+
+    springConstelPanel_ = new SeasonConstellationPanel(Season::Spring, client_, logCb, panelsHost);
+    springAsterismPanel_ = new SeasonAsterismStarPanel(Season::Spring, client_, logCb, panelsHost);
+    springAsterismPanel_->setStarLabelCallback(starLabelCb);
+
+    summerConstelPanel_ = new SeasonConstellationPanel(Season::Summer, client_, logCb, panelsHost);
+    summerAsterismPanel_ = new SeasonAsterismStarPanel(Season::Summer, client_, logCb, panelsHost);
+    summerAsterismPanel_->setStarLabelCallback(starLabelCb);
+
+    autumnConstelPanel_ = new SeasonConstellationPanel(Season::Autumn, client_, logCb, panelsHost);
+    autumnAsterismPanel_ = new SeasonAsterismStarPanel(Season::Autumn, client_, logCb, panelsHost);
+    autumnAsterismPanel_->setStarLabelCallback(starLabelCb);
+
+    winterConstelPanel_ = new SeasonConstellationPanel(Season::Winter, client_, logCb, panelsHost);
+    winterAsterismPanel_ = new SeasonAsterismStarPanel(Season::Winter, client_, logCb, panelsHost);
+    winterAsterismPanel_->setStarLabelCallback(starLabelCb);
+
+    solarSystemPanel_ = new SolarSystemPanel(client_, logCb, panelsHost);
+    solarSystemPanel_->setStarLabelCallback(starLabelCb);
+
+    objectsPanel_ = new ObjectsPanel(client_, logCb, panelsHost);
+    objectsPanel_->setSelectObjectCallback(selectObjectCb);
+
     objectsPage1Panel_ = new ObjectsPagePanel(1, logCb, panelsHost);
+    objectsPage1Panel_->setSelectObjectCallback(selectObjectCb);
+
     objectsPage2Panel_ = new ObjectsPagePanel(2, logCb, panelsHost);
+    objectsPage2Panel_->setSelectObjectCallback(selectObjectCb);
+
     gridLinesPanel_ = new GridLinesPanel(client_, logCb, panelsHost);
     objectInfoPanel_ = new ObjectInfoPanel(client_, logCb, panelsHost);
+
     configPanel_ = new ConfigPanel(logCb, panelsHost);
+    configPanel_->setStellariumClient(client_);
+    configPanel_->setViewStateCallbacks([this](double fov, double alt, double az) {
+        syncViewState(fov, alt, az, true);
+    });
 
     connect(configPanel_, &ConfigPanel::settingsApplyRequested,
             this, &MainWindow::onApplySettingsRequested);
@@ -208,8 +272,22 @@ void MainWindow::buildUi()
         codeEdit_->clear();
     }, codeGroup);
     inputRow->addWidget(clrButton);
-    inputRow->addWidget(makeStubButton(QStringLiteral("Date"), logCb, codeGroup, QStringLiteral("Date 挿入")));
-    inputRow->addWidget(makeStubButton(QStringLiteral("Doc"), logCb, codeGroup, QStringLiteral("Doc 挿入")));
+
+    inputRow->addWidget(makeWiredButton(QStringLiteral("Date"), [this]() {
+        codeEdit_->setText(commands::buildSetDateCommand(lastDateArg_));
+    }, codeGroup));
+
+    inputRow->addWidget(makeWiredButton(QStringLiteral("Doc"), [this]() {
+        const QStringList &urls = documentUrls();
+        if (urls.isEmpty()) {
+            return;
+        }
+        if (docUrlIndex_ >= urls.size()) {
+            docUrlIndex_ = 0;
+        }
+        codeEdit_->setText(urls.at(docUrlIndex_));
+        ++docUrlIndex_;
+    }, codeGroup));
 
     codeEdit_ = new QLineEdit(codeGroup);
     codeEdit_->setPlaceholderText(QStringLiteral("例: setCardinal.ssc または ConstellationMgr.setFlagLines(true)"));
@@ -253,12 +331,25 @@ void MainWindow::buildUi()
         QStringLiteral("zh_TW")
     });
     langCombo_->setCurrentText(settings_.appLanguage);
-    connect(langCombo_, &QComboBox::currentTextChanged, this, [this](const QString &lang) {
+    connect(langCombo_, QOverload<int>::of(&QComboBox::activated), this, [this](int) {
+        const QString lang = langCombo_->currentText();
         settings_.appLanguage = lang;
+        if (generalPanel_) {
+            generalPanel_->setAppLanguage(lang);
+        }
         if (persistSettings_) {
             AppSettingsStore::save(settings_);
         }
-        appendLog(QStringLiteral("未結線（フェーズ2）: Lang 切替 (%1)").arg(lang));
+        QString effectiveLang;
+        const QStringList cmds = commands::buildAppLanguageCommands(
+            lang,
+            settings_.launchMode == LaunchMode::Dome,
+            lastSentAppLanguage_,
+            &effectiveLang);
+        lastSentAppLanguage_ = effectiveLang;
+        if (client_) {
+            client_->sendCommands(cmds);
+        }
     });
     langRow->addWidget(langCombo_);
     optionsLayout->addLayout(langRow);
@@ -384,11 +475,15 @@ void MainWindow::setMode(LaunchMode mode)
     settings_.launchMode = mode;
     setWindowTitle(QStringLiteral("Interstellar Console Qt - %1").arg(launchModeDisplayName(mode)));
 
+    const bool isDome = (mode == LaunchMode::Dome);
     if (exitButton_) {
         exitButton_->setVisible(isHostMode(mode));
     }
     if (generalPanel_) {
-        generalPanel_->setDomeMode(mode == LaunchMode::Dome);
+        generalPanel_->setDomeMode(isDome);
+    }
+    if (objectsPanel_) {
+        objectsPanel_->setDomeMode(isDome);
     }
     updateStatusBar();
 }
@@ -434,6 +529,11 @@ void MainWindow::onExecuteCodeField()
     }
 
     const QString trimmed = rawInput.trimmed();
+    if (commands::isHttpUrl(trimmed)) {
+        appendLog(QStringLiteral("URL は送信できません（Doc URL 表示中）: %1").arg(trimmed));
+        return;
+    }
+
     if (!client_) {
         appendLog(QStringLiteral("StellariumClient が初期化されていません。"));
         return;
@@ -473,6 +573,8 @@ void MainWindow::onApplySettingsRequested()
     }
     applyTheme();
     setMode(settings_.launchMode);
+    reloadObjectListPanels();
+    starLabelIds_.clear();
 
     if (persistSettings_) {
         settings_.windowSize = size();
@@ -486,6 +588,105 @@ void MainWindow::onApplySettingsRequested()
 
     if (previousMode != settings_.launchMode) {
         appendLog(QStringLiteral("起動モードを変更しました。ISC Info Server の再起動が必要な場合はアプリを再起動してください。"));
+    }
+}
+
+bool MainWindow::loadStarLabelIdsFromDisk()
+{
+    const QStringList searchDirs = commands::buildDataFileSearchPaths(settings_.ioDirectory, settings_.scriptDir);
+    const QString path = commands::resolveDataFile(QStringLiteral("_tmp_starLabels.isc.txt"), searchDirs);
+    if (path.isEmpty()) {
+        return false;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QMap<QString, QString> parsed = commands::parseKeyValueCsv(QString::fromUtf8(file.readAll()));
+    if (parsed.isEmpty()) {
+        return false;
+    }
+    starLabelIds_ = parsed;
+    return true;
+}
+
+void MainWindow::updateStarLabels(bool show, const QStringList &starKeys, bool allowCreateRetry)
+{
+    if (!client_ || starKeys.isEmpty()) {
+        return;
+    }
+
+    if (starLabelIds_.isEmpty() && !loadStarLabelIdsFromDisk()) {
+        if (allowCreateRetry && isHostMode(settings_.launchMode)) {
+            appendLog(QStringLiteral("_tmp_starLabels.isc.txt が未生成のため createStarLabels.ssc を実行して再読込します。"));
+            client_->sendCommands({
+                QStringLiteral("LabelMgr.deleteAllLabels()"),
+                QStringLiteral("createStarLabels.ssc")
+            });
+            QTimer::singleShot(600, this, [this, show, starKeys]() {
+                updateStarLabels(show, starKeys, false);
+            });
+        } else {
+            appendLog(QStringLiteral("_tmp_starLabels.isc.txt を読み込めませんでした（星個別ラベル操作をスキップ）。"));
+        }
+        return;
+    }
+
+    const QStringList cmds = commands::buildStarLabelCommands(
+        starLabelIds_, starKeys, show, settings_.appLanguage);
+    if (cmds.isEmpty()) {
+        appendLog(QStringLiteral("対象ラベル ID が見つかりませんでした。"));
+        return;
+    }
+    client_->sendDirectLines(cmds);
+}
+
+void MainWindow::selectObjectAndRefresh(const QString &target)
+{
+    const QString trimmed = target.trimmed();
+    if (trimmed.isEmpty()) {
+        return;
+    }
+    if (objectsPanel_) {
+        objectsPanel_->setSelectedObjectName(trimmed);
+    }
+    if (!client_) {
+        return;
+    }
+    client_->sendDirectCode(commands::buildSelectObjectCommand(trimmed));
+    QTimer::singleShot(500, this, [this]() {
+        if (client_) {
+            client_->fetchMainStatus();
+        }
+    });
+}
+
+void MainWindow::reloadObjectListPanels()
+{
+    if (objectsPanel_) {
+        objectsPanel_->reloadFovPresets(settings_.ioDirectory, settings_.scriptDir);
+    }
+    if (objectsPage1Panel_) {
+        objectsPage1Panel_->reloadObjectFiles(settings_.ioDirectory, settings_.scriptDir);
+    }
+    if (objectsPage2Panel_) {
+        objectsPage2Panel_->reloadObjectFiles(settings_.ioDirectory, settings_.scriptDir);
+    }
+}
+
+void MainWindow::syncViewState(double fov, double alt, double az, bool fromConfigPanel)
+{
+    viewFov_ = fov;
+    viewAltitude_ = alt;
+    viewAzimuth_ = az;
+    if (fromConfigPanel) {
+        if (generalPanel_) {
+            generalPanel_->setViewState(fov, alt, az);
+        }
+    } else {
+        if (configPanel_) {
+            configPanel_->setViewState(fov, alt, az);
+        }
     }
 }
 

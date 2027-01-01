@@ -30,17 +30,16 @@ enum ObjectsListSlot {
     }
 }
 
-/// misato-gui.tcl の .lf_dso_p0（Objects パネル）の骨格実装
+/// misato-gui.tcl の .lf_dso_p0（Objects パネル）
 struct ObjectsControlPanelView: View {
     @ObservedObject var viewModel: AppViewModel
 
     @State private var filterNGC = false
     @State private var filterIC = false
     @State private var filterM = true
-    @State private var hintsText = "0"
-    @State private var labelsText = "0"
-    @State private var selectedObjectText = "M42"
-    @State private var fovCircularText = "2.0"
+    @State private var hintsText = "0.0"
+    @State private var labelsText = "0.0"
+    @State private var fovCircularText = "1.0000"
 
     private let zoomDegrees = ["32", "16", "8", "4", "2", "1", "0.3", "0.1", "0.03", "0.01"]
 
@@ -51,48 +50,76 @@ struct ObjectsControlPanelView: View {
             VStack(alignment: .leading, spacing: 5) {
                 ISCSectionBanner("星雲/星団 一覧", large: large)
                 row("位置表示") {
-                    stubButton("ON", label: "DSO位置 ON")
-                    stubButton("Off", label: "DSO位置 Off")
+                    actionButton("ON") {
+                        viewModel.sendDirectLines([
+                            "NebulaMgr.setFlagHints(true)",
+                            "NebulaMgr.setFlagShow(true)"
+                        ])
+                    }
+                    actionButton("Off") {
+                        viewModel.sendDirectLines([
+                            "NebulaMgr.setFlagHints(false)",
+                            "NebulaMgr.setFlagShow(false)"
+                        ])
+                    }
                 }
                 row("カタログ選択") {
                     Toggle("NGC", isOn: $filterNGC)
                         .toggleStyle(ISCCheckboxToggleStyle(large: large))
+                        .onChange(of: filterNGC) { _, _ in sendCatalogFilters() }
                     Toggle("IC", isOn: $filterIC)
                         .toggleStyle(ISCCheckboxToggleStyle(large: large))
+                        .onChange(of: filterIC) { _, _ in sendCatalogFilters() }
                     Toggle("M", isOn: $filterM)
                         .toggleStyle(ISCCheckboxToggleStyle(large: large))
+                        .onChange(of: filterM) { _, _ in sendCatalogFilters() }
                 }
                 row("ヒント") {
-                    stubButton("0", label: "DSOヒント 0")
+                    actionButton("0") { applyHints(0.0) }
                     TextField("", text: $hintsText)
                         .iscEntryStyle(large: large)
-                        .frame(width: 40)
-                    stubButton("＜", label: "DSOヒント ＜")
-                    stubButton("＞", label: "DSOヒント ＞")
+                        .frame(width: 42)
+                        .onSubmit {
+                            applyHints(StellariumCommands.parseDouble(hintsText, fallback: 0.0))
+                        }
+                    actionButton("＜") {
+                        applyHints(StellariumCommands.parseDouble(hintsText, fallback: 0.0) - 0.5)
+                    }
+                    actionButton("＞") {
+                        applyHints(StellariumCommands.parseDouble(hintsText, fallback: 0.0) + 0.5)
+                    }
                 }
                 row("ラベル") {
-                    stubButton("0", label: "DSOラベル 0")
+                    actionButton("0") { applyLabels(0.0) }
                     TextField("", text: $labelsText)
                         .iscEntryStyle(large: large)
-                        .frame(width: 40)
-                    stubButton("＜", label: "DSOラベル ＜")
-                    stubButton("＞", label: "DSOラベル ＞")
+                        .frame(width: 42)
+                        .onSubmit {
+                            applyLabels(StellariumCommands.parseDouble(labelsText, fallback: 0.0))
+                        }
+                    actionButton("＜") {
+                        applyLabels(StellariumCommands.parseDouble(labelsText, fallback: 0.0) - 0.5)
+                    }
+                    actionButton("＞") {
+                        applyLabels(StellariumCommands.parseDouble(labelsText, fallback: 0.0) + 0.5)
+                    }
                 }
 
                 ISCSectionBanner("天体 個別", large: large)
                 row("写真表示") {
-                    stubButton("Off", label: "DSO写真 Off")
-                    stubButton("ON", label: "DSO写真 ON")
+                    actionButton("Off") { viewModel.runScript("unsetDSOImages.ssc") }
+                    actionButton("ON") { viewModel.runScript("setDSOImages.ssc") }
                 }
                 row("リセット") {
-                    stubButton("マーカー", label: "DSOリセット マーカー")
-                    stubButton("VIEW", label: "DSOリセット VIEW")
+                    actionButton("マーカー") { viewModel.sendDirect("core.setSelectedObjectMarkerVisible(false)") }
+                    actionButton("VIEW") { viewModel.runScript("localInitView.ssc") }
                 }
                 row("天体選択") {
-                    TextField("", text: $selectedObjectText)
+                    TextField("", text: $viewModel.selectedObjectText)
                         .iscEntryStyle(large: large)
                         .frame(width: 82)
-                    stubButton("SET", label: "天体選択 SET")
+                        .onSubmit { viewModel.selectObject(viewModel.selectedObjectText) }
+                    actionButton("SET") { viewModel.selectObject(viewModel.selectedObjectText) }
                 }
 
                 ISCSectionBanner("移動&ズーム(度)", large: large)
@@ -102,7 +129,12 @@ struct ObjectsControlPanelView: View {
                 ) {
                     ForEach(zoomDegrees, id: \.self) { degree in
                         Button(degree) {
-                            viewModel.reportUnimplementedFeature("移動&ズーム \(degree)°", phase: 2)
+                            viewModel.enqueueCommands(
+                                StellariumCommands.dsoZoomCommands(
+                                    fovLabel: degree,
+                                    isDomeMode: viewModel.activeMode.isDomeMode
+                                )
+                            )
                         }
                         .buttonStyle(
                             ISCButtonStyle(
@@ -118,16 +150,78 @@ struct ObjectsControlPanelView: View {
                 ISCSectionBanner("視野円(度)", large: large)
                 HStack(spacing: 3) {
                     stubButton("編集", label: "視野円 編集", phase: 4)
-                    stubButton("Off", label: "視野円 Off")
+                    actionButton("Off") {
+                        viewModel.sendDirect("SpecialMarkersMgr.setFlagFOVCircularMarker(false)")
+                    }
                     TextField("", text: $fovCircularText)
                         .iscEntryStyle(large: large)
-                        .frame(width: 46)
-                    stubButton("ON", label: "視野円 ON")
+                        .frame(width: 58)
+                        .onSubmit {
+                            applyFovCircular(StellariumCommands.parseDouble(fovCircularText, fallback: 1.0))
+                        }
+                    actionButton("ON") {
+                        applyFovCircular(StellariumCommands.parseDouble(fovCircularText, fallback: 1.0))
+                    }
+                }
+
+                if !viewModel.fovCircularPresets.isEmpty {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 4),
+                        spacing: 3
+                    ) {
+                        ForEach(viewModel.fovCircularPresets) { entry in
+                            if entry.isSpacer {
+                                Color.clear.frame(height: 1)
+                            } else {
+                                Button(entry.label) {
+                                    applyFovCircular(StellariumCommands.parseDouble(entry.target, fallback: 1.0))
+                                }
+                                .buttonStyle(
+                                    ISCButtonStyle(
+                                        font: ISCTheme.smallFont(large: large),
+                                        horizontalPadding: 4,
+                                        verticalPadding: 2,
+                                        expandsWidth: true
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
 
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    private func sendCatalogFilters() {
+        viewModel.enqueueCommands([
+            StellariumCommands.catalogFilterCommand(ngc: filterNGC, ic: filterIC, messier: filterM)
+        ])
+    }
+
+    private func applyHints(_ value: Double) {
+        let clamped = StellariumCommands.adjustClamped(value, delta: 0.0, min: 0.0, max: 100.0)
+        let formatted = StellariumCommands.formatFixed(clamped, decimals: 1)
+        hintsText = formatted
+        viewModel.sendDirect("NebulaMgr.setHintsAmount(\(formatted))")
+    }
+
+    private func applyLabels(_ value: Double) {
+        let clamped = StellariumCommands.adjustClamped(value, delta: 0.0, min: 0.0, max: 100.0)
+        let formatted = StellariumCommands.formatFixed(clamped, decimals: 1)
+        labelsText = formatted
+        viewModel.sendDirect("NebulaMgr.setLabelsAmount(\(formatted))")
+    }
+
+    private func applyFovCircular(_ size: Double) {
+        let adjusted = size < 0.0 ? 0.0001 : size
+        let formatted = StellariumCommands.formatFixed(adjusted, decimals: 4)
+        fovCircularText = formatted
+        viewModel.sendDirectLines([
+            "SpecialMarkersMgr.setFOVCircularMarkerSize(\(formatted))",
+            "SpecialMarkersMgr.setFlagFOVCircularMarker(true)"
+        ])
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -142,7 +236,18 @@ struct ObjectsControlPanelView: View {
         }
     }
 
-    private func stubButton(_ title: String, label: String, phase: Int = 2) -> some View {
+    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(
+                ISCButtonStyle(
+                    font: ISCTheme.smallFont(large: large),
+                    horizontalPadding: 5,
+                    verticalPadding: 2
+                )
+            )
+    }
+
+    private func stubButton(_ title: String, label: String, phase: Int) -> some View {
         Button(title) {
             viewModel.reportUnimplementedFeature(label, phase: phase)
         }
@@ -156,7 +261,7 @@ struct ObjectsControlPanelView: View {
     }
 }
 
-/// misato-gui.tcl の .lf_dso_p1 / .lf_dso_p2（Objects 1 / Objects 2）の骨格実装
+/// misato-gui.tcl の .lf_dso_p1 / .lf_dso_p2（Objects 1 / Objects 2）
 struct ObjectsListPanelView: View {
     @ObservedObject var viewModel: AppViewModel
     let slot: ObjectsListSlot
@@ -184,10 +289,42 @@ struct ObjectsListPanelView: View {
                             }
                         }
 
-                        Text("未結線（フェーズ2で \(section.file) を読込）")
-                            .font(ISCTheme.smallFont(large: large))
-                            .foregroundColor(ISCTheme.textForeground)
-                            .padding(.vertical, 4)
+                        let found = viewModel.objectListFound[section.file] ?? false
+                        let entries = viewModel.objectListSections[section.file] ?? []
+                        if !found {
+                            Text("\(section.file) が見つかりません（IO/スクリプトディレクトリへ配置してください）")
+                                .font(ISCTheme.smallFont(large: large))
+                                .foregroundColor(ISCTheme.textForeground)
+                                .padding(.vertical, 2)
+                        } else if entries.isEmpty {
+                            Text("\(section.file) に登録天体がありません")
+                                .font(ISCTheme.smallFont(large: large))
+                                .foregroundColor(ISCTheme.textForeground)
+                                .padding(.vertical, 2)
+                        } else {
+                            LazyVGrid(
+                                columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3),
+                                spacing: 3
+                            ) {
+                                ForEach(entries) { entry in
+                                    if entry.isSpacer {
+                                        Color.clear.frame(height: 1)
+                                    } else {
+                                        Button(entry.label) {
+                                            viewModel.selectObject(entry.target)
+                                        }
+                                        .buttonStyle(
+                                            ISCButtonStyle(
+                                                font: ISCTheme.smallFont(large: large),
+                                                horizontalPadding: 4,
+                                                verticalPadding: 2,
+                                                expandsWidth: true
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 Spacer(minLength: 0)
@@ -197,7 +334,6 @@ struct ObjectsListPanelView: View {
 }
 
 /// misato-gui.tcl の .lf_objinfo（Object Info パネル）
-/// フェーズ1では GET /api/main/status の結果・生 JSON・内部ログを表示する。
 struct ObjectInfoPanelView: View {
     @ObservedObject var viewModel: AppViewModel
 
@@ -268,17 +404,18 @@ struct ObjectInfoPanelView: View {
                         .padding(4)
                 }
 
-                // selectioninfo（フェーズ2で HTML→プレーンテキスト整形）
-                ISCSectionBanner("selectioninfo（フェーズ1は生文字列）", large: large)
+                // selectioninfo（HTML 整形済みプレーンテキスト）
+                ISCSectionBanner("selectioninfo（整形済み）", large: large)
                 ScrollView {
-                    Text(viewModel.lastStatus?.selectioninfo ?? "（未取得または未選択）")
+                    let formatted = viewModel.formattedSelectionInfo
+                    Text(formatted.isEmpty ? "（未取得または未選択）" : formatted)
                         .font(ISCTheme.codeFont(large: large))
                         .foregroundColor(ISCTheme.textForeground)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(6)
                 }
-                .frame(minHeight: 80, maxHeight: 140)
+                .frame(minHeight: 100, maxHeight: 180)
                 .background(ISCTheme.entryBackground)
                 .overlay(
                     Rectangle()
@@ -296,7 +433,7 @@ struct ObjectInfoPanelView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(6)
                 }
-                .frame(minHeight: 100, maxHeight: 180)
+                .frame(minHeight: 90, maxHeight: 150)
                 .background(ISCTheme.entryBackground)
                 .overlay(
                     Rectangle()
@@ -318,7 +455,7 @@ struct ObjectInfoPanelView: View {
                     }
                     .padding(6)
                 }
-                .frame(minHeight: 100, maxHeight: .infinity)
+                .frame(minHeight: 90, maxHeight: .infinity)
                 .background(ISCTheme.entryBackground)
                 .overlay(
                     Rectangle()

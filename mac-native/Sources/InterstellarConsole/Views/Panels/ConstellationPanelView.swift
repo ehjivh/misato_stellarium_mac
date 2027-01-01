@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 季節別タブで扱う星座・アステリズム・一等星の定義（misato-gui.tcl / transl.ja.tcl 準拠）
+/// 季節別タブで扱う星座・アステリズム・一等星の定義（misato-gui.tcl 準拠）
 enum ConstellationSeason: String, CaseIterable, Identifiable {
     case spring
     case summer
@@ -27,88 +27,151 @@ enum ConstellationSeason: String, CaseIterable, Identifiable {
         }
     }
 
-    var constellations: [String] {
+    var constellations: [(label: String, targets: [String])] {
         switch self {
         case .spring:
             return [
-                "おおぐま座", "こぐま座", "しし座", "うしかい座", "おとめ座",
-                "からす座", "かに座", "かみのけ座", "りょうけん座", "うみへび座",
-                "コップ座", "ケンタウルス座", "みなみじゅうじ座"
+                ("おおぐま座", ["Ursa Major"]),
+                ("こぐま座", ["Ursa Minor"]),
+                ("しし座", ["Leo"]),
+                ("うしかい座", ["Bootes"]),
+                ("おとめ座", ["Virgo"]),
+                ("からす座", ["Corvus"]),
+                ("かに座", ["Cancer"]),
+                ("かみのけ座", ["Coma Berenices"]),
+                ("りょうけん座", ["Canes Venatici"]),
+                ("うみへび座", ["Hydra"]),
+                ("コップ座", ["Crater"]),
+                ("ケンタウルス座", ["Centaurus"]),
+                ("みなみじゅうじ座", ["Crux"])
             ]
         case .summer:
             return [
-                "はくちょう座", "こと座", "わし座", "さそり座", "いて座",
-                "てんびん座", "ヘルクレス座", "かんむり座", "へびつかい座", "へび座",
-                "りゅう座", "いるか座", "おおかみ座"
+                ("はくちょう座", ["Cygnus"]),
+                ("こと座", ["Lyra"]),
+                ("わし座", ["Aquila"]),
+                ("さそり座", ["Scorpius"]),
+                ("いて座", ["Sagittarius"]),
+                ("てんびん座", ["Libra"]),
+                ("ヘルクレス座", ["Hercules"]),
+                ("かんむり座", ["Corona Borealis"]),
+                ("へびつかい座", ["Ophiuchus"]),
+                ("へび座", ["Serpens"]),
+                ("りゅう座", ["Draco"]),
+                ("いるか座", ["Delphinus"]),
+                ("おおかみ座", ["Lupus"])
             ]
         case .autumn:
             return [
-                "カシオペヤ座", "ペガスス座", "アンドロメダ座", "ペルセウス座", "ケフェウス座",
-                "うお座", "くじら座", "みなみのうお座", "みずがめ座", "おひつじ座",
-                "やぎ座", "つる座", "ちょうこくしつ座"
+                ("カシオペヤ座", ["Cassiopeia"]),
+                ("ペガスス座", ["Pegasus"]),
+                ("アンドロメダ座", ["Andromeda"]),
+                ("ペルセウス座", ["Perseus"]),
+                ("ケフェウス座", ["Cepheus"]),
+                ("うお座", ["Pisces"]),
+                ("くじら座", ["Cetus"]),
+                ("みなみのうお座", ["Piscis Austrinus"]),
+                ("みずがめ座", ["Aquarius"]),
+                ("おひつじ座", ["Aries"]),
+                ("やぎ座", ["Capricornus"]),
+                ("つる座", ["Grus"]),
+                ("ちょうこくしつ座", ["Sculptor"])
             ]
         case .winter:
             return [
-                "オリオン座", "おおいぬ座", "こいぬ座", "ふたご座", "おうし座",
-                "ぎょしゃ座", "うさぎ座", "はと座", "いっかくじゅう座", "きりん座",
-                "やまねこ座", "とも座", "りゅうこつ座", "アルゴ船座"
+                ("オリオン座", ["Orion"]),
+                ("おおいぬ座", ["Canis Major"]),
+                ("こいぬ座", ["Canis Minor"]),
+                ("ふたご座", ["Gemini"]),
+                ("おうし座", ["Taurus"]),
+                ("ぎょしゃ座", ["Auriga"]),
+                ("うさぎ座", ["Lepus"]),
+                ("はと座", ["Columba"]),
+                ("いっかくじゅう座", ["Monoceros"]),
+                ("きりん座", ["Camelopardalis"]),
+                ("やまねこ座", ["Lynx"]),
+                ("とも座", ["Puppis"]),
+                ("りゅうこつ座", ["Carina"]),
+                ("アルゴ船座", ["Carina", "Puppis", "Vela", "Pyxis"])
             ]
         }
     }
 
-    var asterisms: [String] {
+    var asterisms: [(label: String, target: String)] {
         switch self {
         case .spring:
             return [
-                "北斗七星", "北斗七星5倍線", "春の大三角", "春の大曲線",
-                "春のDiamond", "乙女座のＬ", "カシオペヤ座5倍線"
+                ("北斗七星", "Big Dipper (Plough)"),
+                ("北斗七星5倍線", "Big Dipper to Polaris"),
+                ("春の大三角", "Spring Triangle"),
+                ("春の大曲線", "Spring Curve"),
+                ("春のDiamond", "Great Diamond"),
+                ("乙女座のＬ", "L of Virgo"),
+                ("カシオペヤ座5倍線", "Cassiopeia to Polaris")
             ]
         case .summer:
             return [
-                "北斗七星", "北斗七星5倍線", "夏の大三角", "北十字",
-                "ティーポット", "南斗六星", "カシオペヤ座5倍線"
+                ("北斗七星", "Big Dipper (Plough)"),
+                ("北斗七星5倍線", "Big Dipper to Polaris"),
+                ("夏の大三角", "Summer Triangle"),
+                ("北十字", "Northern Cross"),
+                ("ティーポット", "Teapot"),
+                ("南斗六星", "Milk Dipper"),
+                ("カシオペヤ座5倍線", "Cassiopeia to Polaris")
             ]
         case .autumn:
             return [
-                "北斗七星", "北斗七星5倍線", "秋の四辺形", "四辺形から北極星",
-                "メドゥーサの首", "カシオペヤ座5倍線"
+                ("北斗七星", "Big Dipper (Plough)"),
+                ("北斗七星5倍線", "Big Dipper to Polaris"),
+                ("秋の四辺形", "Great Square of Pegasus"),
+                ("四辺形から北極星", "Great Square to Polaris"),
+                ("メドゥーサの首", "Head of Medusa Gorgon"),
+                ("カシオペヤ座5倍線", "Cassiopeia to Polaris")
             ]
         case .winter:
             return [
-                "北斗七星", "北斗七星5倍線", "冬の大三角", "冬のダイヤモンド",
-                "カシオペヤ座5倍線"
+                ("北斗七星", "Big Dipper (Plough)"),
+                ("北斗七星5倍線", "Big Dipper to Polaris"),
+                ("冬の大三角", "Winter Triangle"),
+                ("冬のダイヤモンド", "Winter Hexagon (Winter Circle)"),
+                ("カシオペヤ座5倍線", "Cassiopeia to Polaris")
             ]
         }
     }
 
-    var stars: [String] {
+    var stars: [(label: String, key: String)] {
         switch self {
         case .spring:
             return [
-                "北極星", "ミザール", "アークトゥルス", "スピカ", "レグルス",
-                "デネボラ", "コル・カロリ", "リギル・ケンタウルス", "アクルックス"
+                ("北極星", "Polaris"), ("ミザール", "Mizar"), ("アークトゥルス", "Arcturus"),
+                ("スピカ", "Spica"), ("レグルス", "Regulus"), ("デネボラ", "Denebola"),
+                ("コル・カロリ", "CorCaroli"), ("リギル・ケンタウルス", "RigilKentaurus"), ("アクルックス", "Acrux")
             ]
         case .summer:
             return [
-                "北極星", "アンタレス", "ベガ", "アルタイル", "デネブ", "アルビレオ"
+                ("北極星", "Polaris"), ("アンタレス", "Antares"), ("ベガ", "Vega"),
+                ("アルタイル", "Altair"), ("デネブ", "Deneb"), ("アルビレオ", "Albireo")
             ]
         case .autumn:
             return [
-                "北極星", "ミラ", "フォーマルハウト", "デネブ・カイトス", "アルフェラッツ"
+                ("北極星", "Polaris"), ("ミラ", "Mira"), ("フォーマルハウト", "Fomalhaut"),
+                ("デネブ・カイトス", "Diphda"), ("アルフェラッツ", "Alpheratz")
             ]
         case .winter:
             return [
-                "北極星", "すばる", "ベテルギウス", "リゲル", "シリウス", "プロキオン",
-                "ポルックス", "カストル", "カペラ", "アルデバラン", "カノープス"
+                ("北極星", "Polaris"), ("すばる", "M45"), ("ベテルギウス", "Betelgeuse"),
+                ("リゲル", "Rigel"), ("シリウス", "Sirius"), ("プロキオン", "Procyon"),
+                ("ポルックス", "Pollux"), ("カストル", "Castor"), ("カペラ", "Capella"),
+                ("アルデバラン", "Aldebaran"), ("カノープス", "Canopus")
             ]
         }
     }
 }
 
-/// misato-gui.tcl の .lf_constel（Constellation パネル）の骨格実装
+/// misato-gui.tcl の .lf_constel（Constellation パネル）
 struct ConstellationPanelView: View {
     @ObservedObject var viewModel: AppViewModel
-    @State private var stellarLabelsText = "0"
+    @State private var stellarLabelsText = "0.0"
 
     private var large: Bool { viewModel.settings.useLargeGUI }
 
@@ -116,66 +179,107 @@ struct ConstellationPanelView: View {
         ISCLabelFrame("Constellation", large: large, expandsHeight: true) {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {
-                    stubButton("初期値", label: "Constellation/初期値")
+                    actionButton("初期値") {
+                        stellarLabelsText = "0.0"
+                        viewModel.enqueueCommands(StellariumCommands.resetConstellationCommands())
+                        viewModel.updateStarLabels(
+                            show: false,
+                            keys: StellariumCommands.starLabelGroupKeys("fixedstars")
+                        )
+                    }
                     Spacer()
                 }
 
                 row("星座名称") {
-                    stubButton("ON", label: "星座名称 ON")
-                    stubButton("Off", label: "星座名称 Off")
+                    actionButton("ON") { viewModel.sendDirect("ConstellationMgr.setFlagLabels(true)") }
+                    actionButton("Off") { viewModel.sendDirect("ConstellationMgr.setFlagLabels(false)") }
                 }
 
                 row("星座線") {
-                    stubButton("ON", label: "星座線 ON")
-                    stubButton("Off", label: "星座線 Off")
+                    actionButton("ON") { viewModel.sendDirect("ConstellationMgr.setFlagLines(true)") }
+                    actionButton("Off") { viewModel.sendDirect("ConstellationMgr.setFlagLines(false)") }
                 }
 
                 row("星座絵") {
-                    stubButton("Off", label: "星座絵 Off")
+                    actionButton("Off") { viewModel.sendDirect("ConstellationMgr.setFlagArt(false)") }
                     ForEach(1...5, id: \.self) { level in
-                        stubButton("\(level)", label: "星座絵 \(level)")
+                        let intensity = String(format: "%.1f", Double(level) * 0.1)
+                        actionButton("\(level)") {
+                            viewModel.sendDirectLines([
+                                "ConstellationMgr.setFlagArt(true)",
+                                "ConstellationMgr.setArtIntensity(\(intensity))"
+                            ])
+                        }
                     }
                 }
 
                 row("星座境界線") {
-                    stubButton("ON", label: "星座境界線 ON")
-                    stubButton("Off", label: "星座境界線 Off")
+                    actionButton("ON") { viewModel.sendDirect("ConstellationMgr.setFlagBoundaries(true)") }
+                    actionButton("Off") { viewModel.sendDirect("ConstellationMgr.setFlagBoundaries(false)") }
                 }
 
                 ISCSectionBanner("アステリズム", large: large)
                 row("名称") {
-                    stubButton("Off", label: "アステリズム名称 Off")
-                    stubButton("ON", label: "アステリズム名称 ON")
+                    actionButton("Off") { viewModel.sendDirect("AsterismMgr.setFlagLabels(false)") }
+                    actionButton("ON") { viewModel.sendDirect("AsterismMgr.setFlagLabels(true)") }
                 }
                 row("アステリズム") {
-                    stubButton("Off", label: "アステリズム Off")
-                    stubButton("全", label: "アステリズム 全")
+                    actionButton("Off") {
+                        viewModel.sendDirectLines([
+                            "AsterismMgr.setFlagIsolateAsterismSelected(true)",
+                            "AsterismMgr.deselectAsterisms()",
+                            "AsterismMgr.deselectAsterisms()"
+                        ])
+                    }
+                    actionButton("全") {
+                        viewModel.sendDirectLines([
+                            "AsterismMgr.setFlagIsolateAsterismSelected(false)",
+                            "AsterismMgr.setFlagLines(true)"
+                        ])
+                    }
                 }
 
                 ISCSectionBanner("星座 選択", large: large)
                 HStack(spacing: 4) {
-                    stubButton("全88", label: "星座選択 全88")
-                    stubButton("黄12", label: "星座選択 黄12")
-                    stubButton("Unset", label: "星座選択 Unset")
+                    actionButton("全88") { viewModel.runScript("setConstellationAll.ssc") }
+                    actionButton("黄12") { viewModel.runScript("setEclipticConstellationAll.ssc") }
+                    actionButton("Unset") { viewModel.runScript("unsetConstellationAll.ssc") }
                 }
 
                 row("黄道帯") {
-                    stubButton("Off", label: "黄道帯 Off")
-                    stubButton("ON", label: "黄道帯 ON")
+                    actionButton("Off") { viewModel.sendDirect("ConstellationMgr.setFlagZodiac(false)") }
+                    actionButton("ON") { viewModel.sendDirect("ConstellationMgr.setFlagZodiac(true)") }
                 }
 
                 row("恒星 名称") {
-                    stubButton("Off", label: "恒星名称 Off")
+                    actionButton("Off") { applyStellarLabels(0.0, show: false) }
                     TextField("", text: $stellarLabelsText)
                         .iscEntryStyle(large: large)
-                        .frame(width: 38)
-                    stubButton("＜", label: "恒星名称 ＜")
-                    stubButton("＞", label: "恒星名称 ＞")
+                        .frame(width: 40)
+                        .onSubmit {
+                            applyStellarLabels(StellariumCommands.parseDouble(stellarLabelsText, fallback: 0.0), show: true)
+                        }
+                    actionButton("＜") {
+                        applyStellarLabels(StellariumCommands.parseDouble(stellarLabelsText, fallback: 0.0) - 0.1, show: true)
+                    }
+                    actionButton("＞") {
+                        applyStellarLabels(StellariumCommands.parseDouble(stellarLabelsText, fallback: 0.0) + 0.1, show: true)
+                    }
                 }
 
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    private func applyStellarLabels(_ value: Double, show: Bool) {
+        let clamped = show ? StellariumCommands.adjustClamped(value, delta: 0.0, min: 0.0, max: 100.0) : 0.0
+        let formatted = StellariumCommands.formatFixed(clamped, decimals: 1)
+        stellarLabelsText = formatted
+        viewModel.sendDirectLines([
+            "StarMgr.setFlagLabels(\(show ? "true" : "false"))",
+            "StarMgr.setLabelsAmount(\(formatted))"
+        ])
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -190,21 +294,19 @@ struct ConstellationPanelView: View {
         }
     }
 
-    private func stubButton(_ title: String, label: String) -> some View {
-        Button(title) {
-            viewModel.reportUnimplementedFeature(label, phase: 2)
-        }
-        .buttonStyle(
-            ISCButtonStyle(
-                font: ISCTheme.smallFont(large: large),
-                horizontalPadding: 5,
-                verticalPadding: 2
+    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(
+                ISCButtonStyle(
+                    font: ISCTheme.smallFont(large: large),
+                    horizontalPadding: 5,
+                    verticalPadding: 2
+                )
             )
-        )
     }
 }
 
-/// 季節別星座パネル（.lf_spring / .lf_summer / .lf_autumn / .lf_winter）の骨格実装
+/// 季節別星座パネル（.lf_spring / .lf_summer / .lf_autumn / .lf_winter）
 struct SeasonalConstellationPanelView: View {
     @ObservedObject var viewModel: AppViewModel
     let season: ConstellationSeason
@@ -214,15 +316,23 @@ struct SeasonalConstellationPanelView: View {
     var body: some View {
         ISCLabelFrame(season.constellationPanelTitle, large: large, expandsHeight: true) {
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(season.constellations, id: \.self) { name in
+                ForEach(season.constellations, id: \.label) { item in
                     HStack(spacing: 4) {
-                        Text(name)
+                        Text(item.label)
                             .font(ISCTheme.smallFont(large: large))
                             .foregroundColor(ISCTheme.labelForeground)
                             .lineLimit(1)
                         Spacer(minLength: 4)
-                        stubButton("ON", label: "\(name) ON")
-                        stubButton("Off", label: "\(name) Off")
+                        actionButton("SET") {
+                            viewModel.enqueueCommands(
+                                StellariumCommands.constellationCommands(nativeNames: item.targets, select: true)
+                            )
+                        }
+                        actionButton("Unset") {
+                            viewModel.enqueueCommands(
+                                StellariumCommands.constellationCommands(nativeNames: item.targets, select: false)
+                            )
+                        }
                     }
                 }
                 Spacer(minLength: 0)
@@ -230,21 +340,19 @@ struct SeasonalConstellationPanelView: View {
         }
     }
 
-    private func stubButton(_ title: String, label: String) -> some View {
-        Button(title) {
-            viewModel.reportUnimplementedFeature(label, phase: 2)
-        }
-        .buttonStyle(
-            ISCButtonStyle(
-                font: ISCTheme.smallFont(large: large),
-                horizontalPadding: 6,
-                verticalPadding: 2
+    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(
+                ISCButtonStyle(
+                    font: ISCTheme.smallFont(large: large),
+                    horizontalPadding: 6,
+                    verticalPadding: 2
+                )
             )
-        )
     }
 }
 
-/// 季節別アステリズム・一等星パネル（.lf_*_asterism_star）の骨格実装
+/// 季節別アステリズム・一等星パネル（.lf_*_asterism_star）
 struct SeasonalAsterismStarPanelView: View {
     @ObservedObject var viewModel: AppViewModel
     let season: ConstellationSeason
@@ -254,15 +362,23 @@ struct SeasonalAsterismStarPanelView: View {
     var body: some View {
         ISCLabelFrame(season.asterismPanelTitle, large: large, expandsHeight: true) {
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(season.asterisms, id: \.self) { name in
+                ForEach(season.asterisms, id: \.label) { item in
                     HStack(spacing: 4) {
-                        Text(name)
+                        Text(item.label)
                             .font(ISCTheme.smallFont(large: large))
                             .foregroundColor(ISCTheme.labelForeground)
                             .lineLimit(1)
                         Spacer(minLength: 4)
-                        stubButton("ON", label: "\(name) ON")
-                        stubButton("Off", label: "\(name) Off")
+                        actionButton("SET") {
+                            viewModel.enqueueCommands(
+                                StellariumCommands.asterismCommands(name: item.target, select: true)
+                            )
+                        }
+                        actionButton("Unset") {
+                            viewModel.enqueueCommands(
+                                StellariumCommands.asterismCommands(name: item.target, select: false)
+                            )
+                        }
                     }
                 }
 
@@ -270,20 +386,34 @@ struct SeasonalAsterismStarPanelView: View {
                     .padding(.top, 4)
 
                 HStack(spacing: 4) {
-                    stubButton("全Off", label: "\(season.rawValue) 恒星 全Off")
-                    stubButton("全ON", label: "\(season.rawValue) 恒星 全ON")
+                    actionButton("全Off") {
+                        viewModel.updateStarLabels(
+                            show: false,
+                            keys: StellariumCommands.starLabelGroupKeys(season.rawValue)
+                        )
+                    }
+                    actionButton("全ON") {
+                        viewModel.updateStarLabels(
+                            show: true,
+                            keys: StellariumCommands.starLabelGroupKeys(season.rawValue)
+                        )
+                    }
                     Spacer()
                 }
 
-                ForEach(season.stars, id: \.self) { star in
+                ForEach(season.stars, id: \.label) { star in
                     HStack(spacing: 4) {
-                        Text(star)
+                        Text(star.label)
                             .font(ISCTheme.smallFont(large: large))
                             .foregroundColor(ISCTheme.labelForeground)
                             .lineLimit(1)
                         Spacer(minLength: 4)
-                        stubButton("ON", label: "\(star) ON")
-                        stubButton("Off", label: "\(star) Off")
+                        actionButton("ON") {
+                            viewModel.updateStarLabels(show: true, keys: [star.key])
+                        }
+                        actionButton("Off") {
+                            viewModel.updateStarLabels(show: false, keys: [star.key])
+                        }
                     }
                 }
 
@@ -292,16 +422,14 @@ struct SeasonalAsterismStarPanelView: View {
         }
     }
 
-    private func stubButton(_ title: String, label: String) -> some View {
-        Button(title) {
-            viewModel.reportUnimplementedFeature(label, phase: 2)
-        }
-        .buttonStyle(
-            ISCButtonStyle(
-                font: ISCTheme.smallFont(large: large),
-                horizontalPadding: 6,
-                verticalPadding: 2
+    private func actionButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(
+                ISCButtonStyle(
+                    font: ISCTheme.smallFont(large: large),
+                    horizontalPadding: 6,
+                    verticalPadding: 2
+                )
             )
-        )
     }
 }

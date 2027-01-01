@@ -49,21 +49,21 @@ UI と機能は Tcl 版と同等を目指す。既存の Tcl 版（`interstellar
 
 ## 6. フェーズ計画
 
-### フェーズ1（今回）：棚卸しと骨格
+### フェーズ1（完了）：棚卸しと骨格
 1. `INVENTORY.md`：Tcl 版 GUI の画面要素・機能を棚卸しし、ネイティブ版の画面構成へ対応付ける。
    未対応項目も含め、全項目を列挙する（対応済み／未対応の別を明記）
 2. Swift Package の骨格：アプリエントリ、メインウィンドウ（パネルとタブの配置）、
    ダークテーマの適用
 3. Stellarium クライアント：8090 への `scripts/run`、`scripts/direct`、`main/status` の実装
 4. ISC Info Server（8091）：結果ファイル配信と `/new_remote_id` の互換実装
-5. 設定の永続化（UserDefaults または JSON ファイル）
+5. 設定の永続化（JSON ファイル）
 6. `README.md`：ビルド方法（`swift build` / `swift run`）、起動モード、既知の制限
 
-フェーズ1の合格ライン（60点）：Mac 上で `swift build` が通り、ウィンドウが Tcl 版と同系統の
-レイアウトで表示され、Stellarium 起動中に `.ssc` の実行と `main/status` の取得ができること。
-
-### フェーズ2：Selection 系コントロールの結線
-星座・天体選択、表示切替など、主要ボタンを対応する `.ssc` へ結線する。
+### フェーズ2（完了）：Selection 系コントロールの結線
+1. `Services/StellariumCommands.swift`：コマンド生成・HTML 整形・`objects_*.txt` / `list_fov-circular.txt` / `_tmp_starLabels.isc.txt` 読込・星座英語名変換の純粋関数群
+2. `AppViewModel`：`.ssc` / `direct` 混在の直列コマンドキュー、天体選択後の `main/status` 再取得、星個別ラベル制御、言語切替連携
+3. Selection 系全パネル（`General`、`Constellation`、季節別4種、`Solar System`、`Objects` / `Objects 1` / `Objects 2`、`Grid Lines`、`Object Info`、`Configuration`）と下部バー（`Date` / `Doc` / `EXEC` / `Lang`）の結線
+4. `Object Info` の `selectioninfo` HTML 整形（67文字罫線、改行化、タグ除去、ギリシャ文字等のエンティティ展開）
 
 ### フェーズ3：日時 GUI とメディア GUI
 `date-gui.tcl`（日時操作）と `media-gui.tcl`（画像・動画表示）の同等実装。
