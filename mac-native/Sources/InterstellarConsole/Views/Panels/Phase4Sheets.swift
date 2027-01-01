@@ -343,7 +343,7 @@ struct WindowCloseInterceptor: NSViewRepresentable {
     @MainActor
     final class Coordinator {
         var shouldClose: () -> Bool
-        var proxyDelegate: HostCloseProxyDelegate?
+        fileprivate var proxyDelegate: HostCloseProxyDelegate?
         weak var attachedWindow: NSWindow?
 
         init(shouldClose: @escaping () -> Bool) {

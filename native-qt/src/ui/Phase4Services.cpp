@@ -77,7 +77,7 @@ bool writeUtf8TextFile(const QString &filePath, const QString &content, QString 
     return true;
 }
 
-QString formatProcessFailure(const QString &actionLabel, const QProcess &process)
+QString formatProcessFailure(const QString &actionLabel, QProcess &process)
 {
     const QString stderrText = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
     QString msg = QStringLiteral("%1 失敗 (終了コード: %2)").arg(actionLabel).arg(process.exitCode());
