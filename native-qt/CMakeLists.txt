@@ -184,6 +184,16 @@ if(BUILD_TESTING)
     add_executable(test_phase4_commands tests/test_phase4_commands.cpp)
     target_link_libraries(test_phase4_commands PRIVATE isc_core Qt6::Test)
     add_test(NAME test_phase4_commands COMMAND test_phase4_commands)
+
+    # テスト側の日本語文字列リテラルをUTF-8として解釈させる（MSVC既定のコードページ解釈で化けるため）
+    foreach(isc_test_target
+            test_stellarium_client test_isc_info_server test_launch_mode
+            test_mainwindow_smoke test_phase2_commands test_phase3_commands
+            test_phase4_commands)
+        if(MSVC)
+            target_compile_options(${isc_test_target} PRIVATE /utf-8)
+        endif()
+    endforeach()
 endif()
 
 # ------------------------------------------------------------------------------
