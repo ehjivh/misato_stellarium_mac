@@ -218,7 +218,7 @@ struct ConstellationPanelView: View {
                     actionButton("Off") { viewModel.sendDirect("ConstellationMgr.setFlagBoundaries(false)") }
                 }
 
-                ISCSectionBanner("アステリズム", large: large)
+                ISCSectionBanner(viewModel.tr("アステリズム"), large: large)
                 row("名称") {
                     actionButton("Off") { viewModel.sendDirect("AsterismMgr.setFlagLabels(false)") }
                     actionButton("ON") { viewModel.sendDirect("AsterismMgr.setFlagLabels(true)") }
@@ -239,7 +239,7 @@ struct ConstellationPanelView: View {
                     }
                 }
 
-                ISCSectionBanner("星座 選択", large: large)
+                ISCSectionBanner(viewModel.tr("星座 選択"), large: large)
                 HStack(spacing: 4) {
                     actionButton("全88") { viewModel.runScript("setConstellationAll.ssc") }
                     actionButton("黄12") { viewModel.runScript("setEclipticConstellationAll.ssc") }
@@ -284,7 +284,7 @@ struct ConstellationPanelView: View {
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 3) {
-            Text(label)
+            Text(viewModel.tr(label))
                 .font(ISCTheme.smallFont(large: large))
                 .foregroundColor(ISCTheme.labelForeground)
                 .frame(minWidth: 74, alignment: .leading)
@@ -382,11 +382,11 @@ struct SeasonalAsterismStarPanelView: View {
                     }
                 }
 
-                ISCSectionBanner("名称個別", large: large)
+                ISCSectionBanner(viewModel.tr("名称個別"), large: large)
                     .padding(.top, 4)
 
                 HStack(spacing: 4) {
-                    actionButton("全Off") {
+                    actionButton(viewModel.tr("全Off")) {
                         viewModel.updateStarLabels(
                             show: false,
                             keys: StellariumCommands.starLabelGroupKeys(season.rawValue)

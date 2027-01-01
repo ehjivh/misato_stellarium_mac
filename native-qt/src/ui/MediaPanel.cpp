@@ -75,8 +75,13 @@ void MediaPanel::buildUi()
         refreshList();
     }, skyGroup));
 
-    editButton_ = makeStubButton(
-        QStringLiteral("編集"), onLog_, skyGroup, QStringLiteral("list_sky-image.txt"), 4);
+    editButton_ = makeWiredButton(QStringLiteral("編集"), [this]() {
+        if (editFileCb_) {
+            editFileCb_(QString::fromLatin1(kSkyImageListFile));
+        } else if (onLog_) {
+            onLog_(QStringLiteral("編集コールバック未設定: %1").arg(QString::fromLatin1(kSkyImageListFile)));
+        }
+    }, skyGroup);
     headerRow->addWidget(editButton_);
 
     skyLayout->addLayout(headerRow);
@@ -140,6 +145,11 @@ void MediaPanel::openAndRefresh()
 void MediaPanel::removeAllSkyImagesOnExit()
 {
     removeAllSkyImages(false);
+}
+
+void MediaPanel::setEditFileCallback(const std::function<void(const QString &)> &cb)
+{
+    editFileCb_ = cb;
 }
 
 void MediaPanel::closeEvent(QCloseEvent *event)

@@ -31,7 +31,7 @@ struct MediaPanelView: View {
                     .font(ISCTheme.bodyFont(large: large))
                     .foregroundColor(ISCTheme.labelForeground)
                 Spacer()
-                Button("閉じる") {
+                Button(viewModel.tr("閉じる")) {
                     cleanupOnClose()
                     onClose()
                 }
@@ -41,24 +41,26 @@ struct MediaPanelView: View {
             ISCLabelFrame("Sky Image", large: large, expandsHeight: true) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
-                        Text("画像選択")
+                        Text(viewModel.tr("画像選択"))
                             .font(ISCTheme.smallFont(large: large))
                             .foregroundColor(ISCTheme.labelForeground)
                         Spacer()
-                        Toggle("1つだけ表示", isOn: $soloMode)
+                        Toggle(viewModel.tr("1つだけ表示"), isOn: $soloMode)
                             .toggleStyle(ISCCheckboxToggleStyle(large: large))
-                        Button("全Off") {
+                        Button(viewModel.tr("全Off")) {
                             removeAllSkyImages(logWhenEmpty: true)
                         }
                         .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 8, verticalPadding: 3))
-                        Button("再読込") {
+                        Button(viewModel.tr("再読込")) {
                             Task { await refreshList() }
                         }
                         .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 8, verticalPadding: 3))
                         if isHost {
-                            Button("編集") {
-                                viewModel.reportUnimplementedFeature("編集 (list_sky-image.txt)", phase: 4)
-                                logText = "未結線（フェーズ4で実装予定）: 編集 (list_sky-image.txt)"
+                            Button(viewModel.tr("編集")) {
+                                let ok = viewModel.openEditableFile(DateMediaCommands.skyImageListFileName)
+                                logText = ok
+                                    ? "\(DateMediaCommands.skyImageListFileName) を開きました"
+                                    : "\(DateMediaCommands.skyImageListFileName) を開けませんでした（ログを確認してください）"
                             }
                             .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 8, verticalPadding: 3))
                         }
@@ -107,7 +109,7 @@ struct MediaPanelView: View {
                     .disabled(true)
                     .iscEntryStyle(large: large)
                 if isHost {
-                    Button("フォルダを開く") {
+                    Button(viewModel.tr("フォルダを開く")) {
                         logText = viewModel.openMediaFolderInFinder()
                     }
                     .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 8, verticalPadding: 3))
@@ -149,12 +151,14 @@ struct MediaPanelView: View {
             )
             entries = parsed
             checkedStates = Array(repeating: false, count: parsed.count)
+            syncActiveSkyImages()
             let msg = "\(DateMediaCommands.skyImageListFileName) を読み込みました（\(parsed.count) 件）"
             logText = msg
             viewModel.appendLog("[Media] \(msg)")
         } catch {
             entries = []
             checkedStates = []
+            syncActiveSkyImages()
             let msg = "GET \(DateMediaCommands.skyImageListFileName) 失敗: \(error.localizedDescription)"
             logText = msg
             viewModel.appendLog("[Media] \(msg)")
@@ -172,6 +176,7 @@ struct MediaPanelView: View {
             soloMode: soloMode
         )
         checkedStates = nextStates
+        syncActiveSkyImages()
         if let last = cmds.last {
             logText = last
         }
@@ -185,6 +190,7 @@ struct MediaPanelView: View {
             checkedStates: &nextStates
         )
         checkedStates = nextStates
+        syncActiveSkyImages()
         if !cmds.isEmpty {
             let msg = "表示中の Sky Image \(cmds.count) 件を解除します"
             logText = msg
@@ -193,6 +199,15 @@ struct MediaPanelView: View {
         } else if logWhenEmpty {
             logText = "表示中の Sky Image はありません"
         }
+    }
+
+    private func syncActiveSkyImages() {
+        var activeIDs: [String] = []
+        let count = min(entries.count, checkedStates.count)
+        for idx in 0..<count where checkedStates[idx] {
+            activeIDs.append(entries[idx].id)
+        }
+        viewModel.updateTrackedSkyImages(activeIDs: activeIDs)
     }
 
     private func cleanupOnClose() {

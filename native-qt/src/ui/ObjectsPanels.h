@@ -26,6 +26,7 @@ public:
     void setDomeMode(bool domeMode);
     void setSelectedObjectName(const QString &name);
     void setSelectObjectCallback(const std::function<void(const QString &)> &cb);
+    void setEditFileCallback(const std::function<void(const QString &)> &cb);
 
     // list_fov-circular.txt を探索・読込して視野円プリセットボタン群を再構築する
     void reloadFovPresets(const QString &ioDirectory, const QString &scriptDir);
@@ -39,6 +40,7 @@ private:
     LogCallback onLog_;
     bool domeMode_ = false;
     std::function<void(const QString &)> selectObjectCb_;
+    std::function<void(const QString &)> editFileCb_;
 
     QCheckBox *ngcCheck_ = nullptr;
     QCheckBox *icCheck_ = nullptr;
@@ -57,6 +59,7 @@ public:
     ObjectsPagePanel(int pageNumber, const LogCallback &onLog, QWidget *parent = nullptr);
 
     void setSelectObjectCallback(const std::function<void(const QString &)> &cb);
+    void setEditFileCallback(const std::function<void(const QString &)> &cb);
 
     // objects_*.txt を探索・読込して各セクションのボタン群を再構築する
     void reloadObjectFiles(const QString &ioDirectory, const QString &scriptDir);
@@ -69,6 +72,7 @@ private:
 
     LogCallback onLog_;
     std::function<void(const QString &)> selectObjectCb_;
+    std::function<void(const QString &)> editFileCb_;
     QVector<SectionWidgets> sections_;
 };
 

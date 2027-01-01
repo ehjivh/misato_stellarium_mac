@@ -17,6 +17,14 @@ constexpr const char *kKeyExternalEditor = "ui/externalEditor";
 constexpr const char *kKeyAppLanguage = "ui/appLanguage";
 constexpr const char *kKeyWindowSize = "ui/windowSize";
 
+// フェーズ4追加キー
+constexpr const char *kKeyUiLanguage = "ui/uiLanguage";
+constexpr const char *kKeySchedulerEnabled = "phase4/schedulerEnabled";
+constexpr const char *kKeyPrepareOnStartup = "phase4/prepareOnStartup";
+constexpr const char *kKeyManageStellariumProcess = "phase4/manageStellariumProcess";
+constexpr const char *kKeyStellariumExecutablePath = "phase4/stellariumExecutablePath";
+constexpr const char *kKeyBlackMaskSpec = "phase4/blackMaskSpec";
+
 quint16 readPort(const QSettings &settings, const char *key, quint16 fallback)
 {
     bool ok = false;
@@ -25,6 +33,15 @@ quint16 readPort(const QSettings &settings, const char *key, quint16 fallback)
         return fallback;
     }
     return static_cast<quint16>(value);
+}
+
+QString normalizeUiLanguage(const QString &raw)
+{
+    const QString lowered = raw.trimmed().toLower();
+    if (lowered == QLatin1String("en")) {
+        return QStringLiteral("en");
+    }
+    return QStringLiteral("ja");
 }
 
 } // namespace
@@ -89,6 +106,15 @@ AppSettingsData AppSettingsStore::loadFrom(QSettings &settings, const QString &d
         data.windowSize = size;
     }
 
+    // フェーズ4追加項目（既存設定ファイルに無い場合は既定値へフォールバック）
+    data.uiLanguage = normalizeUiLanguage(
+        settings.value(QLatin1String(kKeyUiLanguage), data.uiLanguage).toString());
+    data.schedulerEnabled = settings.value(QLatin1String(kKeySchedulerEnabled), false).toBool();
+    data.prepareOnStartup = settings.value(QLatin1String(kKeyPrepareOnStartup), false).toBool();
+    data.manageStellariumProcess = settings.value(QLatin1String(kKeyManageStellariumProcess), false).toBool();
+    data.stellariumExecutablePath = settings.value(QLatin1String(kKeyStellariumExecutablePath), QString()).toString().trimmed();
+    data.blackMaskSpec = settings.value(QLatin1String(kKeyBlackMaskSpec), QString()).toString().trimmed();
+
     return data;
 }
 
@@ -106,6 +132,13 @@ void AppSettingsStore::saveTo(QSettings &settings, const AppSettingsData &data)
     if (data.windowSize.isValid()) {
         settings.setValue(QLatin1String(kKeyWindowSize), data.windowSize);
     }
+
+    settings.setValue(QLatin1String(kKeyUiLanguage), normalizeUiLanguage(data.uiLanguage));
+    settings.setValue(QLatin1String(kKeySchedulerEnabled), data.schedulerEnabled);
+    settings.setValue(QLatin1String(kKeyPrepareOnStartup), data.prepareOnStartup);
+    settings.setValue(QLatin1String(kKeyManageStellariumProcess), data.manageStellariumProcess);
+    settings.setValue(QLatin1String(kKeyStellariumExecutablePath), data.stellariumExecutablePath.trimmed());
+    settings.setValue(QLatin1String(kKeyBlackMaskSpec), data.blackMaskSpec.trimmed());
 }
 
 } // namespace isc

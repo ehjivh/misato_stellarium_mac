@@ -230,7 +230,13 @@ ObjectsPanel::ObjectsPanel(StellariumClient *client, const LogCallback &onLog, Q
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("編集"), onLog_, this, QStringLiteral("視野円 編集"), 4));
+        row->addWidget(makeWiredButton(QStringLiteral("編集"), [this]() {
+            if (editFileCb_) {
+                editFileCb_(QStringLiteral("list_fov-circular.txt"));
+            } else if (onLog_) {
+                onLog_(QStringLiteral("編集コールバック未設定: list_fov-circular.txt"));
+            }
+        }, this));
         row->addWidget(makeWiredButton(QStringLiteral("Off"), [this]() {
             if (client_) client_->sendDirectCode(QStringLiteral("SpecialMarkersMgr.setFlagFOVCircularMarker(false)"));
         }, this));
@@ -269,6 +275,11 @@ void ObjectsPanel::setSelectedObjectName(const QString &name)
 void ObjectsPanel::setSelectObjectCallback(const std::function<void(const QString &)> &cb)
 {
     selectObjectCb_ = cb;
+}
+
+void ObjectsPanel::setEditFileCallback(const std::function<void(const QString &)> &cb)
+{
+    editFileCb_ = cb;
 }
 
 void ObjectsPanel::clearFovPresetsContainer()
@@ -355,8 +366,14 @@ ObjectsPagePanel::ObjectsPagePanel(int pageNumber, const LogCallback &onLog, QWi
         auto *headerRow = new QHBoxLayout();
         headerRow->setSpacing(4);
         headerRow->addWidget(makeSectionHeader(sectionTitles.at(i), this), 1);
-        headerRow->addWidget(makeStubButton(QStringLiteral("編集"), onLog_, this,
-                                            QStringLiteral("%1 編集").arg(sectionTitles.at(i)), 4));
+        const QString fileName = files.at(i);
+        headerRow->addWidget(makeWiredButton(QStringLiteral("編集"), [this, fileName]() {
+            if (editFileCb_) {
+                editFileCb_(fileName);
+            } else if (onLog_) {
+                onLog_(QStringLiteral("編集コールバック未設定: %1").arg(fileName));
+            }
+        }, this));
         layout->addLayout(headerRow);
 
         auto *container = new QWidget(this);
@@ -373,6 +390,11 @@ ObjectsPagePanel::ObjectsPagePanel(int pageNumber, const LogCallback &onLog, QWi
 void ObjectsPagePanel::setSelectObjectCallback(const std::function<void(const QString &)> &cb)
 {
     selectObjectCb_ = cb;
+}
+
+void ObjectsPagePanel::setEditFileCallback(const std::function<void(const QString &)> &cb)
+{
+    editFileCb_ = cb;
 }
 
 void ObjectsPagePanel::reloadObjectFiles(const QString &ioDirectory, const QString &scriptDir)

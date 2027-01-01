@@ -23,6 +23,20 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Host モード起動時に ISC Info Server（8091）を自動起動するかどうか
     var autoStartInfoServer: Bool
 
+    // フェーズ4追加設定（安全側既定値：常駐・プロセス管理・config.ini書換は既定 OFF）
+    /// UI 表示言語（"ja" / "en"、Stellarium の appLanguage とは別）
+    var uiLanguage: String
+    /// 内蔵常駐スケジューラ（0.25秒周期）の有効化フラグ
+    var schedulerEnabled: Bool
+    /// 起動時に config.ini 準備処理を実行するかどうか
+    var prepareOnStartup: Bool
+    /// Stellarium プロセスの起動・終了管理を有効にするかどうか
+    var manageStellariumProcess: Bool
+    /// Stellarium 実行ファイルパス（空=/Applications/Stellarium.app/Contents/MacOS/stellarium）
+    var stellariumExecutablePath: String
+    /// 黒マスク指定（"w,h,x,y"）
+    var blackMaskSpec: String
+
     /// macOS における Stellarium 入出力ディレクトリ既定値（system-proc.tcl 互換）
     static var defaultStellariumIODirectoryPath: String {
         FileManager.default.homeDirectoryForCurrentUser
@@ -42,7 +56,13 @@ struct AppSettings: Codable, Equatable, Sendable {
         useLargeGUI: false,
         useExternalEditor: true,
         appLanguage: "ja_JP",
-        autoStartInfoServer: true
+        autoStartInfoServer: true,
+        uiLanguage: "ja",
+        schedulerEnabled: false,
+        prepareOnStartup: false,
+        manageStellariumProcess: false,
+        stellariumExecutablePath: "",
+        blackMaskSpec: ""
     )
 
     init(
@@ -54,7 +74,13 @@ struct AppSettings: Codable, Equatable, Sendable {
         useLargeGUI: Bool,
         useExternalEditor: Bool,
         appLanguage: String,
-        autoStartInfoServer: Bool
+        autoStartInfoServer: Bool,
+        uiLanguage: String = "ja",
+        schedulerEnabled: Bool = false,
+        prepareOnStartup: Bool = false,
+        manageStellariumProcess: Bool = false,
+        stellariumExecutablePath: String = "",
+        blackMaskSpec: String = ""
     ) {
         self.stellariumBaseURL = stellariumBaseURL
         self.infoServerPort = infoServerPort
@@ -65,6 +91,12 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.useExternalEditor = useExternalEditor
         self.appLanguage = appLanguage
         self.autoStartInfoServer = autoStartInfoServer
+        self.uiLanguage = Phase4Commands.normalizeUILanguage(uiLanguage)
+        self.schedulerEnabled = schedulerEnabled
+        self.prepareOnStartup = prepareOnStartup
+        self.manageStellariumProcess = manageStellariumProcess
+        self.stellariumExecutablePath = stellariumExecutablePath
+        self.blackMaskSpec = blackMaskSpec
     }
 
     /// 将来フェーズで設定項目が増減しても既存 settings.json を安全に読めるようにする
@@ -80,5 +112,12 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.useExternalEditor = try container.decodeIfPresent(Bool.self, forKey: .useExternalEditor) ?? fallback.useExternalEditor
         self.appLanguage = try container.decodeIfPresent(String.self, forKey: .appLanguage) ?? fallback.appLanguage
         self.autoStartInfoServer = try container.decodeIfPresent(Bool.self, forKey: .autoStartInfoServer) ?? fallback.autoStartInfoServer
+        let decodedUILang = try container.decodeIfPresent(String.self, forKey: .uiLanguage) ?? fallback.uiLanguage
+        self.uiLanguage = Phase4Commands.normalizeUILanguage(decodedUILang)
+        self.schedulerEnabled = try container.decodeIfPresent(Bool.self, forKey: .schedulerEnabled) ?? fallback.schedulerEnabled
+        self.prepareOnStartup = try container.decodeIfPresent(Bool.self, forKey: .prepareOnStartup) ?? fallback.prepareOnStartup
+        self.manageStellariumProcess = try container.decodeIfPresent(Bool.self, forKey: .manageStellariumProcess) ?? fallback.manageStellariumProcess
+        self.stellariumExecutablePath = try container.decodeIfPresent(String.self, forKey: .stellariumExecutablePath) ?? fallback.stellariumExecutablePath
+        self.blackMaskSpec = try container.decodeIfPresent(String.self, forKey: .blackMaskSpec) ?? fallback.blackMaskSpec
     }
 }

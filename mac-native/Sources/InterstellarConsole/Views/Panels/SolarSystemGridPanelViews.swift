@@ -84,7 +84,7 @@ struct SolarSystemPanelView: View {
                     }
                 }
 
-                ISCSectionBanner("軌道", large: large)
+                ISCSectionBanner(viewModel.tr("軌道"), large: large)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 3) {
                         actionButton("Unset") {
@@ -162,7 +162,7 @@ struct SolarSystemPanelView: View {
                     }
                 }
 
-                ISCSectionBanner("天体 表示サイズ", large: large)
+                ISCSectionBanner(viewModel.tr("天体 表示サイズ"), large: large)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 3) {
                         actionButton("惑1x") { applyPlanetScale(1.0, enabled: false) }
@@ -211,9 +211,9 @@ struct SolarSystemPanelView: View {
                     }
                 }
 
-                ISCSectionBanner("名称個別", large: large)
+                ISCSectionBanner(viewModel.tr("名称個別"), large: large)
                 HStack(spacing: 4) {
-                    actionButton("全Off") {
+                    actionButton(viewModel.tr("全Off")) {
                         viewModel.updateStarLabels(
                             show: false,
                             keys: StellariumCommands.starLabelGroupKeys("solarsystem")
@@ -303,7 +303,7 @@ struct SolarSystemPanelView: View {
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 3) {
-            Text(label)
+            Text(viewModel.tr(label))
                 .font(ISCTheme.smallFont(large: large))
                 .foregroundColor(ISCTheme.labelForeground)
                 .frame(minWidth: 70, alignment: .leading)
@@ -416,7 +416,7 @@ struct GridLinesPanelView: View {
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 3) {
-            Text(label)
+            Text(viewModel.tr(label))
                 .font(ISCTheme.smallFont(large: large))
                 .foregroundColor(ISCTheme.labelForeground)
                 .frame(minWidth: 78, alignment: .leading)

@@ -70,8 +70,12 @@ UI と機能は Tcl 版と同等を目指す。既存の Tcl 版（`interstellar
 2. `Services/StellariumClient.swift` / `ViewModels/AppViewModel.swift`：8091 GET ヘルパー、サイレントポーリング、カウンタ書出、フラグファイル管理、Host 時 `list_sky-image.txt` コピー、Finder 起動
 3. `Views/Panels/DatePanelView.swift` / `Views/Panels/MediaPanelView.swift`：`date-gui.tcl` / `media-gui.tcl` 準拠のシート UI（スタブ2ファイルを置換）。常駐スケジューラ本体とグリッド自動更新 `.ssc` 4 本はフェーズ4／正本不在のため対象外
 
-### フェーズ4：スケジューラ、リモート、Dome モードの詳細
-`isc-scheduler.tcl` 相当、Remote モード、Dome モード固有処理、仕上げ。
+### フェーズ4（完了）：スケジューラ、リモート、Dome モードの詳細
+1. `Services/Phase4Commands.swift`（`Foundation` のみ）：`config.ini` 差分追記・冪等変換、スケジューラ判定、`black-mask` / `date-monitor_conf.txt` / `list_host.txt` / `/new_remote_id` パース、Dome 方角コマンド生成、時計モード、日英辞書、macOS コマンド仕様生成
+2. `Services/Phase4Services.swift`（`AppKit` + `Foundation`）：`IscScheduler`、`StellariumPreparer`、`ProcessControl`、`EditorService` / 内蔵 `NSTextView` エディタ、`ClockWindowController`、`BlackMaskWindowController`
+3. `Views/Panels/Phase4Sheets.swift`：`StandbyExitMenuSheet`、`RemoteHostSelectionSheet`、`WindowCloseInterceptor`
+4. 安全側既定（Qt 版同一）：`schedulerEnabled=false`、`prepareOnStartup=false`、`manageStellariumProcess=false`、`uiLanguage="ja"`、`stellariumExecutablePath=""`、`blackMaskSpec=""`
+5. `DatePanelView` の遅延カウンタ（`== 2`）でグリッド更新 `.ssc` 4 本を結線。各パネルの編集ボタン・Dome 方角切替・時計・待機/終了メニュー・Remote 接続先/ID/追従・日英切替を実結線
 
 ## 7. 制約
 

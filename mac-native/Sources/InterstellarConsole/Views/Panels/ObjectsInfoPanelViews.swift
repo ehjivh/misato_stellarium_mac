@@ -48,7 +48,7 @@ struct ObjectsControlPanelView: View {
     var body: some View {
         ISCLabelFrame("Objects", large: large, expandsHeight: true) {
             VStack(alignment: .leading, spacing: 5) {
-                ISCSectionBanner("星雲/星団 一覧", large: large)
+                ISCSectionBanner(viewModel.tr("星雲/星団 一覧"), large: large)
                 row("位置表示") {
                     actionButton("ON") {
                         viewModel.sendDirectLines([
@@ -105,7 +105,7 @@ struct ObjectsControlPanelView: View {
                     }
                 }
 
-                ISCSectionBanner("天体 個別", large: large)
+                ISCSectionBanner(viewModel.tr("天体 個別"), large: large)
                 row("写真表示") {
                     actionButton("Off") { viewModel.runScript("unsetDSOImages.ssc") }
                     actionButton("ON") { viewModel.runScript("setDSOImages.ssc") }
@@ -122,7 +122,7 @@ struct ObjectsControlPanelView: View {
                     actionButton("SET") { viewModel.selectObject(viewModel.selectedObjectText) }
                 }
 
-                ISCSectionBanner("移動&ズーム(度)", large: large)
+                ISCSectionBanner(viewModel.tr("移動&ズーム(度)"), large: large)
                 LazyVGrid(
                     columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 5),
                     spacing: 3
@@ -132,7 +132,7 @@ struct ObjectsControlPanelView: View {
                             viewModel.enqueueCommands(
                                 StellariumCommands.dsoZoomCommands(
                                     fovLabel: degree,
-                                    isDomeMode: viewModel.activeMode.isDomeMode
+                                    isDomeMode: viewModel.isEffectiveDomeMode
                                 )
                             )
                         }
@@ -147,9 +147,13 @@ struct ObjectsControlPanelView: View {
                     }
                 }
 
-                ISCSectionBanner("視野円(度)", large: large)
+                ISCSectionBanner(viewModel.tr("視野円(度)"), large: large)
                 HStack(spacing: 3) {
-                    stubButton("編集", label: "視野円 編集", phase: 4)
+                    if viewModel.activeMode.isHostMode {
+                        actionButton(viewModel.tr("編集")) {
+                            _ = viewModel.openEditableFile("list_fov-circular.txt")
+                        }
+                    }
                     actionButton("Off") {
                         viewModel.sendDirect("SpecialMarkersMgr.setFlagFOVCircularMarker(false)")
                     }
@@ -226,7 +230,7 @@ struct ObjectsControlPanelView: View {
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 3) {
-            Text(label)
+            Text(viewModel.tr(label))
                 .font(ISCTheme.smallFont(large: large))
                 .foregroundColor(ISCTheme.labelForeground)
                 .frame(minWidth: 74, alignment: .leading)
@@ -246,19 +250,6 @@ struct ObjectsControlPanelView: View {
                 )
             )
     }
-
-    private func stubButton(_ title: String, label: String, phase: Int) -> some View {
-        Button(title) {
-            viewModel.reportUnimplementedFeature(label, phase: phase)
-        }
-        .buttonStyle(
-            ISCButtonStyle(
-                font: ISCTheme.smallFont(large: large),
-                horizontalPadding: 5,
-                verticalPadding: 2
-            )
-        )
-    }
 }
 
 /// misato-gui.tcl の .lf_dso_p1 / .lf_dso_p2（Objects 1 / Objects 2）
@@ -276,8 +267,8 @@ struct ObjectsListPanelView: View {
                         HStack(spacing: 6) {
                             ISCSectionBanner(section.name, large: large)
                             if viewModel.activeMode.isHostMode {
-                                Button("編集") {
-                                    viewModel.reportUnimplementedFeature("\(section.file) 編集", phase: 4)
+                                Button(viewModel.tr("編集")) {
+                                    _ = viewModel.openEditableFile(section.file)
                                 }
                                 .buttonStyle(
                                     ISCButtonStyle(
@@ -364,7 +355,7 @@ struct ObjectInfoPanelView: View {
                         )
                     )
 
-                    Button("クリップボードへコピー") {
+                    Button(viewModel.tr("クリップボードへコピー")) {
                         viewModel.copyObjectInfoToClipboard()
                     }
                     .buttonStyle(
@@ -385,7 +376,7 @@ struct ObjectInfoPanelView: View {
                 }
 
                 // ステータス要約
-                ISCSectionBanner("main/status 要約", large: large)
+                ISCSectionBanner(viewModel.tr("main/status 要約"), large: large)
                 if let status = viewModel.lastStatus {
                     VStack(alignment: .leading, spacing: 2) {
                         infoLine("ローカル時刻", status.time?.local ?? "-")
@@ -405,7 +396,7 @@ struct ObjectInfoPanelView: View {
                 }
 
                 // selectioninfo（HTML 整形済みプレーンテキスト）
-                ISCSectionBanner("selectioninfo（整形済み）", large: large)
+                ISCSectionBanner(viewModel.tr("selectioninfo（整形済み）"), large: large)
                 ScrollView {
                     let formatted = viewModel.formattedSelectionInfo
                     Text(formatted.isEmpty ? "（未取得または未選択）" : formatted)
@@ -424,7 +415,7 @@ struct ObjectInfoPanelView: View {
                 )
 
                 // 生 JSON
-                ISCSectionBanner("生 JSON（GET /api/main/status）", large: large)
+                ISCSectionBanner(viewModel.tr("生 JSON（GET /api/main/status）"), large: large)
                 ScrollView {
                     Text(viewModel.rawStatusJSON.isEmpty ? "（未取得）" : viewModel.rawStatusJSON)
                         .font(ISCTheme.codeFont(large: large))
@@ -442,7 +433,7 @@ struct ObjectInfoPanelView: View {
                 )
 
                 // 内部ログ
-                ISCSectionBanner("アプリ動作ログ", large: large)
+                ISCSectionBanner(viewModel.tr("アプリ動作ログ"), large: large)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(Array(viewModel.logEntries.enumerated()), id: \.offset) { _, line in

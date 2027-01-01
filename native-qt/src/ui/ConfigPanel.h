@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/AppSettings.h"
+#include "core/Phase4Commands.h"
 #include "ui/PanelHelpers.h"
 
 #include <QGroupBox>
@@ -27,6 +28,18 @@ public:
     void setViewStateCallbacks(const std::function<void(double, double, double)> &onViewChanged);
     void setViewState(double fov, double alt, double az);
 
+    // フェーズ4: ファイル編集・フォルダ・明示操作コールバック
+    void setEditFileCallback(const std::function<void(const QString &fileName)> &cb);
+    void setOpenFolderCallback(const std::function<void()> &cb);
+    void setPrepareConfigCallback(const std::function<void()> &cb);
+    void setLaunchStellariumCallback(const std::function<void()> &cb);
+    void setKillStellariumCallback(const std::function<void()> &cb);
+    void setWindowControlCallback(const std::function<void(phase4::WindowAction)> &cb);
+    void setToggleBlackMaskCallback(const std::function<void()> &cb);
+    void setSyncHostModeCallback(const std::function<void()> &cb);
+
+    void setUiLanguageSelection(const QString &uiLang);
+
     void loadSettings(const AppSettingsData &data);
     void applyFormTo(AppSettingsData &data) const;
 
@@ -38,7 +51,16 @@ private:
     void notifyViewChanged();
 
     StellariumClient *client_ = nullptr;
+    LogCallback onLog_;
     std::function<void(double, double, double)> viewChangedCb_;
+    std::function<void(const QString &)> editFileCb_;
+    std::function<void()> openFolderCb_;
+    std::function<void()> prepareConfigCb_;
+    std::function<void()> launchStellariumCb_;
+    std::function<void()> killStellariumCb_;
+    std::function<void(phase4::WindowAction)> windowControlCb_;
+    std::function<void()> toggleBlackMaskCb_;
+    std::function<void()> syncHostModeCb_;
 
     QLineEdit *gammaEdit_ = nullptr;
     QComboBox *projectionCombo_ = nullptr;
@@ -55,6 +77,14 @@ private:
     QLineEdit *ioDirEdit_ = nullptr;
     QComboBox *modeCombo_ = nullptr;
     QCheckBox *largeGuiCheck_ = nullptr;
+
+    // フェーズ4設定UI
+    QComboBox *uiLangCombo_ = nullptr;
+    QCheckBox *schedulerEnabledCheck_ = nullptr;
+    QCheckBox *prepareOnStartupCheck_ = nullptr;
+    QCheckBox *manageStellariumCheck_ = nullptr;
+    QLineEdit *stellariumExeEdit_ = nullptr;
+    QLineEdit *blackMaskSpecEdit_ = nullptr;
 };
 
 } // namespace isc::ui

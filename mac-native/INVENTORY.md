@@ -9,7 +9,7 @@
 - **フェーズ1で対応（骨格）**：UI 配置または起動分岐・型定義のみ実装済み、実処理結線や詳細動作は次フェーズ以降
 - **未対応（フェーズ2）**：Selection 系コントロールと主要 `.ssc` の結線
 - **未対応（フェーズ3）**：`date-gui.tcl` / `media-gui.tcl` の同等実装
-- **未対応（フェーズ4）**：`isc-scheduler.tcl` 相当、Remote モード詳細、Dome モード固有処理、プロセス管理・仕上げ
+- **フェーズ4で対応**：`isc-prepare` / `isc-scheduler` / `date-monitor` / `black-mask` 相当、プロセス・ウィンドウ制御、内蔵/外部エディタ連携、グリッド更新 4 本、待機・終了メニュー、Remote モード詳細、Dome 方角切替、日英 UI 切替
 
 ---
 
@@ -18,23 +18,23 @@
 | Tcl ファイル | 行数 / 概要 | ネイティブ版の対応先 | 対応状況 |
 | --- | --- | --- | --- |
 | `misato-gui.tcl` | 6,581行 / 94 proc。メイン GUI（タブ・パネル・`.ssc` 呼出・ダイアログ） | `Views/MainWindowView.swift`, `Views/Panels/*`, `Services/StellariumClient.swift` | フェーズ1で対応（骨格）→ 詳細結線はフェーズ2/4 |
-| `date-gui.tcl` | 2,177行 / 18 proc。日時表示・変更・惑星出入時刻・スケジューラ制御 | `Views/Panels/DatePanelView.swift`, `Services/DateMediaCommands.swift` | フェーズ3で対応（グリッド自動更新4本・常駐スケジューラ本体は未対応） |
-| `media-gui.tcl` | 431行 / 8 proc。Sky Image 一覧の読込・表示/非表示・Solo・編集 | `Views/Panels/MediaPanelView.swift`, `Services/DateMediaCommands.swift` | フェーズ3で対応（`編集` はフェーズ4スタブ） |
+| `date-gui.tcl` | 2,177行 / 18 proc。日時表示・変更・惑星出入時刻・スケジューラ制御 | `Views/Panels/DatePanelView.swift`, `Services/DateMediaCommands.swift` | フェーズ3/4で対応（グリッド更新4本・編集・内蔵スケジューラ連動済み） |
+| `media-gui.tcl` | 431行 / 8 proc。Sky Image 一覧の読込・表示/非表示・Solo・編集 | `Views/Panels/MediaPanelView.swift`, `Services/DateMediaCommands.swift` | フェーズ3/4で対応（編集・終了時追跡解除済み） |
 | `iscserv.tcl` | 195行。HTTP 8091 サーバ（結果ファイル配信、`/`、`/new_remote_id`） | `Services/ISCInfoServer.swift` | フェーズ1で対応 |
 | `exec_iscserv.tcl` | 23行。既存 `tclsh` 停止後に `iscserv.tcl 8091` を起動 | アプリ内組み込みサーバとして自動起動（独立プロセス不要） | フェーズ1で対応（設計統合） |
 | `base-proc.tcl` | 344行。ファイル I/O、HTTP GET/POST、`selectioninfo` 取得・HTML 整形 | `Services/StellariumClient.swift`, `Services/SettingsStore.swift`（HTML 整形はフェーズ2） | フェーズ1で対応（HTTP 基盤） / 情報整形は未対応（フェーズ2） |
-| `isc-proc.tcl` | 500行。スプラッシュ名、`isc_dialog`、内蔵テキストエディタ | SwiftUI シート/アラート/`TextEditor`（エディタ機能は後続フェーズ） | 未対応（フェーズ2〜3） |
-| `local-config.tcl` | 468行。言語読込・フォント・色定義・スケーリング・ボタンラッパー | `Theme/ISCTheme.swift`, `Models/AppSettings.swift` | フェーズ1で対応（色・テーマ定義） / 多言語切替は未対応（フェーズ4） |
-| `system-proc.tcl` | 284行。URL 定数、OS 判定、Stellarium パス/IO ディレクトリ、プロセス/ウィンドウ制御 | `Models/AppSettings.swift`, `Services/StellariumClient.swift`（プロセス制御はフェーズ4） | フェーズ1で対応（パス・URL） / 制御系は未対応（フェーズ4） |
-| `exec_isc.tcl` | 338行。ランチャー（引数解析、`config.ini` 準備、サーバ/スケジューラ/Stellarium 起動） | `Models/LaunchMode.swift`（`LaunchOptions`）, `App/ISCApp.swift`（プロセス起動はフェーズ4） | フェーズ1で対応（引数骨格） / 起動管理は未対応（フェーズ4） |
-| `isc-prepare.tcl` | 294行。`config.ini` 更新と `stellarium_version.isc.txt` 書き出し | サービス層へ移植予定（設定ファイル書込はフェーズ4） | 未対応（フェーズ4） |
-| `isc-scheduler.tcl` | 115行。フラグファイル監視（0.25秒周期）と `.ssc` 自動実行 | バックグラウンドタスクへ移植予定 | 未対応（フェーズ4） |
-| `date-monitor.tcl` | 761行。ドーム/FHD 向け時計オーバーレイ表示 | 専用オーバーレイ `NSWindow` として移植予定 | 未対応（フェーズ4） |
-| `black-mask.tcl` | 141行。指定座標の黒マスク最前面ウィンドウ（Stellarium 監視付） | 専用 `NSWindow` として移植予定 | 未対応（フェーズ4） |
-| `splash.tcl` | 113行。スプラッシュ表示（Ver.1.4 以降は `isc_dialog` へ統合され未使用） | macOS ネイティブ起動のため原則不要 | 未対応（廃止候補・フェーズ4で要否判断） |
+| `isc-proc.tcl` | 500行。スプラッシュ名、`isc_dialog`、内蔵テキストエディタ | `Services/Phase4Services.swift`（`BuiltinTextEditorWindowController` / `EditorService`） | フェーズ4で対応（内蔵 `NSTextView` エディタ・未保存確認・⌘S） |
+| `local-config.tcl` | 468行。言語読込・フォント・色定義・スケーリング・ボタンラッパー | `Theme/ISCTheme.swift`, `Models/AppSettings.swift`, `Services/Phase4Commands.swift` | フェーズ4で対応（主要ラベル日英切替・辞書外は日本語のまま） |
+| `system-proc.tcl` | 284行。URL 定数、OS 判定、Stellarium パス/IO ディレクトリ、プロセス/ウィンドウ制御 | `Models/AppSettings.swift`, `Services/StellariumClient.swift`, `Services/Phase4Services.swift` | フェーズ4で対応（`pkill -x stellarium` / `osascript` / `open -a TextEdit`） |
+| `exec_isc.tcl` | 338行。ランチャー（引数解析、`config.ini` 準備、サーバ/スケジューラ/Stellarium 起動） | `Models/LaunchMode.swift`, `App/ISCApp.swift`, `Services/Phase4Services.swift` | フェーズ4で対応（安全側既定 OFF、引数・ボタンで明示実行） |
+| `isc-prepare.tcl` | 294行。`config.ini` 更新と `stellarium_version.isc.txt` 書き出し | `Services/Phase4Commands.swift`, `Services/Phase4Services.swift`（`StellariumPreparer`） | フェーズ4で対応（不足項目のみ追記・冪等・初回バックアップ） |
+| `isc-scheduler.tcl` | 115行。フラグファイル監視（0.25秒周期）と `.ssc` 自動実行 | `Services/Phase4Services.swift`（`IscScheduler`） | フェーズ4で対応（既定 OFF、開始時既存フラグ不削除） |
+| `date-monitor.tcl` | 761行。ドーム/FHD 向け時計オーバーレイ表示 | `Services/Phase4Services.swift`（`ClockWindowController`） | フェーズ4で対応（影省略・`source` 無視・PC 時刻フォールバック） |
+| `black-mask.tcl` | 141行。指定座標の黒マスク最前面ウィンドウ（Stellarium 監視付） | `Services/Phase4Services.swift`（`BlackMaskWindowController`） | フェーズ4で対応（3 回連続失敗で自動クローズ） |
+| `splash.tcl` | 113行。スプラッシュ表示（Ver.1.4 以降は `isc_dialog` へ統合され未使用） | macOS ネイティブ起動のため不要 | 廃止（対象外） |
 | `create_star-labels_csv.tcl` | 90行。開発用 CSV 出力スクリプト（多言語天体名ダンプ） | アプリ本体対象外（開発用ユーティリティ） | 未対応（対象外） |
-| `transl.ja.tcl` | 372行。日本語 UI 文字列辞書 | フェーズ1は日本語直書き、後続で String Catalog 化 | フェーズ1で対応（日本語ラベル） / 辞書化は未対応（フェーズ4） |
-| `transl.en.tcl` | 372行 相当。英語 UI 文字列辞書 | String Catalog（`en` / `ja`）化予定 | 未対応（フェーズ4） |
+| `transl.ja.tcl` | 372行。日本語 UI 文字列辞書 | `Services/Phase4Commands.swift`（双方向辞書） | フェーズ4で対応（主要ラベル） |
+| `transl.en.tcl` | 372行 相当。英語 UI 文字列辞書 | `Services/Phase4Commands.swift`（双方向辞書） | フェーズ4で対応（主要ラベル、辞書外は日本語のまま） |
 
 ---
 
@@ -44,20 +44,20 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 
 | 起動モード | Tcl 版の指定・挙動 | ネイティブ版指定 | タイトル/接続/UI の差異 | 対応状況 |
 | --- | --- | --- | --- | --- |
-| **Navigator** | `exec_isc.tcl -navi` → `misato-gui.tcl -host -navi -init` | `--mode navi` | Host 扱い。`flag_dome_mode = 0`。通常ウィンドウ起動。General の方角切替欄が `VIEW`（北/東/南/西/↑、初/−/+/←/→/↓）になる。GUI 欄に「終」ボタン表示。Normal GUI 既定 | フェーズ1で対応（モード切替・UI 切替・タイトル表示） / Stellarium 起動・初期化 `.ssc` は未対応（フェーズ4） |
-| **Dome** | `exec_isc.tcl -dome` → `misato-gui.tcl -host -dome -init`（任意で `-no-fullscreen` / `-black-mask`） | `--mode dome` | Host 扱い。`flag_dome_mode = 1`。フルスクリーン起動対象。General の方角切替欄が「方角切替（秒, ＜/＞）＋ `0/90/180/270`」になる。GUI 欄に「終」ボタン表示。時計（`date-monitor`）や黒マスク対象。Large GUI 既定 | フェーズ1で対応（モード切替・UI 切替・タイトル表示） / フルスクリーン・`date-monitor`・`black-mask`・`setFlagDomeMode.ssc` は未対応（フェーズ4） |
-| **GUI (Rescue)** | `exec_isc.tcl -gui-only -rescue` → `misato-gui.tcl -host - -rescue` | `--mode gui` | Host 扱い。Stellarium や `iscserv` の再起動を行わず既存 Stellarium に接続する救済起動。モード未確定時は起動後に Navi / Dome 選択（＋全終了ボタン）を表示 | フェーズ1で対応（モード切替・表示・既存接続前提・アプリ内モード切替） / 救済ダイアログと `exec_isc.tcl -kill` 相当は未対応（フェーズ4） |
-| **Remote** | `misato-gui.tcl`（`-host` なし） | `--mode remote` | 非 Host 扱い。接続先選択ダイアログ（`list_host.txt` + 直接入力 `http://...:8090,8091`）を表示。ISC Info Server の `/new_remote_id` から ID（1〜9）を取得し、`getCurrentSettings_<id>.ssc` を使う。GUI 欄の「終」ボタン非表示、編集/フォルダを開くボタン非表示、Large GUI 既定。ホスト側の `FlagDomeMode` に追従 | フェーズ1で対応（モード切替・接続先設定 UI・`終` ボタン非表示・タイトル表示・8091 `/new_remote_id` サーバ互換） / クライアント側 ID 取得・`list_host.txt` 読込・ホストモード自動追従・Remote 制限は未対応（フェーズ4） |
+| **Navigator** | `exec_isc.tcl -navi` → `misato-gui.tcl -host -navi -init` | `--mode navi` | Host 扱い。`flag_dome_mode = 0`。通常ウィンドウ起動。General の方角切替欄が `VIEW`（北/東/南/西/↑、初/−/+/←/→/↓）になる。GUI 欄に「終」ボタン表示。Normal GUI 既定 | フェーズ1/4で対応（モード切替・UI 切替・`manageStellariumProcess` 有効時の起動管理） |
+| **Dome** | `exec_isc.tcl -dome` → `misato-gui.tcl -host -dome -init`（任意で `-no-fullscreen` / `-black-mask`） | `--mode dome` | Host 扱い。`flag_dome_mode = 1`。フルスクリーン起動対象。General の方角切替欄が「方角切替（秒, ＜/＞）＋ `0/90/180/270`」になる。GUI 欄に「終」ボタン表示。時計（`date-monitor`）や黒マスク対象。Large GUI 既定 | フェーズ1/4で対応（フルスクリーン制御・方角切替・時計・黒マスク・`setFlagDomeMode.ssc`） |
+| **GUI (Rescue)** | `exec_isc.tcl -gui-only -rescue` → `misato-gui.tcl -host - -rescue` | `--mode gui` | Host 扱い。Stellarium や `iscserv` の再起動を行わず既存 Stellarium に接続する救済起動。モード未確定時は起動後に Navi / Dome 選択（＋全終了ボタン）を表示 | フェーズ1/4で対応（救済接続・モード切替・`--kill` 引数） / 起動時モード選択ダイアログ（`.dlg_selmode`）は未実装 |
+| **Remote** | `misato-gui.tcl`（`-host` なし） | `--mode remote` | 非 Host 扱い。接続先選択ダイアログ（`list_host.txt` + 直接入力 `http://...:8090,8091`）を表示。ISC Info Server の `/new_remote_id` から ID（1〜9）を取得し、`getCurrentSettings_<id>.ssc` を使う。GUI 欄の「終」ボタン非表示、編集/フォルダを開くボタン非表示、Large GUI 既定。ホスト側の `FlagDomeMode` に追従 | フェーズ1/4で対応（接続先選択シート・`list_host.txt`・`/new_remote_id` 取得・`FlagDomeMode` 追従） |
 
 ### 補助ランチャー引数（`exec_isc.tcl` / `exec-args.txt`）
 
 | 引数 | Tcl 版での役割 | ネイティブ版方針 | 対応状況 |
 | --- | --- | --- | --- |
-| `-kill` | Stellarium・ISC 全プロセス停止 | 終了メニュー / `--kill` 相当を検討 | 未対応（フェーズ4） |
-| `-no-fullscreen` | Dome モードでフルスクリーン無効化＋最大化 | `--no-fullscreen` オプションとして検討 | 未対応（フェーズ4） |
-| `-black-mask w,h,x,y` | 黒マスク最前面ウィンドウ表示 | `--black-mask` として検討 | 未対応（フェーズ4） |
-| `-lang ja\|en` / `isc-lang.txt` | UI 言語切替 | macOS 言語設定またはアプリ内設定へ統合 | 未対応（フェーズ4） |
-| `exec-args.txt` | 追加起動引数のファイル指定 | `AppSettings` 永続化へ統合（必要なら読込互換） | 未対応（フェーズ4） |
+| `-kill` | Stellarium・ISC 全プロセス停止 | `--kill`（`stellarium` のみ終了して自身も終了） | フェーズ4で対応（対象限定） |
+| `-no-fullscreen` | Dome モードでフルスクリーン無効化＋最大化 | `--no-fullscreen` オプション | フェーズ4で対応 |
+| `-black-mask w,h,x,y` | 黒マスク最前面ウィンドウ表示 | `--black-mask w,h,x,y` | フェーズ4で対応 |
+| `-lang ja\|en` / `isc-lang.txt` | UI 言語切替 | `--lang ja\|en`＋設定 `uiLanguage` | フェーズ4で対応（主要ラベル辞書） |
+| `exec-args.txt` | 追加起動引数のファイル指定 | `AppSettings` 永続化へ統合（必要なら読込互換） | 未実装 |
 
 ---
 
@@ -90,7 +90,7 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 
 | 要素 / ボタン | Tcl 変数・コールバック | 呼び出す `.ssc` / API | ネイティブ版配置 | 対応状況 |
 | --- | --- | --- | --- | --- |
-| `終`（Host のみ表示） | `exit_or_reboot` | `core.setMinFps(0.2)`, `getCurrentMinFps.ssc`, 待機メニュー（全終了/Navi-Dome切替/GUI再起動/Screen最小化/GUI最小化/戻る） | 上部左 `GUI` フレーム内（`remote` 時は非表示） | フェーズ1で対応（配置・モード連動表示切替） / 待機メニュー実処理は未対応（フェーズ4） |
+| `終`（Host のみ表示） | `exit_or_reboot` | `core.setMinFps(0.2)`, `getCurrentMinFps.ssc`, 待機メニュー（全終了/Navi-Dome切替/GUI再起動/Screen最小化/GUI最小化/戻る） | 上部左 `GUI` フレーム内（`remote` 時は非表示） | フェーズ4で対応（`StandbyExitMenuSheet`、MinFps 退避/復帰試行） |
 | `日時` | `open_date_gui .date_gui` | `date-gui.tcl` ウィンドウを開く | 上部左 `GUI` フレーム内（`DatePanelView` シート表示） | フェーズ3で対応 |
 | `Media` | `open_media_gui .media_gui 0` | `media-gui.tcl` ウィンドウを開く | 上部左 `GUI` フレーム内（`MediaPanelView` シート表示） | フェーズ3で対応 |
 | `Reload` | `reload_all_gui_params` | `getCurrentSettings_*.ssc` / `getCurrentMinFps.ssc` / `main/status` | 上部左 `GUI` フレーム内 | フェーズ1で対応（`GET /api/main/status` 実行へ結線） / 設定値同期は未対応（フェーズ2） |
@@ -123,10 +123,10 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 | 方角 | `ON`, `Off` | `setCardinal.ssc` / `setCardinalWithRuby.ssc`, `unsetCardinal.ssc` | `GeneralPanelView` | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
 | 風景（透） | `初`, 入力欄, `ON`, `Off` | `LandscapeMgr.setLandscapeTransparency`, `setFlagLandscape` | `GeneralPanelView` | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
 | 視点（Navi 時） | `北/東/南/西/↑`, `初期値/−/+/←/→/↓` | `StelMovementMgr.moveToAltAzi`, `zoomTo`, `localInitView.ssc` | `GeneralPanelView`（`mode != .dome`） | フェーズ1で対応（配置・モード切替） / 結線は未対応（フェーズ2） |
-| 方角切替（Dome 時） | 入力欄（秒）, `＜/＞`, `0/90/180/270` | `core.moveToAltAzi(..., azchange_duration)` | `GeneralPanelView`（`mode == .dome`） | フェーズ1で対応（配置・モード切替） / 結線は未対応（フェーズ4） |
+| 方角切替（Dome 時） | 入力欄（秒）, `＜/＞`, `0/90/180/270` | `core.moveToAltAzi(..., azchange_duration)` | `GeneralPanelView`（`isEffectiveDomeMode`） | フェーズ4で対応（0..99 クランプ・高度丸め・NaN 拒否） |
 | 場所 | 惑星 Combobox, 高 `初`+入力欄+`m`, 緯度 `初`+入力欄+`Ｓ/Ｎ`, 経度 `初`+入力欄+`Ｗ/Ｅ` | `core.setObserverLocation(...)` | `GeneralPanelView` | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
 | 最小FPS | `初`, 入力欄, `＜`, `＞`（±1.0） | `core.setMinFps(...)` | `GeneralPanelView` | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
-| 時計 | `Off`, `A`, `B`, `ON`, `調整` | `date-monitor.tcl` 起動/停止（PID 管理） | `GeneralPanelView` | フェーズ1で対応（配置骨格） / 実装は未対応（フェーズ4） |
+| 時計 | `Off`, `A`, `B`, `ON`, `調整` | `date-monitor.tcl` 起動/停止（PID 管理） | `GeneralPanelView` | フェーズ4で対応（`ClockWindowController`） |
 
 ### 4.3 `.lf_constel`（`Constellation` パネル）
 
@@ -227,7 +227,7 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 | Viewport X / Y | 各 `初`, 入力欄, `≪/<` / `>/≫`（±0.1, ±0.01） | `core.moveViewport` | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
 | View Altitude | `初`, 入力欄, `≪/<` / `>/≫`（±5.0, ±0.5） | `core.moveToAltAzi` | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
 | View Azimuth | `初`, 入力欄, `≪/<` / `>/≫`（±10.0, ±1.0） | `core.moveToAltAzi` | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
-| 設定ファイル編集 | `localConfig.ssc`, `localInitView.ssc`, `localInitLocation.ssc`, `localInitSettings.ssc`, `date-monitor_conf.txt`, `フォルダを開く` | テキストエディタ / Finder 起動 | フェーズ1で対応（配置骨格） / 起動結線は未対応（フェーズ4） |
+| 設定ファイル編集 | `localConfig.ssc`, `localInitView.ssc`, `localInitLocation.ssc`, `localInitSettings.ssc`, `date-monitor_conf.txt`, `フォルダを開く` | テキストエディタ / Finder 起動 | `ConfigurationPanelView` | フェーズ4で対応（`EditorService` / 内蔵 `NSTextView` / TextEdit / `NSWorkspace`） |
 | （ネイティブ固有）接続設定・モード | Stellarium URL, ISC Info Server ポート/ルートディレクトリ, 起動モード, Large GUI, 保存ボタン | `SettingsStore`（JSON 永続化） | フェーズ1で対応 |
 
 ### 4.10 下部バー（`.lf_codefield` / `.lf_options`）
@@ -236,20 +236,21 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 | --- | --- | --- | --- |
 | `Log / Send or Exec an SSC` | `Clr`, `Date`, `Doc`, 入力欄（ログ兼送信欄）, `EXEC` | `.ssc` で終わる場合は `POST /api/scripts/run`、それ以外は `POST /api/scripts/direct`（`~`→空白、`'`→`"` 変換はネイティブでは生送信または互換変換） | フェーズ1で対応（`Clr` / `Date` / `Doc` / `EXEC` 結線済み、`main/status` 疎通テストも利用可） |
 | `Options` | `Lang` Combobox（`ja_JP`, `KANA`, `en_US`, `fr_FR`, `es_ES`, `it_IT`, `pt_PT`, `de_DE`, `ru_RU`, `zh_TW`） | `core.setAppLanguage`（v0 系は `仮名` チェックボックス） | フェーズ1で対応（配置骨格） / 結線は未対応（フェーズ2） |
-| `Options` | `仮名` チェックボックス（major_ver <= 0 時） | `update_gui_label_supported_ruby` | 未対応（フェーズ4：Stellarium 25+ 主体なら不要か要確認） |
-| `Options` | `外部Editor` チェックボックス | `flag_external_editor` | フェーズ1で対応（永続化設定へ保持骨格） / 外部エディタ起動は未対応（フェーズ4） |
+| `Options` | `仮名` チェックボックス（major_ver <= 0 時） | `update_gui_label_supported_ruby` | 未実装（Stellarium 25+ 主体のため対象外） |
+| `Options` | `外部Editor` チェックボックス | `flag_external_editor` | フェーズ4で対応（ON=TextEdit / OFF=内蔵 `NSTextView` エディタ） |
+| `Options` | `UI言語` Picker（`ja` / `en`） | `transl.ja/en.tcl` 相当 | フェーズ4で対応（主要ラベル辞書、辞書外は日本語のまま） |
 
 ### 4.11 ダイアログ・サブ機能（`misato-gui.tcl` / `isc-proc.tcl`）
 
 | ダイアログ / 機能 | 概要 | 対応状況 |
 | --- | --- | --- |
-| リモート接続先選択（`.dlg_remote`） | `list_host.txt` 読込、直接入力（`http://<host>:8090,8091`）、Large GUI 選択、編集、キャンセル | 未対応（フェーズ4：フェーズ1は設定パネルと `--mode remote` で URL 指定可能） |
-| 動作モード/GUIサイズ選択（`.dlg_selmode`） | Navigation / Dome /（Rescue 時）全終了、Large GUI チェック | 未対応（フェーズ4） |
-| Standby / Exit メニュー（`.dlg_stdby_mode`） | 省電力待機（MinFps=0.2）、全終了、Navi/Dome 切替、GUI 再起動、Screen 最小化、GUI 最小化、戻る | 未対応（フェーズ4） |
-| 非常用終了メニュー（`urgent_exit_or_reboot`） | メインウィンドウ閉じるボタン押下時のメニュー | 未対応（フェーズ4） |
-| 全初期化進捗ダイアログ | `send_ssc_to_initialize_all` の 5段階進捗表示 | 未対応（フェーズ2〜4） |
-| 接続エラー/上限超過/NaN 再試行ダイアログ | `iscserv` / Stellarium 未接続、Remote ID 上限、Alt/Az NaN 再試行 | 未対応（フェーズ4：フェーズ1はログ欄へエラー表示） |
-| 内蔵テキストエディタ（`open_isc_text_editor`） | 保存確認、変更フラグ、Ctrl+S | 未対応（フェーズ3〜4） |
+| リモート接続先選択（`.dlg_remote`） | `list_host.txt` 読込、直接入力（`http://<host>:8090,8091`）、Large GUI 選択、編集、キャンセル | フェーズ4で対応（`RemoteHostSelectionSheet`） |
+| 動作モード/GUIサイズ選択（`.dlg_selmode`） | Navigation / Dome /（Rescue 時）全終了、Large GUI チェック | 未実装（`--mode` または設定タブで切替） |
+| Standby / Exit メニュー（`.dlg_stdby_mode`） | 省電力待機（MinFps=0.2）、全終了、Navi/Dome 切替、GUI 再起動、Screen 最小化、GUI 最小化、戻る | フェーズ4で対応（`StandbyExitMenuSheet`） |
+| 非常用終了メニュー（`urgent_exit_or_reboot`） | メインウィンドウ閉じるボタン押下時のメニュー | フェーズ4で対応（`WindowCloseInterceptor` + `ISCAppDelegate.applicationShouldTerminate`） |
+| 全初期化進捗ダイアログ | `send_ssc_to_initialize_all` の 5段階進捗表示 | 未実装 |
+| 接続エラー/上限超過/NaN 再試行ダイアログ | `iscserv` / Stellarium 未接続、Remote ID 上限、Alt/Az NaN 再試行 | 未実装（ログ出力で代替） |
+| 内蔵テキストエディタ（`open_isc_text_editor`） | 保存確認、変更フラグ、Ctrl+S | フェーズ4で対応（`BuiltinTextEditorWindowController`、⌘S・未保存確認） |
 
 ---
 
@@ -257,12 +258,12 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 
 | labelframe / ブロック | 要素・機能 | 使用 `.ssc` / データファイル | 対応状況 |
 | --- | --- | --- | --- |
-| `Date Time Info`（`.lf_dateinfo`） | スクリーン日時、場所（惑星/経度/緯度/標高）、スクリーンUTC、太陽（出/没）、天文薄明（始/終）、月（月齢/出/没） | `_tmp_SunPlanetsTime.isc.txt`, `_tmp_MoonTime.isc.txt`, `getMoonTime.ssc`, `getSunPlanetsTime.ssc`, `_tmp_count_*.isc.txt`, `GET /api/main/status` | フェーズ3で対応（グリッド自動更新 `.ssc` 4本は正本不在のため未結線） |
+| `Date Time Info`（`.lf_dateinfo`） | スクリーン日時、場所（惑星/経度/緯度/標高）、スクリーンUTC、太陽（出/没）、天文薄明（始/終）、月（月齢/出/没） | `_tmp_SunPlanetsTime.isc.txt`, `_tmp_MoonTime.isc.txt`, `getMoonTime.ssc`, `getSunPlanetsTime.ssc`, `_tmp_count_*.isc.txt`, `GET /api/main/status` | フェーズ3/4で対応（遅延カウンタ `== 2` でグリッド更新 `.ssc` 4 本も結線） |
 | `Set Date Time`（`.lf_setdate`） | `即送信` チェック、`SEND`、`取消`、年4桁/月2桁/日2桁/時2桁/分2桁/秒2桁の各 `+`/`-` ボタン群 | `core.setDate`（Host+光害制御ON時は 250ms 後 `updateLightMoonPollution.ssc`） | フェーズ3で対応 |
 | `Planets Rise/Transit/Set`（`.lf_planetsinfo0`/`1`, `.lf00_planetsinfo`） | コンパクト表示（`詳`・金/木/土）と詳細表示（水/金/火/木/土/天/海の出/南中/没、`コンパクト表示`） | `_tmp_SunPlanetsTime.isc.txt`, `_tmp_count_sunplanets_info.isc.txt` | フェーズ3で対応 |
 | `PC Info`（`.lf_pcinfo`） | PC 日付時刻表示、日付 `SET`、時刻 `SET` | `core.setDate` | フェーズ3で対応 |
-| `Scheduling / Automatic Parameter Adjustment`（`.lf_scheduling`） | `薄明・月明・光害を制御`、`朝薄明で太陽系ON` チェックボックス（Host のみ表示） | `flag_light_moon_pollution`, `flag_astronomical_dawn` ファイル（`isc-scheduler` 連動） | フェーズ3で対応（フラグファイル作成/削除のみ。常駐監視ループはフェーズ4） |
-| `List of User's Time`（`.lf_timelst`） | `編集`（フェーズ4スタブ）、`本日日付も送信` チェック、時刻プリセットボタン群（3列） | `list_start-time.txt`（ローカル探索経路） | フェーズ3で対応（`編集` はフェーズ4） |
+| `Scheduling / Automatic Parameter Adjustment`（`.lf_scheduling`） | `薄明・月明・光害を制御`、`朝薄明で太陽系ON` チェックボックス（Host のみ表示） | `flag_light_moon_pollution`, `flag_astronomical_dawn` ファイル（`isc-scheduler` 連動） | フェーズ3/4で対応（内蔵常駐スケジューラは既定 OFF） |
+| `List of User's Time`（`.lf_timelst`） | `編集`、`本日日付も送信` チェック、時刻プリセットボタン群（3列） | `list_start-time.txt`（ローカル探索経路） | フェーズ3/4で対応（`編集` 実結線済み） |
 
 ---
 
@@ -270,7 +271,7 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 
 | labelframe / ブロック | 要素・機能 | 使用 API / ファイル | 対応状況 |
 | --- | --- | --- | --- |
-| `Sky Image`（`.lf_sky_image`） | `画像選択` ラベル、`1つだけ表示`（Solo）チェック、`全Off`、`再読込`、`編集`（Host 時・フェーズ4スタブ）、画像チェックリスト（名前＋パス/座標/サイズ表示） | `GET http://<host>:<infoServerPort>/list_sky-image.txt`, `core.loadSkyImage(...)`, `core.removeSkyImage(...)` | フェーズ3で対応（`編集` はフェーズ4） |
+| `Sky Image`（`.lf_sky_image`） | `画像選択` ラベル、`1つだけ表示`（Solo）チェック、`全Off`、`再読込`、`編集`（Host 時）、画像チェックリスト（名前＋パス/座標/サイズ表示） | `GET http://<host>:<infoServerPort>/list_sky-image.txt`, `core.loadSkyImage(...)`, `core.removeSkyImage(...)` | フェーズ3/4で対応（`編集` 実結線済み） |
 | Host 時初期化 | `<infoServerRootPath>/media/list_sky-image.txt` が存在すれば IO ディレクトリ直下へコピー | `<infoServerRootPath>/list_sky-image.txt` | フェーズ3で対応 |
 | 下部ログ・操作欄（`.fr_bottom`） | `Log` テキスト欄、`フォルダを開く`（Host 時） | Finder 起動（`NSWorkspace`） | フェーズ3で対応 |
 | クローズ時解除 | 表示中の Sky Image を全て `core.removeSkyImage` で解除 | `destroy_media_gui` 準拠 | フェーズ3で対応 |
@@ -284,10 +285,10 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 | **Stellarium HTTP クライアント（8090）** | `POST /api/scripts/run` (`id=<dir>/<file>.ssc`), `POST /api/scripts/direct` (`code=<1行>`), `GET /api/main/status` | `StellariumClient`（`URLSession` + `async/await`、form-urlencoded 対応、生 JSON + 構造化デコード） | フェーズ1で対応 |
 | **ISC Info Server（8091）** | `GET /` → `ok\r\n`, `GET /new_remote_id` → `isc_remote/1..9` 排他割当（IP 単位）, `GET /<path>` → IO ディレクトリ内ファイル配信（binary/LF 変換）, 非 GET → `501` | `ISCInfoServer`（`Network.framework` `NWListener` / `NWConnection`、起動時 `isc_remote/1..9` 掃除、`..` トラバーサル防御付き） | フェーズ1で対応 |
 | **設定永続化** | `initialSettings.isc.txt`、`localConfig.ssc`、`list_host.txt` 等に分散 | `SettingsStore`（`~/Library/Application Support/Stellarium/isc-mac-native/settings.json` へ保存し既存配置と衝突しない） | フェーズ1で対応 |
-| **`isc-prepare` 相当** | `config.ini` の `[plugins_load_at_startup]`, `[RemoteControl]`, `[localization]`, `[color]` 確認・追記、`stellarium_version.isc.txt` 書出 | `StellariumPreparer`（フェーズ4実装予定） | 未対応（フェーズ4） |
-| **`isc-scheduler` 相当** | `flag_light_moon_pollution` / `flag_astronomical_dawn` 監視（0.25秒周期）→ `updateLightMoonPollution.ssc` / `setSolarSystem.ssc` 実行 | `ISCScheduler`（Swift Task ループ、フェーズ4実装予定） | 未対応（フェーズ4） |
-| **Stellarium 起動・終了・ウィンドウ制御** | `/Applications/Stellarium.app/Contents/MacOS/stellarium` の起動/停止、`osascript` による最大化/非表示/復帰 | `Process` + AppKit / AppleScript（フェーズ4実装予定） | 未対応（フェーズ4） |
-| **`date-monitor` / `black-mask`** | ドーム向け時計表示、黒マスクウィンドウ | 専用 `NSWindow`（フェーズ4実装予定） | 未対応（フェーズ4） |
+| **`isc-prepare` 相当** | `config.ini` の `[plugins_load_at_startup]`, `[RemoteControl]`, `[localization]`, `[color]` 確認・追記、`stellarium_version.isc.txt` 書出 | `StellariumPreparer`（`Services/Phase4Services.swift`） | フェーズ4で対応（既定 OFF、差分追記・初回バックアップ） |
+| **`isc-scheduler` 相当** | `flag_light_moon_pollution` / `flag_astronomical_dawn` 監視（0.25秒周期）→ `updateLightMoonPollution.ssc` / `setSolarSystem.ssc` 実行 | `IscScheduler`（`Timer` 250ms 周期） | フェーズ4で対応（既定 OFF、既存フラグ不削除） |
+| **Stellarium 起動・終了・ウィンドウ制御** | `/Applications/Stellarium.app/Contents/MacOS/stellarium` の起動/停止、`osascript` による最大化/非表示/復帰 | `ProcessControl`（`Process` + `pkill -x stellarium` + `osascript`） | フェーズ4で対応（既定 OFF） |
+| **`date-monitor` / `black-mask`** | ドーム向け時計表示、黒マスクウィンドウ | `ClockWindowController` / `BlackMaskWindowController`（専用 `NSWindow`） | フェーズ4で対応 |
 
 ---
 
@@ -331,4 +332,4 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 | **フェーズ1（完了）** | `INVENTORY.md` 正本作成、SwiftPM 骨格、ダークテーマと全8タブ・全パネル配置、`StellariumClient`（8090：`scripts/run`, `scripts/direct`, `main/status`）、`ISCInfoServer`（8091：`/`、`/new_remote_id`、ファイル配信）、設定 JSON 永続化、`--mode navi\|dome\|gui\|remote` 切替、`README.md` |
 | **フェーズ2（完了）** | `General` / `Constellation` / 季節別4種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` / `Object Info` の全コントロールを `.ssc` / `direct` へ結線、`objects_*.txt` 読込、HTML 整形 |
 | **フェーズ3（完了）** | `date-gui.tcl`（日時変更、太陽/月/惑星時刻、PC 時刻、スケジューラフラグファイル管理、ユーザ時刻リスト）、`media-gui.tcl`（`list_sky-image.txt` 読込・Sky Image 表示/Solo/全Off/フォルダを開く）同等実装 |
-| **フェーズ4** | `isc-prepare` / `isc-scheduler` / `date-monitor` / `black-mask` / Stellarium 起動終了制御、Remote 接続先選択ダイアログ・ID 取得・追従、Dome モード詳細、日英切替、仕上げ |
+| **フェーズ4（完了）** | `isc-prepare` / `isc-scheduler` / `date-monitor` / `black-mask` / Stellarium 起動終了・ウィンドウ制御、内蔵/外部エディタ連携、グリッド更新 4 本結線、待機・終了メニュー、Remote 接続先選択シート・ID 取得・追従、Dome 方角切替、日英切替（安全側既定 OFF） |

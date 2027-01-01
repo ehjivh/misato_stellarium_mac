@@ -1,5 +1,6 @@
 #include "ui/GeneralPanel.h"
 
+#include "core/Phase4Commands.h"
 #include "core/StellariumCommands.h"
 #include "network/StellariumClient.h"
 
@@ -435,7 +436,7 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
     }
     layout->addWidget(naviViewGroup_);
 
-    // 方角切替（Dome 時：フェーズ4 で実装予定）
+    // 方角切替（Dome 時）
     domeViewGroup_ = new QWidget(this);
     {
         auto *v = new QVBoxLayout(domeViewGroup_);
@@ -444,17 +445,31 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
         v->addWidget(makeSectionHeader(QStringLiteral("方角切替"), domeViewGroup_));
         auto *r1 = new QHBoxLayout();
         r1->setSpacing(2);
-        r1->addWidget(makeEntry(QStringLiteral("5"), 52, domeViewGroup_));
+        azChangeDurationEdit_ = makeEntry(QString::number(phase4::kDefaultAzChangeDuration), 52, domeViewGroup_);
+        connect(azChangeDurationEdit_, &QLineEdit::returnPressed, this, [this]() {
+            updateAzChangeDuration(0);
+        });
+        r1->addWidget(azChangeDurationEdit_);
         r1->addWidget(new QLabel(QStringLiteral("秒"), domeViewGroup_));
-        r1->addWidget(makeStubButton(QStringLiteral("＜"), onLog_, domeViewGroup_, QStringLiteral("方角切替秒 ＜"), 4));
-        r1->addWidget(makeStubButton(QStringLiteral("＞"), onLog_, domeViewGroup_, QStringLiteral("方角切替秒 ＞"), 4));
+        r1->addWidget(makeWiredButton(QStringLiteral("＜"), [this]() {
+            updateAzChangeDuration(-1);
+        }, domeViewGroup_));
+        r1->addWidget(makeWiredButton(QStringLiteral("＞"), [this]() {
+            updateAzChangeDuration(1);
+        }, domeViewGroup_));
         v->addLayout(r1);
         auto *r2 = new QHBoxLayout();
         r2->setSpacing(2);
-        r2->addWidget(makeStubButton(QStringLiteral("0"), onLog_, domeViewGroup_, QStringLiteral("方角 0"), 4));
-        r2->addWidget(makeStubButton(QStringLiteral("90"), onLog_, domeViewGroup_, QStringLiteral("方角 90"), 4));
-        r2->addWidget(makeStubButton(QStringLiteral("180"), onLog_, domeViewGroup_, QStringLiteral("方角 180"), 4));
-        r2->addWidget(makeStubButton(QStringLiteral("270"), onLog_, domeViewGroup_, QStringLiteral("方角 270"), 4));
+        for (const int az : {0, 90, 180, 270}) {
+            r2->addWidget(makeWiredButton(QString::number(az), [this, az]() {
+                const int duration = readAzChangeDuration();
+                if (domeAzimuthCb_) {
+                    domeAzimuthCb_(static_cast<double>(az), duration);
+                } else if (onLog_) {
+                    onLog_(QStringLiteral("方角切替コールバック未設定: az=%1, sec=%2").arg(az).arg(duration));
+                }
+            }, domeViewGroup_));
+        }
         v->addLayout(r2);
     }
     layout->addWidget(domeViewGroup_);
@@ -579,16 +594,21 @@ GeneralPanel::GeneralPanel(StellariumClient *client, const LogCallback &onLog, Q
         layout->addLayout(row);
     }
 
-    // 時計（date-monitor.tcl：フェーズ4 で実装予定）
+    // 時計（date-monitor.tcl 相当）
     layout->addWidget(new QLabel(QStringLiteral("時計"), this));
     {
         auto *row = new QHBoxLayout();
         row->setSpacing(2);
-        row->addWidget(makeStubButton(QStringLiteral("Off"), onLog_, this, QStringLiteral("時計 Off"), 4));
-        row->addWidget(makeStubButton(QStringLiteral("A"), onLog_, this, QStringLiteral("時計 A"), 4));
-        row->addWidget(makeStubButton(QStringLiteral("B"), onLog_, this, QStringLiteral("時計 B"), 4));
-        row->addWidget(makeStubButton(QStringLiteral("ON"), onLog_, this, QStringLiteral("時計 ON"), 4));
-        row->addWidget(makeStubButton(QStringLiteral("調整"), onLog_, this, QStringLiteral("時計 調整"), 4));
+        for (const QString &label : {QStringLiteral("Off"), QStringLiteral("A"), QStringLiteral("B"),
+                                     QStringLiteral("ON"), QStringLiteral("調整")}) {
+            row->addWidget(makeWiredButton(label, [this, label]() {
+                if (clockModeCb_) {
+                    clockModeCb_(label);
+                } else if (onLog_) {
+                    onLog_(QStringLiteral("時計コールバック未設定: %1").arg(label));
+                }
+            }, this));
+        }
         layout->addLayout(row);
     }
 
@@ -634,6 +654,51 @@ void GeneralPanel::setViewState(double fov, double alt, double az)
     viewFov_ = fov;
     viewAltitude_ = alt;
     viewAzimuth_ = az;
+}
+
+void GeneralPanel::setDomeAzimuthCallback(const std::function<void(double, int)> &cb)
+{
+    domeAzimuthCb_ = cb;
+}
+
+void GeneralPanel::setClockModeCallback(const std::function<void(const QString &)> &cb)
+{
+    clockModeCb_ = cb;
+}
+
+double GeneralPanel::minFpsValue() const
+{
+    return readEntryDouble(minFpsEdit_, kInitMinFps);
+}
+
+void GeneralPanel::setMinFpsValue(double value)
+{
+    if (minFpsEdit_) {
+        const double clamped = commands::adjustClamped(value, 0.0, 0.1, 1000.0);
+        minFpsEdit_->setText(formatZeroSafe(clamped, 1));
+    }
+}
+
+int GeneralPanel::readAzChangeDuration() const
+{
+    if (!azChangeDurationEdit_) {
+        return phase4::kDefaultAzChangeDuration;
+    }
+    bool ok = false;
+    const int raw = azChangeDurationEdit_->text().trimmed().toInt(&ok);
+    const int clamped = phase4::adjustAzChangeDuration(ok ? raw : phase4::kDefaultAzChangeDuration, 0);
+    return clamped;
+}
+
+void GeneralPanel::updateAzChangeDuration(int delta)
+{
+    if (!azChangeDurationEdit_) {
+        return;
+    }
+    bool ok = false;
+    const int raw = azChangeDurationEdit_->text().trimmed().toInt(&ok);
+    const int updated = phase4::adjustAzChangeDuration(ok ? raw : phase4::kDefaultAzChangeDuration, delta);
+    azChangeDurationEdit_->setText(QString::number(updated));
 }
 
 double GeneralPanel::readEntryDouble(QLineEdit *edit, double fallback) const

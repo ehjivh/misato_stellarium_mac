@@ -22,6 +22,14 @@ struct AppSettingsData {
     bool externalEditor = false;
     QString appLanguage = QStringLiteral("ja_JP");
     QSize windowSize = QSize(1280, 860);
+
+    // フェーズ4追加設定（安全側既定値：常駐・プロセス管理・config.ini書換は既定 OFF）
+    QString uiLanguage = QStringLiteral("ja");      // ja / en（appLanguage とは別）
+    bool schedulerEnabled = false;
+    bool prepareOnStartup = false;
+    bool manageStellariumProcess = false;
+    QString stellariumExecutablePath;               // 空=OS既定パス
+    QString blackMaskSpec;                          // "w,h,x,y"
 };
 
 // QSettings を用いた設定の読み書き

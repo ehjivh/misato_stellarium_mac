@@ -16,11 +16,15 @@ struct MainWindowView: View {
     private enum ActiveSheet: Identifiable {
         case date
         case media
+        case standby
+        case remoteHost
 
         var id: String {
             switch self {
             case .date: return "date"
             case .media: return "media"
+            case .standby: return "standby"
+            case .remoteHost: return "remoteHost"
             }
         }
     }
@@ -28,6 +32,8 @@ struct MainWindowView: View {
     private var activeSheet: Binding<ActiveSheet?> {
         Binding(
             get: {
+                if viewModel.showRemoteHostSheet { return .remoteHost }
+                if viewModel.showStandbySheet { return .standby }
                 if viewModel.showDateSheet { return .date }
                 if viewModel.showMediaSheet { return .media }
                 return nil
@@ -36,6 +42,8 @@ struct MainWindowView: View {
                 if newValue == nil {
                     viewModel.showDateSheet = false
                     viewModel.showMediaSheet = false
+                    viewModel.showStandbySheet = false
+                    viewModel.showRemoteHostSheet = false
                 }
             }
         )
@@ -66,6 +74,9 @@ struct MainWindowView: View {
         .padding(6)
         .background(ISCTheme.background)
         .frame(minWidth: 960, minHeight: 620)
+        .background(WindowCloseInterceptor {
+            viewModel.handleUrgentClosePrompt()
+        })
         // 同一 View への .sheet 重ね掛けは片方が表示されないことがあるため、単一の sheet(item:) に集約する
         .sheet(item: activeSheet) { sheet in
             switch sheet {
@@ -77,6 +88,12 @@ struct MainWindowView: View {
                 MediaPanelView(viewModel: viewModel) {
                     viewModel.showMediaSheet = false
                 }
+            case .standby:
+                StandbyExitMenuSheet(viewModel: viewModel) {
+                    viewModel.showStandbySheet = false
+                }
+            case .remoteHost:
+                RemoteHostSelectionSheet(viewModel: viewModel)
             }
         }
     }
@@ -89,8 +106,8 @@ struct MainWindowView: View {
             ISCLabelFrame("GUI", large: large) {
                 HStack(spacing: 4) {
                     if viewModel.activeMode.isHostMode {
-                        Button("終") {
-                            viewModel.reportUnimplementedFeature("終（待機/終了メニュー）", phase: 4)
+                        Button(viewModel.tr("終")) {
+                            viewModel.openStandbyExitMenu()
                         }
                         .buttonStyle(
                             ISCButtonStyle(
@@ -103,7 +120,7 @@ struct MainWindowView: View {
                         )
                     }
 
-                    Button("日時") {
+                    Button(viewModel.tr("日時")) {
                         viewModel.showDateSheet = true
                     }
                     .buttonStyle(
@@ -147,7 +164,7 @@ struct MainWindowView: View {
                 HStack(spacing: 3) {
                     ForEach(SelectionTab.allCases) { tab in
                         let isSelected = (viewModel.selectedTab == tab)
-                        Button(tab.title) {
+                        Button(viewModel.tr(tab.title)) {
                             viewModel.selectedTab = tab
                         }
                         .buttonStyle(
@@ -173,12 +190,12 @@ struct MainWindowView: View {
     private var statusBar: some View {
         HStack(spacing: 12) {
             HStack(spacing: 6) {
-                Text("モード:")
+                Text(viewModel.tr("モード:"))
                     .font(ISCTheme.smallFont(large: large))
                     .foregroundColor(ISCTheme.labelForeground)
 
                 Picker(
-                    "起動モード",
+                    viewModel.tr("起動モード"),
                     selection: Binding(
                         get: { viewModel.activeMode },
                         set: { viewModel.switchMode(to: $0) }
@@ -402,7 +419,24 @@ struct MainWindowView: View {
                         }
                     }
 
-                    Toggle("外部Editor", isOn: $viewModel.settings.useExternalEditor)
+                    HStack(spacing: 4) {
+                        Text(viewModel.tr("UI言語"))
+                            .font(ISCTheme.smallFont(large: large))
+                            .foregroundColor(ISCTheme.labelForeground)
+
+                        Picker(viewModel.tr("UI言語"), selection: $viewModel.settings.uiLanguage) {
+                            Text("ja").tag("ja")
+                            Text("en").tag("en")
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 58)
+                        .onChange(of: viewModel.settings.uiLanguage) { _, newValue in
+                            viewModel.appendLog("UI 表示言語を \(newValue) に切り替えました（辞書未登録ラベルは日本語のまま維持）。")
+                        }
+                    }
+
+                    Toggle(viewModel.tr("外部Editor"), isOn: $viewModel.settings.useExternalEditor)
                         .toggleStyle(ISCCheckboxToggleStyle(large: large))
                 }
             }

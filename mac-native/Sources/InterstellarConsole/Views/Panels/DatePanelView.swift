@@ -56,7 +56,7 @@ struct DatePanelView: View {
                     .font(ISCTheme.bodyFont(large: large))
                     .foregroundColor(ISCTheme.labelForeground)
                 Spacer()
-                Button("閉じる") {
+                Button(viewModel.tr("閉じる")) {
                     viewModel.clearSchedulerFlagFiles()
                     onClose()
                 }
@@ -112,7 +112,7 @@ struct DatePanelView: View {
         ISCLabelFrame("Date Time Info", large: large) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text("スクリーン日時")
+                    Text(viewModel.tr("スクリーン日時"))
                         .font(ISCTheme.smallFont(large: large))
                         .foregroundColor(ISCTheme.labelForeground)
                         .frame(width: 104, alignment: .leading)
@@ -147,7 +147,7 @@ struct DatePanelView: View {
                 .foregroundColor(ISCTheme.textForeground)
 
                 HStack(spacing: 6) {
-                    Text("スクリーンUTC")
+                    Text(viewModel.tr("スクリーンUTC"))
                         .font(ISCTheme.smallFont(large: large))
                         .foregroundColor(ISCTheme.labelForeground)
                         .frame(width: 104, alignment: .leading)
@@ -161,7 +161,7 @@ struct DatePanelView: View {
                 .foregroundColor(ISCTheme.textForeground)
 
                 infoPairRow(title: "太陽", label1: "出", value1: sunPlanetsInfo.sunRise, label2: "没", value2: sunPlanetsInfo.sunSet)
-                infoPairRow(title: "天文薄明", label1: "始", value1: sunPlanetsInfo.astronomicalDawn, label2: "終", value2: sunPlanetsInfo.astronomicalDusk)
+                infoPairRow(title: viewModel.tr("天文薄明"), label1: "始", value1: sunPlanetsInfo.astronomicalDawn, label2: "終", value2: sunPlanetsInfo.astronomicalDusk)
                 infoPairRow(title: "月 (月齢 \(moonInfo.moonAge))", label1: "出", value1: moonInfo.moonRise, label2: "没", value2: moonInfo.moonSet)
             }
         }
@@ -215,14 +215,14 @@ struct DatePanelView: View {
         ISCLabelFrame("Set Date Time", large: large) {
             HStack(alignment: .center, spacing: 4) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Toggle("即送信", isOn: $viewModel.dateImmediateInput)
+                    Toggle(viewModel.tr("即送信"), isOn: $viewModel.dateImmediateInput)
                         .toggleStyle(ISCCheckboxToggleStyle(large: large))
                     HStack(spacing: 3) {
                         Button("SEND") {
                             sendLocalDateTime()
                         }
                         .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 6, verticalPadding: 3))
-                        Button("取消") {
+                        Button(viewModel.tr("取消")) {
                             cancelInput()
                         }
                         .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 6, verticalPadding: 3))
@@ -358,7 +358,7 @@ struct DatePanelView: View {
                         planetTableRow(name: "水星", rts: sunPlanetsInfo.mercury)
                         planetTableRow(name: "金星", rts: sunPlanetsInfo.venus)
                         planetTableRow(name: "火星", rts: sunPlanetsInfo.mars)
-                        Button("コンパクト表示") {
+                        Button(viewModel.tr("コンパクト表示")) {
                             viewModel.datePlanetsDetailed = false
                         }
                         .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 8, verticalPadding: 2, expandsWidth: true))
@@ -422,7 +422,7 @@ struct DatePanelView: View {
         ISCLabelFrame("Scheduling / Automatic Parameter Adjustment", large: large) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 12) {
-                    Toggle("薄明・月明・光害を制御", isOn: $viewModel.dateFlagLightMoonPollution)
+                    Toggle(viewModel.tr("薄明・月明・光害を制御"), isOn: $viewModel.dateFlagLightMoonPollution)
                         .toggleStyle(ISCCheckboxToggleStyle(large: large))
                         .onChange(of: viewModel.dateFlagLightMoonPollution) { _, newValue in
                             if !newValue {
@@ -430,7 +430,7 @@ struct DatePanelView: View {
                             }
                         }
 
-                    Toggle("朝薄明で太陽系ON", isOn: $viewModel.dateFlagAstronomicalDawn)
+                    Toggle(viewModel.tr("朝薄明で太陽系ON"), isOn: $viewModel.dateFlagAstronomicalDawn)
                         .toggleStyle(ISCCheckboxToggleStyle(large: large))
                         .onChange(of: viewModel.dateFlagAstronomicalDawn) { _, newValue in
                             if !newValue {
@@ -439,7 +439,11 @@ struct DatePanelView: View {
                         }
                 }
 
-                Text("※フラグファイル（flag_light_moon_pollution / flag_astronomical_dawn）の作成・削除のみ行います（常駐スケジューラ本体はフェーズ4）。")
+                Text(
+                    viewModel.isSchedulerRunning
+                        ? "※フラグファイル（flag_light_moon_pollution / flag_astronomical_dawn）を内蔵常駐スケジューラ（稼働中）で監視・実行します。"
+                        : "※フラグファイル（flag_light_moon_pollution / flag_astronomical_dawn）を作成・削除します。内蔵常駐スケジューラは安全側既定 OFF です（設定タブまたは --enable-scheduler で有効化）。"
+                )
                     .font(ISCTheme.smallFont(large: large))
                     .foregroundColor(ISCTheme.textForeground)
             }
@@ -451,7 +455,7 @@ struct DatePanelView: View {
     private var pcInfoGroup: some View {
         ISCLabelFrame("PC Info", large: large) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("PC日付時刻")
+                Text(viewModel.tr("PC日付時刻"))
                     .font(ISCTheme.smallFont(large: large))
                     .foregroundColor(ISCTheme.pcInfoForeground)
                 HStack(spacing: 6) {
@@ -482,18 +486,22 @@ struct DatePanelView: View {
         ISCLabelFrame("List of User's Time", large: large, expandsHeight: true) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("ユーザ時刻送信")
+                    Text(viewModel.tr("ユーザ時刻送信"))
                         .font(ISCTheme.smallFont(large: large))
                         .foregroundColor(ISCTheme.labelForeground)
                     Spacer()
-                    Button("編集") {
-                        viewModel.reportUnimplementedFeature("編集 (list_start-time.txt)", phase: 4)
-                        logText = "未結線（フェーズ4で実装予定）: 編集 (list_start-time.txt)"
+                    if isHost {
+                        Button(viewModel.tr("編集")) {
+                            let ok = viewModel.openEditableFile(DateMediaCommands.startTimeListFileName)
+                            logText = ok
+                                ? "\(DateMediaCommands.startTimeListFileName) を開きました"
+                                : "\(DateMediaCommands.startTimeListFileName) を開けませんでした（ログを確認してください）"
+                        }
+                        .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 6, verticalPadding: 2))
                     }
-                    .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large), horizontalPadding: 6, verticalPadding: 2))
                 }
 
-                Toggle("本日日付も送信", isOn: $viewModel.dateSendTodayWithUserTime)
+                Toggle(viewModel.tr("本日日付も送信"), isOn: $viewModel.dateSendTodayWithUserTime)
                     .toggleStyle(ISCCheckboxToggleStyle(large: large))
 
                 let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: 3)
@@ -537,7 +545,8 @@ struct DatePanelView: View {
     private func runPollLoop() async {
         while !Task.isCancelled {
             await performPollTick()
-            try? await Task.sleep(nanoseconds: 500_000_000)
+            let sleepNs: UInt64 = viewModel.isStandbyMode ? 5_000_000_000 : 500_000_000
+            try? await Task.sleep(nanoseconds: sleepNs)
         }
     }
 
@@ -621,9 +630,14 @@ struct DatePanelView: View {
 
         if isHost {
             if delayedComputeCounter == 2 {
+                // date-gui.tcl 準拠: 太陽・月・惑星情報更新に続けてグリッド更新 4 本を実行（正本側で自己ガード付き）
                 viewModel.enqueueCommands([
                     .script("getSunPlanetsTime.ssc"),
-                    .script("getMoonTime.ssc")
+                    .script("getMoonTime.ssc"),
+                    .script("updateEclipticDateLabels.ssc"),
+                    .script("updateSunDiurnalMotion.ssc"),
+                    .script("updateEarthOrbit.ssc"),
+                    .script("updateEarthOrbitLabels.ssc")
                 ])
             } else if delayedComputeCounter == 102 {
                 viewModel.runScript("getMoonTime.ssc")
@@ -642,7 +656,7 @@ struct DatePanelView: View {
                 viewModel.writeHostInfoCounter(fileName: DateMediaCommands.countMoonFileName, value: hostMoonCounter)
             }
 
-            let flagDo = timeChanged || dateOrSiteChanged || needsInitialFetch
+            let flagDo = !viewModel.isStandbyMode && (timeChanged || dateOrSiteChanged || needsInitialFetch)
             schedulerPendingUpdate = flagDo
             evaluateAndSyncSchedulerFlags(flagDo: flagDo)
         } else {

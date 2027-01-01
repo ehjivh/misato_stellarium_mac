@@ -62,16 +62,31 @@ enum LaunchMode: String, CaseIterable, Identifiable, Codable, Sendable {
     }
 }
 
-/// コマンドライン引数（--mode navi|dome|gui|remote）の解析結果
+/// コマンドライン引数の解析結果
 struct LaunchOptions: Equatable, Sendable {
     /// 明示指定された起動モード（未指定なら nil とし永続設定の既定値を使う）
     let mode: LaunchMode?
+    /// フェーズ4追加引数
+    let uiLanguage: String?
+    let noFullscreen: Bool
+    let blackMaskSpec: String?
+    let enableScheduler: Bool
+    let prepareOnStartup: Bool
+    let manageStellarium: Bool
+    let killOnly: Bool
     /// 不正引数があった場合の警告メッセージ
     let warnings: [String]
 
     /// プロセス引数を解析する
     static func parse(arguments: [String] = CommandLine.arguments) -> LaunchOptions {
         var parsedMode: LaunchMode?
+        var parsedLang: String?
+        var noFullscreen = false
+        var parsedBlackMask: String?
+        var enableScheduler = false
+        var prepareOnStartup = false
+        var manageStellarium = false
+        var killOnly = false
         var warnings: [String] = []
 
         var index = 1
@@ -99,11 +114,77 @@ struct LaunchOptions: Equatable, Sendable {
                 } else {
                     warnings.append("不明な --mode 値です: \(value)（navi|dome|gui|remote を指定してください）")
                 }
+            } else if arg == "--lang" {
+                let nextIndex = index + 1
+                if nextIndex < arguments.count {
+                    let value = arguments[nextIndex].lowercased()
+                    if value == "ja" || value == "en" {
+                        parsedLang = value
+                    } else {
+                        warnings.append("不明な --lang 値です: \(arguments[nextIndex])（ja|en を指定してください）")
+                    }
+                    index += 2
+                    continue
+                } else {
+                    warnings.append("--lang の値が指定されていません（ja|en）")
+                }
+            } else if arg.hasPrefix("--lang=") {
+                let value = String(arg.dropFirst("--lang=".count)).lowercased()
+                if value == "ja" || value == "en" {
+                    parsedLang = value
+                } else {
+                    warnings.append("不明な --lang 値です: \(value)（ja|en を指定してください）")
+                }
+            } else if arg == "--no-fullscreen" {
+                noFullscreen = true
+            } else if arg == "--black-mask" {
+                let nextIndex = index + 1
+                if nextIndex < arguments.count {
+                    let value = arguments[nextIndex].trimmingCharacters(in: .whitespacesAndNewlines)
+                    let spec = Phase4Commands.parseBlackMaskSpec(value)
+                    if spec.valid {
+                        parsedBlackMask = value
+                    } else {
+                        warnings.append("不正な --black-mask 値です: \(spec.errorMessage)")
+                    }
+                    index += 2
+                    continue
+                } else {
+                    warnings.append("--black-mask の値が指定されていません（w,h,x,y）")
+                }
+            } else if arg.hasPrefix("--black-mask=") {
+                let value = String(arg.dropFirst("--black-mask=".count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                let spec = Phase4Commands.parseBlackMaskSpec(value)
+                if spec.valid {
+                    parsedBlackMask = value
+                } else {
+                    warnings.append("不正な --black-mask 値です: \(spec.errorMessage)")
+                }
+            } else if arg == "--enable-scheduler" {
+                enableScheduler = true
+            } else if arg == "--prepare" {
+                prepareOnStartup = true
+            } else if arg == "--manage-stellarium" {
+                manageStellarium = true
+            } else if arg == "--kill" {
+                killOnly = true
+            } else {
+                warnings.append("不明な起動引数です: \(arg)")
             }
 
             index += 1
         }
 
-        return LaunchOptions(mode: parsedMode, warnings: warnings)
+        return LaunchOptions(
+            mode: parsedMode,
+            uiLanguage: parsedLang,
+            noFullscreen: noFullscreen,
+            blackMaskSpec: parsedBlackMask,
+            enableScheduler: enableScheduler,
+            prepareOnStartup: prepareOnStartup,
+            manageStellarium: manageStellarium,
+            killOnly: killOnly,
+            warnings: warnings
+        )
     }
 }

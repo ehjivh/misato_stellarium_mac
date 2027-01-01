@@ -17,6 +17,18 @@ struct LaunchOptions {
     LaunchMode mode = LaunchMode::Gui;
     bool modeSpecified = false;
     bool showHelp = false;
+
+    // フェーズ4追加引数
+    QString uiLanguage;
+    bool uiLanguageSpecified = false;
+    bool noFullscreen = false;
+    QString blackMaskSpec;
+    bool blackMaskSpecified = false;
+    bool enableScheduler = false;
+    bool prepareOnStartup = false;
+    bool manageStellarium = false;
+    bool killOnly = false;
+
     QString errorMessage;
 };
 

@@ -205,20 +205,23 @@ struct GeneralPanelView: View {
                     actionButton("Off") { viewModel.sendDirect("LandscapeMgr.setFlagLandscape(false)") }
                 }
 
-                // モード分岐: Navi 時は VIEW、Dome 時は方角切替（フェーズ4）
-                if viewModel.activeMode.isDomeMode {
-                    ISCSectionBanner("方角切替（Dome モード）", large: large)
+                // モード分岐: Navi 時は VIEW、Dome 時は方角切替
+                if viewModel.isEffectiveDomeMode {
+                    ISCSectionBanner(viewModel.tr("方角切替（Dome モード）"), large: large)
                     HStack(spacing: 3) {
-                        entry($azChangeSecText, width: 34) {}
-                        Text("秒")
+                        entry($azChangeSecText, width: 34) {
+                            let cur = Int(azChangeSecText.trimmingCharacters(in: .whitespacesAndNewlines)) ?? Phase4Commands.defaultAzChangeDuration
+                            azChangeSecText = String(Phase4Commands.adjustAzChangeDuration(current: cur, delta: 0))
+                        }
+                        Text(viewModel.tr("秒"))
                             .font(ISCTheme.smallFont(large: large))
                             .foregroundColor(ISCTheme.labelForeground)
-                        stubButton("＜", phase: 4)
-                        stubButton("＞", phase: 4)
-                        stubButton("0", phase: 4)
-                        stubButton("90", phase: 4)
-                        stubButton("180", phase: 4)
-                        stubButton("270", phase: 4)
+                        actionButton("＜") { adjustAzDuration(-1) }
+                        actionButton("＞") { adjustAzDuration(1) }
+                        actionButton("0") { sendDomeAz(0.0) }
+                        actionButton("90") { sendDomeAz(90.0) }
+                        actionButton("180") { sendDomeAz(180.0) }
+                        actionButton("270") { sendDomeAz(270.0) }
                     }
                 } else {
                     ISCSectionBanner("VIEW（Navigator / 共通）", large: large)
@@ -321,13 +324,13 @@ struct GeneralPanelView: View {
                     }
                 }
 
-                // 時計（date-monitor.tcl：フェーズ4）
+                // 時計（date-monitor.tcl 相当）
                 row("時計") {
-                    stubButton("Off", phase: 4)
-                    stubButton("A", phase: 4)
-                    stubButton("B", phase: 4)
-                    stubButton("ON", phase: 4)
-                    stubButton("調整", phase: 4)
+                    actionButton("Off") { viewModel.setClockMode("Off") }
+                    actionButton("A") { viewModel.setClockMode("A") }
+                    actionButton("B") { viewModel.setClockMode("B") }
+                    actionButton("ON") { viewModel.setClockMode("ON") }
+                    actionButton(viewModel.tr("調整")) { viewModel.setClockMode("調整") }
                 }
             }
         }
@@ -439,14 +442,27 @@ struct GeneralPanelView: View {
         let clamped = StellariumCommands.adjustClamped(value, delta: 0.0, min: 1.0, max: 1000.0)
         let formatted = StellariumCommands.formatFixed(clamped, decimals: 1)
         minFpsText = formatted
+        viewModel.currentMinFps = clamped
         viewModel.sendDirect("core.setMinFps(\(formatted))")
+    }
+
+    private func adjustAzDuration(_ delta: Int) {
+        let current = Int(azChangeSecText.trimmingCharacters(in: .whitespacesAndNewlines)) ?? Phase4Commands.defaultAzChangeDuration
+        azChangeSecText = String(Phase4Commands.adjustAzChangeDuration(current: current, delta: delta))
+    }
+
+    private func sendDomeAz(_ targetAz: Double) {
+        let raw = Int(azChangeSecText.trimmingCharacters(in: .whitespacesAndNewlines)) ?? Phase4Commands.defaultAzChangeDuration
+        let duration = Phase4Commands.adjustAzChangeDuration(current: raw, delta: 0)
+        azChangeSecText = String(duration)
+        viewModel.sendDomeAzimuth(targetAzimuth: targetAz, durationSec: duration)
     }
 
     // MARK: - レイアウトヘルパー
 
     private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 3) {
-            Text(label)
+            Text(viewModel.tr(label))
                 .font(ISCTheme.smallFont(large: large))
                 .foregroundColor(ISCTheme.labelForeground)
                 .frame(minWidth: 68, alignment: .leading)
@@ -472,18 +488,5 @@ struct GeneralPanelView: View {
                     verticalPadding: 2
                 )
             )
-    }
-
-    private func stubButton(_ title: String, phase: Int) -> some View {
-        Button(title) {
-            viewModel.reportUnimplementedFeature("General/\(title)", phase: phase)
-        }
-        .buttonStyle(
-            ISCButtonStyle(
-                font: ISCTheme.smallFont(large: large),
-                horizontalPadding: 5,
-                verticalPadding: 2
-            )
-        )
     }
 }

@@ -11,24 +11,31 @@
 #include "ui/ObjectInfoPanel.h"
 #include "ui/ObjectsPanels.h"
 #include "ui/PanelHelpers.h"
+#include "ui/Phase4Services.h"
 #include "ui/SeasonalPanels.h"
 #include "ui/SolarSystemPanel.h"
 #include "ui/Theme.h"
 
+#include <QAbstractButton>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QProcess>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QStatusBar>
 #include <QTimer>
+#include <QVariant>
 #include <QVBoxLayout>
 
 namespace isc::ui {
@@ -42,6 +49,8 @@ const QStringList &documentUrls()
     };
     return kUrls;
 }
+
+constexpr const char *kPropOrigText = "iscOrigText";
 
 } // namespace
 
@@ -60,12 +69,18 @@ MainWindow::MainWindow(const AppSettingsData &initialSettings,
                                : initialSettings.appLanguage)
     , lastDateArg_(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss")))
 {
+    const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
+    scheduler_ = new IscScheduler(client_, logCb, this);
+    clockController_ = new ClockWindowController(client_, logCb, this);
+    blackMaskWindow_ = new BlackMaskWindow(client_, logCb, this);
+
     buildUi();
     applyTheme();
     setMode(settings_.launchMode);
     configPanel_->loadSettings(settings_);
     reloadObjectListPanels();
     selectTab(SelectionTab::General);
+    applyUiLanguage();
 
     if (settings_.windowSize.isValid()) {
         resize(settings_.windowSize);
@@ -86,6 +101,39 @@ MainWindow::MainWindow(const AppSettingsData &initialSettings,
                   .arg(launchModeDisplayName(settings_.launchMode)));
 }
 
+void MainWindow::performStartupActions(bool noFullscreen)
+{
+    noFullscreenFlag_ = noFullscreen;
+
+    // 1. スケジューラ（設定/引数で有効かつ Host のみ）
+    syncSchedulerState();
+
+    // 2. Stellarium 起動（設定/引数でプロセス管理有効かつ Host のみ）
+    if (settings_.manageStellariumProcess && isHostMode(settings_.launchMode)) {
+        if (settings_.launchMode == LaunchMode::Dome) {
+            const bool fullscreen = !noFullscreen;
+            runLaunchStellarium(fullscreen, noFullscreen);
+        } else if (settings_.launchMode == LaunchMode::Navi) {
+            runLaunchStellarium(false, false);
+        }
+    }
+
+    // 3. 黒マスク（指定がある場合のみ）
+    if (!settings_.blackMaskSpec.trimmed().isEmpty()) {
+        const phase4::BlackMaskSpec spec = phase4::parseBlackMaskSpec(settings_.blackMaskSpec);
+        if (spec.valid) {
+            blackMaskWindow_->showWithSpec(spec);
+        } else {
+            appendLog(QStringLiteral("[BlackMask] 起動時指定エラー: %1").arg(spec.errorMessage));
+        }
+    }
+
+    // 4. Remote モード時は接続先選択ダイアログを表示
+    if (settings_.launchMode == LaunchMode::Remote) {
+        promptAndConnectRemoteHost();
+    }
+}
+
 void MainWindow::buildUi()
 {
     auto *central = new QWidget(this);
@@ -100,6 +148,9 @@ void MainWindow::buildUi()
     const auto selectObjectCb = [this](const QString &target) {
         selectObjectAndRefresh(target);
     };
+    const auto editFileCb = [this](const QString &fileName) {
+        openEditFile(fileName, this);
+    };
 
     // === 上部バー（GUI フレーム + Selection タブボタン列） ===
     auto *topRow = new QHBoxLayout();
@@ -111,7 +162,7 @@ void MainWindow::buildUi()
     guiLayout->setSpacing(4);
 
     exitButton_ = makeWiredButton(QStringLiteral("終"), [this]() {
-        appendLog(QStringLiteral("未結線（フェーズ4）: 終（待機・終了メニュー）"));
+        openStandbyExitMenu();
     }, guiGroup);
     exitButton_->setObjectName(QStringLiteral("exitButton"));
     guiLayout->addWidget(exitButton_);
@@ -189,6 +240,12 @@ void MainWindow::buildUi()
             if (alt) *alt = viewAltitude_;
             if (az) *az = viewAzimuth_;
         });
+    generalPanel_->setDomeAzimuthCallback([this](double targetAz, int durationSec) {
+        handleDomeAzimuth(targetAz, durationSec);
+    });
+    generalPanel_->setClockModeCallback([this](const QString &modeText) {
+        handleClockMode(modeText);
+    });
 
     constellationPanel_ = new ConstellationPanel(client_, logCb, panelsHost);
     constellationPanel_->setStarLabelCallback(starLabelCb);
@@ -214,12 +271,15 @@ void MainWindow::buildUi()
 
     objectsPanel_ = new ObjectsPanel(client_, logCb, panelsHost);
     objectsPanel_->setSelectObjectCallback(selectObjectCb);
+    objectsPanel_->setEditFileCallback(editFileCb);
 
     objectsPage1Panel_ = new ObjectsPagePanel(1, logCb, panelsHost);
     objectsPage1Panel_->setSelectObjectCallback(selectObjectCb);
+    objectsPage1Panel_->setEditFileCallback(editFileCb);
 
     objectsPage2Panel_ = new ObjectsPagePanel(2, logCb, panelsHost);
     objectsPage2Panel_->setSelectObjectCallback(selectObjectCb);
+    objectsPage2Panel_->setEditFileCallback(editFileCb);
 
     gridLinesPanel_ = new GridLinesPanel(client_, logCb, panelsHost);
     objectInfoPanel_ = new ObjectInfoPanel(client_, logCb, panelsHost);
@@ -229,6 +289,19 @@ void MainWindow::buildUi()
     configPanel_->setViewStateCallbacks([this](double fov, double alt, double az) {
         syncViewState(fov, alt, az, true);
     });
+    configPanel_->setEditFileCallback(editFileCb);
+    configPanel_->setOpenFolderCallback([this]() { openConfigFolder(); });
+    configPanel_->setPrepareConfigCallback([this]() { runPrepareConfig(); });
+    configPanel_->setLaunchStellariumCallback([this]() {
+        const bool fullscreen = (settings_.launchMode == LaunchMode::Dome && !noFullscreenFlag_);
+        runLaunchStellarium(fullscreen, settings_.launchMode == LaunchMode::Dome && noFullscreenFlag_);
+    });
+    configPanel_->setKillStellariumCallback([this]() { runKillStellarium(); });
+    configPanel_->setWindowControlCallback([this](phase4::WindowAction action) {
+        runWindowControl(action);
+    });
+    configPanel_->setToggleBlackMaskCallback([this]() { toggleBlackMask(); });
+    configPanel_->setSyncHostModeCallback([this]() { syncHostDomeMode(); });
 
     connect(configPanel_, &ConfigPanel::settingsApplyRequested,
             this, &MainWindow::onApplySettingsRequested);
@@ -360,6 +433,30 @@ void MainWindow::buildUi()
     langRow->addWidget(langCombo_);
     optionsLayout->addLayout(langRow);
 
+    auto *uiLangRow = new QHBoxLayout();
+    uiLangRow->addWidget(new QLabel(QStringLiteral("UI言語"), optionsGroup));
+    uiLangCombo_ = new QComboBox(optionsGroup);
+    uiLangCombo_->addItem(QStringLiteral("ja"), QStringLiteral("ja"));
+    uiLangCombo_->addItem(QStringLiteral("en"), QStringLiteral("en"));
+    const int uiLangIdx = uiLangCombo_->findData(settings_.uiLanguage);
+    if (uiLangIdx >= 0) {
+        uiLangCombo_->setCurrentIndex(uiLangIdx);
+    }
+    connect(uiLangCombo_, QOverload<int>::of(&QComboBox::activated), this, [this](int) {
+        settings_.uiLanguage = uiLangCombo_->currentData().toString();
+        if (configPanel_) {
+            configPanel_->setUiLanguageSelection(settings_.uiLanguage);
+        }
+        if (persistSettings_) {
+            AppSettingsStore::save(settings_);
+        }
+        applyUiLanguage();
+        appendLog(QStringLiteral("UI 表示言語を %1 に切り替えました（辞書未登録ラベルは日本語のまま維持）。")
+                      .arg(settings_.uiLanguage));
+    });
+    uiLangRow->addWidget(uiLangCombo_);
+    optionsLayout->addLayout(uiLangRow);
+
     externalEditorCheck_ = new QCheckBox(QStringLiteral("外部Editor"), optionsGroup);
     externalEditorCheck_->setChecked(settings_.externalEditor);
     connect(externalEditorCheck_, &QCheckBox::toggled, this, [this](bool checked) {
@@ -367,7 +464,7 @@ void MainWindow::buildUi()
         if (persistSettings_) {
             AppSettingsStore::save(settings_);
         }
-        appendLog(QStringLiteral("外部Editor 設定を %1 にしました（起動連携はフェーズ4）。")
+        appendLog(QStringLiteral("外部Editor 設定を %1 にしました（ON=OSエディタ起動 / Off=内蔵エディタ）。")
                       .arg(checked ? QStringLiteral("ON") : QStringLiteral("Off")));
     });
     optionsLayout->addWidget(externalEditorCheck_);
@@ -514,6 +611,61 @@ void MainWindow::applyTheme()
     }
 }
 
+void MainWindow::applyUiLanguage()
+{
+    if (uiLangCombo_) {
+        const QSignalBlocker blocker(uiLangCombo_);
+        const int idx = uiLangCombo_->findData(settings_.uiLanguage);
+        if (idx >= 0) {
+            uiLangCombo_->setCurrentIndex(idx);
+        }
+    }
+    if (configPanel_) {
+        configPanel_->setUiLanguageSelection(settings_.uiLanguage);
+    }
+    translateWidgetTree(this);
+    if (datePanel_) {
+        translateWidgetTree(datePanel_);
+    }
+    if (mediaPanel_) {
+        translateWidgetTree(mediaPanel_);
+    }
+}
+
+void MainWindow::translateWidgetTree(QWidget *root)
+{
+    if (!root) {
+        return;
+    }
+    const auto applyText = [this](QWidget *w, const QString &current, const std::function<void(const QString &)> &setter) {
+        QVariant origVar = w->property(kPropOrigText);
+        if (!origVar.isValid()) {
+            if (!phase4::hasUiTranslation(current)) {
+                return;
+            }
+            origVar = current;
+            w->setProperty(kPropOrigText, origVar);
+        }
+        const QString translated = phase4::translateUiText(origVar.toString(), settings_.uiLanguage);
+        if (translated != current) {
+            setter(translated);
+        }
+    };
+
+    const auto buttons = root->findChildren<QAbstractButton *>();
+    for (QAbstractButton *btn : buttons) {
+        applyText(btn, btn->text(), [btn](const QString &t) { btn->setText(t); });
+    }
+    const auto labels = root->findChildren<QLabel *>();
+    for (QLabel *lbl : labels) {
+        applyText(lbl, lbl->text(), [lbl](const QString &t) { lbl->setText(t); });
+    }
+    const auto groups = root->findChildren<QGroupBox *>();
+    for (QGroupBox *grp : groups) {
+        applyText(grp, grp->title(), [grp](const QString &t) { grp->setTitle(t); });
+    }
+}
+
 void MainWindow::updateStatusBar()
 {
     const QString connUrl = client_
@@ -591,6 +743,7 @@ void MainWindow::onApplySettingsRequested()
     }
     applyTheme();
     setMode(settings_.launchMode);
+    applyUiLanguage();
     reloadObjectListPanels();
     starLabelIds_.clear();
     if (datePanel_) {
@@ -599,18 +752,31 @@ void MainWindow::onApplySettingsRequested()
     if (mediaPanel_) {
         mediaPanel_->updateSettings(settings_);
     }
+    syncSchedulerState();
 
     if (persistSettings_) {
         settings_.windowSize = size();
         AppSettingsStore::save(settings_);
     }
 
-    appendLog(QStringLiteral("設定を保存・適用しました（接続先: %1:%2 / Large GUI: %3）。")
+    appendLog(QStringLiteral("設定を保存・適用しました（接続先: %1:%2 / Large GUI: %3 / UI言語: %4 / スケジューラ: %5）。")
                   .arg(settings_.stellariumHost)
                   .arg(settings_.stellariumPort)
-                  .arg(settings_.largeGui ? QStringLiteral("ON") : QStringLiteral("Off")));
+                  .arg(settings_.largeGui ? QStringLiteral("ON") : QStringLiteral("Off"))
+                  .arg(settings_.uiLanguage)
+                  .arg(settings_.schedulerEnabled ? QStringLiteral("ON") : QStringLiteral("Off")));
 
     if (previousMode != settings_.launchMode) {
+        if (isHostMode(settings_.launchMode) && client_) {
+            if (settings_.launchMode == LaunchMode::Dome) {
+                client_->runScript(QStringLiteral("setFlagDomeMode.ssc"));
+            } else if (previousMode == LaunchMode::Dome) {
+                client_->runScript(QStringLiteral("unsetFlagDomeMode.ssc"));
+            }
+        }
+        if (settings_.launchMode == LaunchMode::Remote) {
+            promptAndConnectRemoteHost();
+        }
         appendLog(QStringLiteral("起動モードを変更しました。ISC Info Server の再起動が必要な場合はアプリを再起動してください。"));
     }
 }
@@ -719,12 +885,16 @@ void MainWindow::openDateDialog()
     if (!datePanel_) {
         const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
         datePanel_ = new DatePanel(settings_, client_, logCb, this);
+        datePanel_->setEditFileCallback([this](const QString &fileName) {
+            openEditFile(fileName, datePanel_);
+        });
         connect(datePanel_, &DatePanel::lastDateSent, this, [this](const QString &iso) {
             lastDateArg_ = iso;
         });
     }
     datePanel_->updateSettings(settings_);
     datePanel_->applyTheme();
+    translateWidgetTree(datePanel_);
     datePanel_->show();
     datePanel_->raise();
     datePanel_->activateWindow();
@@ -735,14 +905,444 @@ void MainWindow::openMediaDialog()
     if (!mediaPanel_) {
         const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
         mediaPanel_ = new MediaPanel(settings_, client_, logCb, this);
+        mediaPanel_->setEditFileCallback([this](const QString &fileName) {
+            openEditFile(fileName, mediaPanel_);
+        });
     }
     mediaPanel_->updateSettings(settings_);
     mediaPanel_->applyTheme();
+    translateWidgetTree(mediaPanel_);
     mediaPanel_->openAndRefresh();
 }
 
-void MainWindow::closeEvent(QCloseEvent *event)
+void MainWindow::openEditFile(const QString &fileName, QWidget *parentForDialog)
 {
+    const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
+    EditorService::openTextFile(fileName, settings_, logCb, parentForDialog ? parentForDialog : this);
+}
+
+void MainWindow::openConfigFolder()
+{
+    const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
+    EditorService::openDirectory(settings_.ioDirectory, logCb);
+}
+
+void MainWindow::runPrepareConfig()
+{
+    const StellariumPreparer::PrepareResult res = StellariumPreparer::prepare(settings_);
+    for (const QString &line : res.logs) {
+        appendLog(line);
+    }
+}
+
+void MainWindow::runLaunchStellarium(bool fullscreen, bool maximizeAfterDelay)
+{
+    const ProcessControl::ActionResult res = ProcessControl::launchStellarium(settings_, fullscreen);
+    appendLog(res.message);
+    if (res.success && maximizeAfterDelay) {
+        QTimer::singleShot(2000, this, [this]() {
+            appendLog(QStringLiteral("Dome (--no-fullscreen) のため Stellarium ウィンドウ最大化を試行します。"));
+            runWindowControl(phase4::WindowAction::Maximize);
+        });
+    }
+}
+
+void MainWindow::runKillStellarium()
+{
+    const ProcessControl::ActionResult res = ProcessControl::killStellarium();
+    appendLog(res.message);
+}
+
+void MainWindow::runWindowControl(phase4::WindowAction action)
+{
+    const ProcessControl::ActionResult res = ProcessControl::controlStellariumWindow(action);
+    appendLog(res.message);
+}
+
+void MainWindow::toggleBlackMask()
+{
+    if (!blackMaskWindow_) {
+        return;
+    }
+    if (blackMaskWindow_->isVisible()) {
+        blackMaskWindow_->hideMask(QStringLiteral("手動操作により黒マスクを非表示にしました。"));
+        return;
+    }
+    const phase4::BlackMaskSpec spec = phase4::parseBlackMaskSpec(settings_.blackMaskSpec);
+    if (!spec.valid) {
+        appendLog(QStringLiteral("[BlackMask] 設定値エラー: %1").arg(spec.errorMessage));
+        return;
+    }
+    blackMaskWindow_->showWithSpec(spec);
+}
+
+void MainWindow::handleDomeAzimuth(double targetAzimuth, int durationSec)
+{
+    const phase4::DomeAzimuthCommandResult res =
+        phase4::buildDomeAzimuthCommand(viewAltitude_, targetAzimuth, durationSec);
+    if (!res.valid) {
+        appendLog(QStringLiteral("方角切替エラー: %1").arg(res.errorMessage));
+        return;
+    }
+    syncViewState(viewFov_, viewAltitude_, res.normalizedAzimuth, false);
+    if (client_) {
+        client_->sendDirectCode(res.command);
+    }
+}
+
+void MainWindow::handleClockMode(const QString &modeText)
+{
+    phase4::ClockMode mode = phase4::ClockMode::Off;
+    if (!phase4::parseClockMode(modeText, &mode)) {
+        appendLog(QStringLiteral("[Clock] 不明な時計モード指定: %1").arg(modeText));
+        return;
+    }
+    if (clockController_) {
+        clockController_->setMode(mode, settings_);
+    }
+}
+
+void MainWindow::syncSchedulerState()
+{
+    if (!scheduler_) {
+        return;
+    }
+    if (settings_.schedulerEnabled && isHostMode(settings_.launchMode)) {
+        if (!scheduler_->isRunning()) {
+            scheduler_->start(settings_.ioDirectory);
+        }
+    } else if (scheduler_->isRunning()) {
+        scheduler_->stop();
+    }
+}
+
+void MainWindow::restoreMinFpsAttempt(double backupMinFps)
+{
+    const QString formatted = QString::number(backupMinFps, 'f', 1);
+    appendLog(QStringLiteral("MinFps を元の値 (%1) へ戻す試行を送信します。").arg(formatted));
+    if (client_) {
+        client_->sendDirectCode(QStringLiteral("core.setMinFps(%1)").arg(formatted));
+    }
+}
+
+void MainWindow::restartSelfWithMode(LaunchMode nextMode)
+{
+    if (mediaPanel_) {
+        mediaPanel_->removeAllSkyImagesOnExit();
+    }
+    QStringList args = {
+        QStringLiteral("--mode"), launchModeToString(nextMode),
+        QStringLiteral("--lang"), settings_.uiLanguage
+    };
+    if (settings_.schedulerEnabled) {
+        args.append(QStringLiteral("--enable-scheduler"));
+    }
+    if (settings_.manageStellariumProcess) {
+        args.append(QStringLiteral("--manage-stellarium"));
+    }
+    if (noFullscreenFlag_) {
+        args.append(QStringLiteral("--no-fullscreen"));
+    }
+    if (!settings_.blackMaskSpec.trimmed().isEmpty()
+        && phase4::parseBlackMaskSpec(settings_.blackMaskSpec).valid) {
+        args.append(QStringLiteral("--black-mask"));
+        args.append(settings_.blackMaskSpec.trimmed());
+    }
+
+    const QString exePath = QCoreApplication::applicationFilePath();
+    if (!QProcess::startDetached(exePath, args)) {
+        appendLog(QStringLiteral("自プロセス再起動に失敗しました: %1 %2").arg(exePath, args.join(QLatin1Char(' '))));
+        return;
+    }
+    appendLog(QStringLiteral("自プロセスを再起動します: %1 %2").arg(exePath, args.join(QLatin1Char(' '))));
+    allowDirectClose_ = true;
+    close();
+}
+
+void MainWindow::openStandbyExitMenu()
+{
+    const double backupMinFps = generalPanel_ ? generalPanel_->minFpsValue() : 18.0;
+    if (client_) {
+        client_->sendDirectLines({
+            QStringLiteral("core.setTimeRate(0.0)"),
+            QStringLiteral("core.setMinFps(0.2)")
+        });
+    }
+    if (datePanel_) {
+        datePanel_->setStandbyMode(true);
+    }
+    appendLog(QStringLiteral("待機メニューを開きました（timerate=0, MinFps=0.2）。"));
+
+    bool screenHidden = false;
+    bool guiHidden = false;
+
+    const auto trLabel = [this](const QString &ja) {
+        return phase4::translateUiText(ja, settings_.uiLanguage);
+    };
+
+    while (true) {
+        QMessageBox box(this);
+        box.setWindowTitle(QStringLiteral("Standby mode: Exit?"));
+        box.setText(settings_.uiLanguage == QLatin1String("en")
+                        ? QStringLiteral("Stellarium & ISC are in standby mode. Select an action:")
+                        : QStringLiteral("Stellarium & ISC は現在、省電力待機中です。\n以下より選択してください:"));
+        box.setStyleSheet(theme::buildDarkStyleSheet(settings_.largeGui));
+
+        QPushButton *btnExitAll = box.addButton(trLabel(QStringLiteral("全終了")), QMessageBox::DestructiveRole);
+        QPushButton *btnSwitch = box.addButton(trLabel(QStringLiteral("Navi/Dome切替")), QMessageBox::ActionRole);
+        QPushButton *btnReboot = box.addButton(trLabel(QStringLiteral("GUI再起動")), QMessageBox::ActionRole);
+        QPushButton *btnMinScreen = box.addButton(trLabel(QStringLiteral("Screen最小化")), QMessageBox::ActionRole);
+        QPushButton *btnMinGui = box.addButton(trLabel(QStringLiteral("GUI最小化")), QMessageBox::ActionRole);
+        QPushButton *btnCancel = box.addButton(trLabel(QStringLiteral("操作へ戻る")), QMessageBox::RejectRole);
+        box.setDefaultButton(btnCancel);
+
+        box.exec();
+        QAbstractButton *clicked = box.clickedButton();
+
+        if (clicked == btnExitAll) {
+            restoreMinFpsAttempt(backupMinFps);
+            if (settings_.manageStellariumProcess) {
+                runKillStellarium();
+            } else {
+                appendLog(QStringLiteral("Stellarium プロセス管理が OFF のため自アプリのみ終了します。"));
+            }
+            allowDirectClose_ = true;
+            close();
+            return;
+        }
+        if (clicked == btnSwitch) {
+            restoreMinFpsAttempt(backupMinFps);
+            const LaunchMode nextMode = (settings_.launchMode == LaunchMode::Dome)
+                ? LaunchMode::Navi
+                : LaunchMode::Dome;
+            restartSelfWithMode(nextMode);
+            if (allowDirectClose_) {
+                return;
+            }
+            continue;
+        }
+        if (clicked == btnReboot) {
+            restoreMinFpsAttempt(backupMinFps);
+            restartSelfWithMode(settings_.launchMode);
+            if (allowDirectClose_) {
+                return;
+            }
+            continue;
+        }
+        if (clicked == btnMinScreen) {
+            runWindowControl(phase4::WindowAction::Minimize);
+            if (clockController_) {
+                clockController_->pauseForScreenHide();
+            }
+            screenHidden = true;
+            continue;
+        }
+        if (clicked == btnMinGui) {
+            showMinimized();
+            if (datePanel_ && datePanel_->isVisible()) {
+                datePanel_->showMinimized();
+            }
+            if (mediaPanel_ && mediaPanel_->isVisible()) {
+                mediaPanel_->showMinimized();
+            }
+            guiHidden = true;
+            continue;
+        }
+
+        // 操作へ戻る（またはウィンドウ×閉じ）
+        if (screenHidden) {
+            runWindowControl(phase4::WindowAction::Restore);
+            if (clockController_) {
+                clockController_->resumeAfterScreenHide(settings_);
+            }
+        }
+        if (datePanel_) {
+            datePanel_->setStandbyMode(false);
+        }
+        restoreMinFpsAttempt(backupMinFps);
+        if (guiHidden) {
+            if (mediaPanel_ && mediaPanel_->isMinimized()) {
+                mediaPanel_->showNormal();
+                mediaPanel_->raise();
+            }
+            if (datePanel_ && datePanel_->isMinimized()) {
+                datePanel_->showNormal();
+                datePanel_->raise();
+            }
+            showNormal();
+            raise();
+            activateWindow();
+        }
+        return;
+    }
+}
+
+bool MainWindow::showUrgentExitMenu()
+{
+    const auto trLabel = [this](const QString &ja) {
+        return phase4::translateUiText(ja, settings_.uiLanguage);
+    };
+
+    QMessageBox box(this);
+    box.setWindowTitle(QStringLiteral("Urgent Exit"));
+    box.setText(settings_.uiLanguage == QLatin1String("en")
+                    ? QStringLiteral("Stellarium & ISC: Emergency Exit Menu. Select an action:")
+                    : QStringLiteral("Stellarium & ISC: 非常用 終了メニュー\n以下より選択してください:"));
+    box.setStyleSheet(theme::buildDarkStyleSheet(settings_.largeGui));
+
+    QPushButton *btnExitAll = box.addButton(trLabel(QStringLiteral("全終了")), QMessageBox::DestructiveRole);
+    QPushButton *btnSwitch = box.addButton(trLabel(QStringLiteral("Navi/Dome切替")), QMessageBox::ActionRole);
+    QPushButton *btnReboot = box.addButton(trLabel(QStringLiteral("GUI再起動")), QMessageBox::ActionRole);
+    QPushButton *btnCancel = box.addButton(trLabel(QStringLiteral("キャンセル")), QMessageBox::RejectRole);
+    box.setDefaultButton(btnCancel);
+
+    box.exec();
+    QAbstractButton *clicked = box.clickedButton();
+
+    if (clicked == btnExitAll) {
+        if (settings_.manageStellariumProcess) {
+            runKillStellarium();
+        } else {
+            appendLog(QStringLiteral("Stellarium プロセス管理が OFF のため自アプリのみ終了します。"));
+        }
+        return true;
+    }
+    if (clicked == btnSwitch) {
+        const LaunchMode nextMode = (settings_.launchMode == LaunchMode::Dome)
+            ? LaunchMode::Navi
+            : LaunchMode::Dome;
+        restartSelfWithMode(nextMode);
+        return allowDirectClose_;
+    }
+    if (clicked == btnReboot) {
+        restartSelfWithMode(settings_.launchMode);
+        return allowDirectClose_;
+    }
+    return false;
+}
+
+void MainWindow::promptAndConnectRemoteHost()
+{
+    const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
+    RemoteHostDialog dialog(settings_, logCb, this);
+    if (dialog.exec() != QDialog::Accepted) {
+        appendLog(QStringLiteral("[Remote] 接続先選択がキャンセルされたため現在の設定で継続します (%1:%2 / Info:%3)。")
+                      .arg(settings_.stellariumHost)
+                      .arg(settings_.stellariumPort)
+                      .arg(settings_.infoServerPort));
+        return;
+    }
+
+    const RemoteHostDialog::SelectionResult sel = dialog.selection();
+    settings_.stellariumHost = sel.hostname;
+    settings_.stellariumPort = sel.port0;
+    settings_.infoServerPort = sel.port1;
+    settings_.largeGui = sel.largeGui;
+
+    if (client_) {
+        client_->setConnection(settings_.stellariumHost, settings_.stellariumPort, settings_.scriptDir);
+    }
+    if (configPanel_) {
+        configPanel_->loadSettings(settings_);
+    }
+    applyTheme();
+    updateStatusBar();
+    if (persistSettings_) {
+        AppSettingsStore::save(settings_);
+    }
+    appendLog(QStringLiteral("[Remote] 接続先を更新しました: http://%1:%2 (InfoServer:%3)")
+                  .arg(settings_.stellariumHost)
+                  .arg(settings_.stellariumPort)
+                  .arg(settings_.infoServerPort));
+    requestRemoteIdAndSync();
+}
+
+void MainWindow::requestRemoteIdAndSync()
+{
+    if (!client_) {
+        return;
+    }
+    client_->fetchInfoServerFile(
+        settings_.infoServerPort,
+        QStringLiteral("new_remote_id"),
+        this,
+        [this](bool ok, const QString &body, const QString &error) {
+            if (!ok) {
+                remoteId_ = 0;
+                appendLog(QStringLiteral("[Remote] /new_remote_id 取得失敗のため ID なしで継続します: %1").arg(error));
+                syncHostDomeMode();
+                return;
+            }
+            const int parsedId = phase4::parseRemoteIdResponse(body);
+            if (parsedId <= 0) {
+                remoteId_ = 0;
+                appendLog(QStringLiteral("[Remote] /new_remote_id が上限超過または無効応答 ('%1') のため ID なしで継続します。")
+                              .arg(body.trimmed()));
+                syncHostDomeMode();
+                return;
+            }
+            remoteId_ = parsedId;
+            appendLog(QStringLiteral("[Remote] Remote ID=%1 を取得しました（現在設定取得は getCurrentSettings_%1.ssc を使用）。")
+                          .arg(remoteId_));
+            syncHostDomeMode();
+        });
+}
+
+void MainWindow::syncHostDomeMode()
+{
+    if (!client_) {
+        return;
+    }
+    const int id = (settings_.launchMode == LaunchMode::Remote) ? remoteId_ : 0;
+    const QString sscName = QStringLiteral("getCurrentSettings_%1.ssc").arg(id);
+    const QString txtName = QStringLiteral("_tmp_currentSettings_%1.isc.txt").arg(id);
+
+    appendLog(QStringLiteral("[Remote] ホスト追従を実行します (%1 -> %2)。").arg(sscName, txtName));
+    client_->runScript(sscName);
+
+    QTimer::singleShot(500, this, [this, txtName]() {
+        if (!client_) {
+            return;
+        }
+        client_->fetchInfoServerFile(
+            settings_.infoServerPort,
+            txtName,
+            this,
+            [this, txtName](bool ok, const QString &body, const QString &error) {
+                if (!ok) {
+                    appendLog(QStringLiteral("[Remote] %1 の取得に失敗しました: %2").arg(txtName, error));
+                    return;
+                }
+                const QMap<QString, QString> kv = commands::parseKeyValueCsv(body);
+                if (!kv.contains(QStringLiteral("FlagDomeMode"))) {
+                    appendLog(QStringLiteral("[Remote] %1 に FlagDomeMode が含まれていません。").arg(txtName));
+                    return;
+                }
+                const bool hostDome =
+                    (kv.value(QStringLiteral("FlagDomeMode")).trimmed().compare(QLatin1String("true"), Qt::CaseInsensitive) == 0);
+                if (generalPanel_) {
+                    generalPanel_->setDomeMode(hostDome);
+                }
+                if (objectsPanel_) {
+                    objectsPanel_->setDomeMode(hostDome);
+                }
+                appendLog(QStringLiteral("[Remote] ホスト FlagDomeMode=%1 に追従しました。")
+                              .arg(hostDome ? QStringLiteral("true (Dome)") : QStringLiteral("false (Navi)")));
+            });
+    });
+}
+
+void MainWindow::cleanupBeforeExit()
+{
+    if (scheduler_) {
+        scheduler_->stop();
+    }
+    if (clockController_) {
+        clockController_->stop();
+    }
+    if (blackMaskWindow_) {
+        blackMaskWindow_->hideMask();
+    }
     if (datePanel_) {
         datePanel_->stopPollingAndClearFlags();
     }
@@ -753,6 +1353,19 @@ void MainWindow::closeEvent(QCloseEvent *event)
         settings_.windowSize = size();
         AppSettingsStore::save(settings_);
     }
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (isHostMode(settings_.launchMode) && !allowDirectClose_) {
+        if (!showUrgentExitMenu()) {
+            event->ignore();
+            return;
+        }
+        allowDirectClose_ = true;
+    }
+
+    cleanupBeforeExit();
     QMainWindow::closeEvent(event);
 }
 

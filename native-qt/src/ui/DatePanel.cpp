@@ -417,7 +417,7 @@ void DatePanel::buildUi()
     schedLayout->addLayout(schedChecksRow);
 
     auto *schedNote = new QLabel(
-        QStringLiteral("※フラグファイル（flag_light_moon_pollution / flag_astronomical_dawn）の作成・削除のみ行います（常駐スケジューラ本体はフェーズ4）。"),
+        QStringLiteral("※フラグファイル（flag_light_moon_pollution / flag_astronomical_dawn）を IO ディレクトリ直下で制御します。設定で常駐スケジューラを有効にすると連動実行します（既存 isc-scheduler 併用時は OFF にしてください）。"),
         schedulingGroup_);
     schedNote->setWordWrap(true);
     schedLayout->addWidget(schedNote);
@@ -464,8 +464,13 @@ void DatePanel::buildUi()
 
     auto *utHeaderRow = new QHBoxLayout();
     utHeaderRow->addWidget(new QLabel(QStringLiteral("ユーザ時刻送信"), userTimeGroup), 1);
-    utHeaderRow->addWidget(makeStubButton(
-        QStringLiteral("編集"), onLog_, userTimeGroup, QStringLiteral("list_start-time.txt"), 4));
+    utHeaderRow->addWidget(makeWiredButton(QStringLiteral("編集"), [this]() {
+        if (editFileCb_) {
+            editFileCb_(QString::fromLatin1(kStartTimeListFile));
+        } else if (onLog_) {
+            onLog_(QStringLiteral("編集コールバック未設定: %1").arg(QString::fromLatin1(kStartTimeListFile)));
+        }
+    }, userTimeGroup));
     userTimeLayout->addLayout(utHeaderRow);
 
     sendTodayCheck_ = new QCheckBox(QStringLiteral("本日日付も送信"), userTimeGroup);
@@ -536,6 +541,22 @@ void DatePanel::stopPollingAndClearFlags()
     if (isHostMode(settings_.launchMode)) {
         clearSchedulerFlags();
     }
+}
+
+void DatePanel::setStandbyMode(bool standby)
+{
+    standbyMode_ = standby;
+    if (pollTimer_) {
+        pollTimer_->setInterval(standby ? 5000 : kBaseUpdateCycleMs);
+    }
+    if (standby && isHostMode(settings_.launchMode)) {
+        clearSchedulerFlags();
+    }
+}
+
+void DatePanel::setEditFileCallback(const std::function<void(const QString &)> &cb)
+{
+    editFileCb_ = cb;
 }
 
 void DatePanel::updateWindowTitle()
@@ -719,9 +740,14 @@ void DatePanel::onStatusPolled(const MainStatusSummary &summary)
     if (hostMode) {
         if (delayedComputeCounter_ == 2) {
             if (client_) {
+                // date-gui.tcl 準拠: 太陽・月・惑星情報更新に続けてグリッド更新 4 本を実行
                 client_->sendCommands({
                     QStringLiteral("getSunPlanetsTime.ssc"),
-                    QStringLiteral("getMoonTime.ssc")
+                    QStringLiteral("getMoonTime.ssc"),
+                    QStringLiteral("updateEclipticDateLabels.ssc"),
+                    QStringLiteral("updateSunDiurnalMotion.ssc"),
+                    QStringLiteral("updateEarthOrbit.ssc"),
+                    QStringLiteral("updateEarthOrbitLabels.ssc")
                 });
             }
         } else if (delayedComputeCounter_ == 102) {
@@ -739,7 +765,7 @@ void DatePanel::onStatusPolled(const MainStatusSummary &summary)
             writeHostCounterFile(QString::fromLatin1(kCountMoonFile), hostMoonCounter_);
         }
 
-        const bool flagDo = timeChanged || dateOrSiteChanged || needsInitialFetch_;
+        const bool flagDo = !standbyMode_ && (timeChanged || dateOrSiteChanged || needsInitialFetch_);
         schedulerPendingUpdate_ = flagDo;
         evaluateAndSyncSchedulerFlags(flagDo);
     } else {

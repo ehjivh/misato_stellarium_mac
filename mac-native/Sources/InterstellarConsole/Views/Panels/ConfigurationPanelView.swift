@@ -44,7 +44,7 @@ struct ConfigurationPanelView: View {
     var body: some View {
         ISCLabelFrame("Configuration", large: large, expandsHeight: true) {
             VStack(alignment: .leading, spacing: 6) {
-                ISCSectionBanner("ネイティブ接続・サーバ設定", large: large)
+                ISCSectionBanner(viewModel.tr("ネイティブ接続・サーバ設定"), large: large)
                 nativeSettingsSection
 
                 ISCSectionBanner("GUI & Info of Screen", large: large)
@@ -176,16 +176,61 @@ struct ConfigurationPanelView: View {
                 )
 
                 if viewModel.activeMode.isHostMode {
-                    ISCSectionBanner("設定ファイル編集（フェーズ4）", large: large)
+                    ISCSectionBanner(viewModel.tr("設定ファイル編集"), large: large)
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: 120), spacing: 4)],
                         alignment: .leading,
                         spacing: 3
                     ) {
                         ForEach(configFiles, id: \.self) { file in
-                            stubButton(file, label: "\(file) 編集", phase: 4)
+                            actionButton(file) {
+                                _ = viewModel.openEditableFile(file)
+                            }
                         }
-                        stubButton("フォルダを開く", label: "フォルダを開く", phase: 4)
+                        actionButton(viewModel.tr("フォルダを開く")) {
+                            _ = viewModel.openConfigFolder()
+                        }
+                    }
+                }
+
+                ISCSectionBanner(viewModel.tr("システム操作 (明示実行)"), large: large)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 4) {
+                        actionButton(viewModel.tr("config.ini準備を実行")) {
+                            viewModel.runPrepareConfig()
+                        }
+                        actionButton(viewModel.tr("ホスト追従")) {
+                            viewModel.syncHostDomeMode()
+                        }
+                    }
+                    HStack(spacing: 4) {
+                        actionButton(viewModel.tr("Stellarium起動")) {
+                            viewModel.runLaunchStellariumManual()
+                        }
+                        actionButton(viewModel.tr("Stellarium終了")) {
+                            viewModel.runKillStellarium()
+                        }
+                    }
+                    HStack(spacing: 4) {
+                        actionButton(viewModel.tr("ウィンドウ最大化")) {
+                            viewModel.runWindowControl(.maximize)
+                        }
+                        actionButton(viewModel.tr("ウィンドウ最小化")) {
+                            viewModel.runWindowControl(.minimize)
+                        }
+                        actionButton(viewModel.tr("ウィンドウ復帰")) {
+                            viewModel.runWindowControl(.restore)
+                        }
+                    }
+                    HStack(spacing: 4) {
+                        actionButton(viewModel.tr("黒マスク表示/非表示")) {
+                            viewModel.toggleBlackMask()
+                        }
+                        if viewModel.isBlackMaskVisible {
+                            Text("ON")
+                                .font(ISCTheme.smallFont(large: large))
+                                .foregroundColor(ISCTheme.statusOK)
+                        }
                     }
                 }
 
@@ -244,14 +289,28 @@ struct ConfigurationPanelView: View {
     private var nativeSettingsSection: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Text("起動モード既定")
+                Text(viewModel.tr("起動モード既定"))
                     .font(ISCTheme.smallFont(large: large))
                     .foregroundColor(ISCTheme.labelForeground)
                     .frame(width: 104, alignment: .leading)
-                Picker("起動モード既定", selection: $viewModel.settings.defaultLaunchMode) {
+                Picker(viewModel.tr("起動モード既定"), selection: $viewModel.settings.defaultLaunchMode) {
                     ForEach(LaunchMode.allCases) { mode in
                         Text(mode.displayName).tag(mode)
                     }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(width: 140)
+            }
+
+            HStack(spacing: 6) {
+                Text(viewModel.tr("UI言語"))
+                    .font(ISCTheme.smallFont(large: large))
+                    .foregroundColor(ISCTheme.labelForeground)
+                    .frame(width: 104, alignment: .leading)
+                Picker(viewModel.tr("UI言語"), selection: $viewModel.settings.uiLanguage) {
+                    Text("日本語 (ja)").tag("ja")
+                    Text("English (en)").tag("en")
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
@@ -314,7 +373,7 @@ struct ConfigurationPanelView: View {
                         }
                     }
 
-                Toggle("自動起動", isOn: $viewModel.settings.autoStartInfoServer)
+                Toggle(viewModel.tr("自動起動"), isOn: $viewModel.settings.autoStartInfoServer)
                     .toggleStyle(ISCCheckboxToggleStyle(large: large))
             }
 
@@ -328,12 +387,12 @@ struct ConfigurationPanelView: View {
             }
 
             HStack(spacing: 6) {
-                Button("起動 / 再起動") {
+                Button(viewModel.tr("起動 / 再起動")) {
                     viewModel.startInfoServer()
                 }
                 .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large)))
 
-                Button("停止") {
+                Button(viewModel.tr("停止")) {
                     viewModel.stopInfoServer()
                 }
                 .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large)))
@@ -343,11 +402,43 @@ struct ConfigurationPanelView: View {
                     .foregroundColor(ISCTheme.textForeground)
             }
 
-            Toggle("Large GUI を使用", isOn: $viewModel.settings.useLargeGUI)
+            HStack(spacing: 6) {
+                Text(viewModel.tr("Stellarium実行ファイル"))
+                    .font(ISCTheme.smallFont(large: large))
+                    .foregroundColor(ISCTheme.labelForeground)
+                    .frame(width: 120, alignment: .leading)
+                TextField("空=/Applications/Stellarium.app/Contents/MacOS/stellarium", text: $viewModel.settings.stellariumExecutablePath)
+                    .iscEntryStyle(large: large)
+            }
+
+            HStack(spacing: 6) {
+                Text(viewModel.tr("黒マスク (w,h,x,y)"))
+                    .font(ISCTheme.smallFont(large: large))
+                    .foregroundColor(ISCTheme.labelForeground)
+                    .frame(width: 120, alignment: .leading)
+                TextField("w,h,x,y", text: $viewModel.settings.blackMaskSpec)
+                    .iscEntryStyle(large: large)
+            }
+
+            Toggle(viewModel.tr("Large GUI を使用"), isOn: $viewModel.settings.useLargeGUI)
+                .toggleStyle(ISCCheckboxToggleStyle(large: large))
+
+            HStack(spacing: 8) {
+                Toggle(viewModel.tr("常駐スケジューラを有効化"), isOn: $viewModel.settings.schedulerEnabled)
+                    .toggleStyle(ISCCheckboxToggleStyle(large: large))
+                Text(viewModel.isSchedulerRunning ? "(稼働中)" : "(停止中)")
+                    .font(ISCTheme.smallFont(large: large))
+                    .foregroundColor(viewModel.isSchedulerRunning ? ISCTheme.statusOK : ISCTheme.textForeground)
+            }
+
+            Toggle(viewModel.tr("起動時にconfig.iniを準備"), isOn: $viewModel.settings.prepareOnStartup)
+                .toggleStyle(ISCCheckboxToggleStyle(large: large))
+
+            Toggle(viewModel.tr("Stellariumプロセスを管理"), isOn: $viewModel.settings.manageStellariumProcess)
                 .toggleStyle(ISCCheckboxToggleStyle(large: large))
 
             HStack(spacing: 6) {
-                Button("設定を保存") {
+                Button(viewModel.tr("設定を保存")) {
                     viewModel.saveSettings()
                 }
                 .buttonStyle(
@@ -358,7 +449,7 @@ struct ConfigurationPanelView: View {
                     )
                 )
 
-                Button("既定値に戻す") {
+                Button(viewModel.tr("既定値に戻す")) {
                     viewModel.resetSettingsToDefault()
                 }
                 .buttonStyle(ISCButtonStyle(font: ISCTheme.smallFont(large: large)))
@@ -407,18 +498,5 @@ struct ConfigurationPanelView: View {
                     verticalPadding: 2
                 )
             )
-    }
-
-    private func stubButton(_ title: String, label: String, phase: Int) -> some View {
-        Button(title) {
-            viewModel.reportUnimplementedFeature(label, phase: phase)
-        }
-        .buttonStyle(
-            ISCButtonStyle(
-                font: ISCTheme.smallFont(large: large),
-                horizontalPadding: 5,
-                verticalPadding: 2
-            )
-        )
     }
 }

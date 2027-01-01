@@ -3,6 +3,7 @@
 #include "network/StellariumClient.h"
 #include "server/IscInfoServer.h"
 #include "ui/MainWindow.h"
+#include "ui/Phase4Services.h"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -28,12 +29,42 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    // --kill は明示指定時のみ Stellarium プロセスのみ終了して即終了する（wish/tclsh は対象外）
+    if (launchOpts.killOnly) {
+        const auto killRes = isc::ui::ProcessControl::killStellarium();
+        QTextStream out(killRes.success ? stdout : stderr);
+        out << killRes.message << '\n';
+        return killRes.success ? 0 : 1;
+    }
+
     const QString defaultIoDir = isc::AppSettingsStore::defaultIoDirectory();
     isc::AppSettingsData settings = isc::AppSettingsStore::load(defaultIoDir);
 
-    // 起動引数 --mode の指定があればそれを優先し、未指定時は既定（gui）または保存値を使う
+    // 起動引数による上書き（既存 --mode と同じ扱い：実行時設定へ反映し、永続化は画面操作時のみ行う）
     if (launchOpts.modeSpecified) {
         settings.launchMode = launchOpts.mode;
+    }
+    if (launchOpts.uiLanguageSpecified) {
+        settings.uiLanguage = launchOpts.uiLanguage;
+    }
+    if (launchOpts.blackMaskSpecified) {
+        settings.blackMaskSpec = launchOpts.blackMaskSpec;
+    }
+    if (launchOpts.enableScheduler) {
+        settings.schedulerEnabled = true;
+    }
+    if (launchOpts.prepareOnStartup) {
+        settings.prepareOnStartup = true;
+    }
+    if (launchOpts.manageStellarium) {
+        settings.manageStellariumProcess = true;
+    }
+
+    // --prepare または prepareOnStartup=true 時は MainWindow 表示前に config.ini 準備を実行する
+    QStringList startupLogs;
+    if (settings.prepareOnStartup) {
+        const auto prepRes = isc::ui::StellariumPreparer::prepare(settings);
+        startupLogs.append(prepRes.logs);
     }
 
     isc::StellariumClient client;
@@ -54,8 +85,12 @@ int main(int argc, char *argv[])
     }
 
     isc::ui::MainWindow window(settings, &client, &infoServer, true);
+    for (const QString &line : startupLogs) {
+        window.appendLog(line);
+    }
     window.appendLog(serverStartupMessage);
     window.show();
+    window.performStartupActions(launchOpts.noFullscreen);
 
     return app.exec();
 }

@@ -34,6 +34,7 @@ QString formatZeroSafe(double value, int decimals)
 
 ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
     : QGroupBox(QStringLiteral("Configuration"), parent)
+    , onLog_(onLog)
 {
     auto *layout = new QVBoxLayout(this);
     layout->setSpacing(4);
@@ -238,7 +239,7 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
             1.0);
     }
 
-    // 設定ファイル編集（フェーズ4 で実装予定）
+    // 設定ファイル編集
     layout->addWidget(makeSectionHeader(QStringLiteral("設定ファイル編集"), this));
     {
         const QStringList files = {
@@ -246,12 +247,24 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
             QStringLiteral("localInitView.ssc"),
             QStringLiteral("localInitLocation.ssc"),
             QStringLiteral("localInitSettings.ssc"),
-            QStringLiteral("date-monitor_conf.txt"),
-            QStringLiteral("フォルダを開く")
+            QStringLiteral("date-monitor_conf.txt")
         };
         for (const QString &file : files) {
-            layout->addWidget(makeStubButton(file, onLog, this, QString(), 4));
+            layout->addWidget(makeWiredButton(file, [this, file]() {
+                if (editFileCb_) {
+                    editFileCb_(file);
+                } else if (onLog_) {
+                    onLog_(QStringLiteral("編集コールバック未設定: %1").arg(file));
+                }
+            }, this));
         }
+        layout->addWidget(makeWiredButton(QStringLiteral("フォルダを開く"), [this]() {
+            if (openFolderCb_) {
+                openFolderCb_();
+            } else if (onLog_) {
+                onLog_(QStringLiteral("フォルダを開くコールバック未設定"));
+            }
+        }, this));
     }
 
     // ネイティブ接続・表示設定
@@ -274,7 +287,20 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
     modeCombo_->addItem(QStringLiteral("gui (Rescue)"), QStringLiteral("gui"));
     modeCombo_->addItem(QStringLiteral("remote (Remote)"), QStringLiteral("remote"));
 
+    uiLangCombo_ = new QComboBox(this);
+    uiLangCombo_->addItem(QStringLiteral("日本語 (ja)"), QStringLiteral("ja"));
+    uiLangCombo_->addItem(QStringLiteral("English (en)"), QStringLiteral("en"));
+
     largeGuiCheck_ = new QCheckBox(QStringLiteral("Large GUI（フォント拡大）"), this);
+
+    // フェーズ4追加設定（安全側既定 OFF）
+    schedulerEnabledCheck_ = new QCheckBox(QStringLiteral("常駐スケジューラを有効化"), this);
+    prepareOnStartupCheck_ = new QCheckBox(QStringLiteral("起動時にconfig.iniを準備"), this);
+    manageStellariumCheck_ = new QCheckBox(QStringLiteral("Stellariumプロセスを管理"), this);
+    stellariumExeEdit_ = new QLineEdit(this);
+    stellariumExeEdit_->setPlaceholderText(QStringLiteral("空=OS既定パス"));
+    blackMaskSpecEdit_ = new QLineEdit(this);
+    blackMaskSpecEdit_->setPlaceholderText(QStringLiteral("w,h,x,y"));
 
     form->addRow(QStringLiteral("Stellarium Host"), hostEdit_);
     form->addRow(QStringLiteral("Stellarium Port"), portSpin_);
@@ -282,14 +308,62 @@ ConfigPanel::ConfigPanel(const LogCallback &onLog, QWidget *parent)
     form->addRow(QStringLiteral("Info Server Port"), infoPortSpin_);
     form->addRow(QStringLiteral("IO Directory"), ioDirEdit_);
     form->addRow(QStringLiteral("起動モード"), modeCombo_);
+    form->addRow(QStringLiteral("UI言語"), uiLangCombo_);
+    form->addRow(QStringLiteral("Stellarium実行ファイル"), stellariumExeEdit_);
+    form->addRow(QStringLiteral("黒マスク (w,h,x,y)"), blackMaskSpecEdit_);
     layout->addLayout(form);
     layout->addWidget(largeGuiCheck_);
+    layout->addWidget(schedulerEnabledCheck_);
+    layout->addWidget(prepareOnStartupCheck_);
+    layout->addWidget(manageStellariumCheck_);
 
     auto *saveButton = makeWiredButton(QStringLiteral("設定を保存・適用"), [this]() {
         emit settingsApplyRequested();
     }, this);
     saveButton->setProperty("role", QStringLiteral("reload"));
     layout->addWidget(saveButton);
+
+    // フェーズ4明示操作（設定 OFF でも押下で実行可）
+    layout->addWidget(makeSectionHeader(QStringLiteral("システム操作 (明示実行)"), this));
+    layout->addWidget(makeWiredButton(QStringLiteral("config.ini準備を実行"), [this]() {
+        if (prepareConfigCb_) prepareConfigCb_();
+    }, this));
+    {
+        auto *procRow = new QHBoxLayout();
+        procRow->setSpacing(2);
+        procRow->addWidget(makeWiredButton(QStringLiteral("Stellarium起動"), [this]() {
+            if (launchStellariumCb_) launchStellariumCb_();
+        }, this));
+        procRow->addWidget(makeWiredButton(QStringLiteral("Stellarium終了"), [this]() {
+            if (killStellariumCb_) killStellariumCb_();
+        }, this));
+        layout->addLayout(procRow);
+    }
+    {
+        auto *winRow = new QHBoxLayout();
+        winRow->setSpacing(2);
+        winRow->addWidget(makeWiredButton(QStringLiteral("ウィンドウ最大化"), [this]() {
+            if (windowControlCb_) windowControlCb_(phase4::WindowAction::Maximize);
+        }, this));
+        winRow->addWidget(makeWiredButton(QStringLiteral("ウィンドウ最小化"), [this]() {
+            if (windowControlCb_) windowControlCb_(phase4::WindowAction::Minimize);
+        }, this));
+        winRow->addWidget(makeWiredButton(QStringLiteral("ウィンドウ復帰"), [this]() {
+            if (windowControlCb_) windowControlCb_(phase4::WindowAction::Restore);
+        }, this));
+        layout->addLayout(winRow);
+    }
+    {
+        auto *miscRow = new QHBoxLayout();
+        miscRow->setSpacing(2);
+        miscRow->addWidget(makeWiredButton(QStringLiteral("黒マスク表示/非表示"), [this]() {
+            if (toggleBlackMaskCb_) toggleBlackMaskCb_();
+        }, this));
+        miscRow->addWidget(makeWiredButton(QStringLiteral("ホスト追従"), [this]() {
+            if (syncHostModeCb_) syncHostModeCb_();
+        }, this));
+        layout->addLayout(miscRow);
+    }
 
     layout->addStretch(1);
 }
@@ -317,6 +391,60 @@ void ConfigPanel::setViewState(double fov, double alt, double az)
     }
 }
 
+void ConfigPanel::setEditFileCallback(const std::function<void(const QString &)> &cb)
+{
+    editFileCb_ = cb;
+}
+
+void ConfigPanel::setOpenFolderCallback(const std::function<void()> &cb)
+{
+    openFolderCb_ = cb;
+}
+
+void ConfigPanel::setPrepareConfigCallback(const std::function<void()> &cb)
+{
+    prepareConfigCb_ = cb;
+}
+
+void ConfigPanel::setLaunchStellariumCallback(const std::function<void()> &cb)
+{
+    launchStellariumCb_ = cb;
+}
+
+void ConfigPanel::setKillStellariumCallback(const std::function<void()> &cb)
+{
+    killStellariumCb_ = cb;
+}
+
+void ConfigPanel::setWindowControlCallback(const std::function<void(phase4::WindowAction)> &cb)
+{
+    windowControlCb_ = cb;
+}
+
+void ConfigPanel::setToggleBlackMaskCallback(const std::function<void()> &cb)
+{
+    toggleBlackMaskCb_ = cb;
+}
+
+void ConfigPanel::setSyncHostModeCallback(const std::function<void()> &cb)
+{
+    syncHostModeCb_ = cb;
+}
+
+void ConfigPanel::setUiLanguageSelection(const QString &uiLang)
+{
+    if (!uiLangCombo_) {
+        return;
+    }
+    const QString normalized = (uiLang.trimmed().toLower() == QLatin1String("en"))
+        ? QStringLiteral("en")
+        : QStringLiteral("ja");
+    const int idx = uiLangCombo_->findData(normalized);
+    if (idx >= 0) {
+        uiLangCombo_->setCurrentIndex(idx);
+    }
+}
+
 void ConfigPanel::loadSettings(const AppSettingsData &data)
 {
     hostEdit_->setText(data.stellariumHost);
@@ -330,7 +458,13 @@ void ConfigPanel::loadSettings(const AppSettingsData &data)
     if (idx >= 0) {
         modeCombo_->setCurrentIndex(idx);
     }
+    setUiLanguageSelection(data.uiLanguage);
     largeGuiCheck_->setChecked(data.largeGui);
+    schedulerEnabledCheck_->setChecked(data.schedulerEnabled);
+    prepareOnStartupCheck_->setChecked(data.prepareOnStartup);
+    manageStellariumCheck_->setChecked(data.manageStellariumProcess);
+    stellariumExeEdit_->setText(data.stellariumExecutablePath);
+    blackMaskSpecEdit_->setText(data.blackMaskSpec);
 }
 
 void ConfigPanel::applyFormTo(AppSettingsData &data) const
@@ -347,7 +481,13 @@ void ConfigPanel::applyFormTo(AppSettingsData &data) const
     if (launchModeFromString(modeCombo_->currentData().toString(), &mode)) {
         data.launchMode = mode;
     }
+    data.uiLanguage = uiLangCombo_->currentData().toString();
     data.largeGui = largeGuiCheck_->isChecked();
+    data.schedulerEnabled = schedulerEnabledCheck_->isChecked();
+    data.prepareOnStartup = prepareOnStartupCheck_->isChecked();
+    data.manageStellariumProcess = manageStellariumCheck_->isChecked();
+    data.stellariumExecutablePath = stellariumExeEdit_->text().trimmed();
+    data.blackMaskSpec = blackMaskSpecEdit_->text().trimmed();
 }
 
 double ConfigPanel::readEntryDouble(QLineEdit *edit, double fallback) const

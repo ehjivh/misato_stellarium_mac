@@ -41,8 +41,18 @@ public:
 
     void setViewState(double fov, double alt, double az);
 
+    // フェーズ4: Dome 方角切替・時計モードのコールバック
+    void setDomeAzimuthCallback(const std::function<void(double targetAzimuth, int durationSec)> &cb);
+    void setClockModeCallback(const std::function<void(const QString &modeText)> &cb);
+
+    // 待機メニュー用の最小FPS読み書き
+    double minFpsValue() const;
+    void setMinFpsValue(double value);
+
 private:
     double readEntryDouble(QLineEdit *edit, double fallback) const;
+    int readAzChangeDuration() const;
+    void updateAzChangeDuration(int delta);
     void sendObserverLocation(bool includeLandscape);
 
     StellariumClient *client_ = nullptr;
@@ -58,9 +68,12 @@ private:
     std::function<void(const QString &)> lastDateUpdatedCb_;
     std::function<void(double, double, double)> viewChangedCb_;
     std::function<void(double *, double *, double *)> getViewStateCb_;
+    std::function<void(double, int)> domeAzimuthCb_;
+    std::function<void(const QString &)> clockModeCb_;
 
     QWidget *naviViewGroup_ = nullptr;
     QWidget *domeViewGroup_ = nullptr;
+    QLineEdit *azChangeDurationEdit_ = nullptr;
 
     QLineEdit *timeRateEdit_ = nullptr;
     QLineEdit *milkyWayEdit_ = nullptr;

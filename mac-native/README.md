@@ -1,7 +1,7 @@
-# Interstellar Console Native（Mac ネイティブ版、フェーズ3）
+# Interstellar Console Native（Mac ネイティブ版、フェーズ4）
 
-Windows / Tcl/Tk 版 Interstellar Console（ISC）の GUI 層を、Swift / SwiftUI で macOS ネイティブアプリとして再実装したプロジェクトです。  
-既存の `.ssc` / `.inc` スクリプト仕様を変更せずにそのまま利用する前提で、**フェーズ3（Selection 系全コントロール結線・`objects_*.txt` 読込・HTML 整形・日時 GUI・Media GUI）** まで実装しています。
+Windows / Tcl/Tk 版 Interstellar Console（ISC）の GUI 層を、Swift / SwiftUI + AppKit で macOS ネイティブアプリとして再実装したプロジェクトです。  
+既存の `.ssc` / `.inc` スクリプト仕様を変更せずにそのまま利用する前提で、**フェーズ4（`isc-prepare` / `isc-scheduler` / `date-monitor` / `black-mask` 相当、プロセス・ウィンドウ制御、内蔵/外部エディタ連携、グリッド更新 4 本、待機・終了メニュー、Remote モード詳細、Dome 方角切替、日英 UI 切替）** まで実装しています。
 
 ---
 
@@ -24,23 +24,23 @@ swift build
 swift run InterstellarConsole
 ```
 
-起動モードを引数で指定する場合：
+### 起動引数一覧
 
-```bash
-# Navigator モード（Host・通常操作）
-swift run InterstellarConsole --mode navi
+| オプション | 内容 |
+| --- | --- |
+| `--mode navi` | Navigator モード（Host・通常操作） |
+| `--mode dome` | Dome モード（Host・ドーム投影 UI） |
+| `--mode gui` | GUI (Rescue) モード（Host・既存 Stellarium への救済接続前提） |
+| `--mode remote` | Remote モード（非 Host・ローカル 8091 サーバ自動起動なし、「終」ボタン非表示） |
+| `--lang ja\|en` | UI 表示言語を指定（Stellarium 表示言語 `appLanguage` とは別） |
+| `--no-fullscreen` | Dome モードでフルスクリーンを無効化し最大化を試行 |
+| `--black-mask w,h,x,y` | 起動時に黒マスク最前面ウィンドウを表示 |
+| `--enable-scheduler` | 内蔵常駐スケジューラ（0.25秒周期）を有効化 |
+| `--prepare` | 起動時に `config.ini` 準備処理を実行 |
+| `--manage-stellarium` | Stellarium プロセスの起動・終了管理を有効化 |
+| `--kill` | 明示指定時のみ Stellarium プロセス（`stellarium` のみ対象）を終了して自身も終了 |
 
-# Dome モード（Host・ドーム投影 UI）
-swift run InterstellarConsole --mode dome
-
-# GUI (Rescue) モード（Host・既存 Stellarium への救済接続前提）
-swift run InterstellarConsole --mode gui
-
-# Remote モード（非 Host・ローカル 8091 サーバ自動起動なし、「終」ボタン非表示）
-swift run InterstellarConsole --mode remote
-```
-
-`--mode=dome` のようにイコール形式でも指定できます。また、起動後は上部状態バーの「モード」メニューまたはアプリメニューバーの「モード切替」から切り替えられます。
+`--mode=dome` や `--lang=en` のようにイコール形式でも指定できます。また、起動後は上部状態バーの「モード」メニューまたはアプリメニューバーの「モード切替」から切り替えられます。
 
 ---
 
@@ -48,168 +48,112 @@ swift run InterstellarConsole --mode remote
 
 SwiftPM でビルドした実行ファイルを `Interstellar Console Native.app` へ組み立て、`/Applications` へのシンボリックリンクを同梱した配布用 DMG を生成できます。
 
-### 成果物の命名規則
-
-```
-mac-native/dist/InterstellarConsole-<version>-macos.dmg
-```
-
-既定バージョンは `0.1.0` です。先頭に `v` を付けて指定した場合（例: `v0.1.0`）は自動的に取り除かれ、`InterstellarConsole-0.1.0-macos.dmg` になります。
-
-### 生成手順（macOS 上）
-
-```bash
-cd mac-native
-./packaging/build-dmg.sh
-```
-
-バージョンやビルド方式を指定する場合：
-
-```bash
-# バージョンを指定（環境変数 VERSION でも指定可）
-./packaging/build-dmg.sh --version 0.2.0
-
-# Universal バイナリ（arm64 + x86_64）を生成
-./packaging/build-dmg.sh --version 0.2.0 --universal
-
-# 出力先ディレクトリを変更
-./packaging/build-dmg.sh --output-dir /path/to/out
-```
-
-- 既定の `CFBundleIdentifier` は `jp.misato.interstellar-console-native` です（`ISCInfoServer.swift` の `DispatchQueue` ラベルと統一しています。別ドメインで配布する場合は `--bundle-id` または環境変数 `BUNDLE_IDENTIFIER` で上書きできます）。
-- SwiftPM のビルドキャッシュや `.app` のステージングは一時ディレクトリで行われるため、作業ツリーには生成した DMG 以外残りません。
-- アプリアイコン `mac-native/packaging/AppIcon.icns` は配置済みであり、`./packaging/build-dmg.sh` 実行時に `Interstellar Console Native.app` へ自動的に組み込まれます（別のアイコンを使う場合は環境変数 `APP_ICON_PATH` で上書きできます）。
-
-### インストール手順
-
-1. 配布された `InterstellarConsole-<version>-macos.dmg` をダブルクリックしてマウントします。
-2. 開いたウィンドウ内の `Interstellar Console Native.app` を `Applications` フォルダへドラッグ＆ドロップします。
-3. DMG ボリュームを取り出し、アプリケーションフォルダから `Interstellar Console Native` を起動します。
-
-### 未署名・未公証ビルドを開く場合（Gatekeeper 警告への対処）
-
-既定では ad-hoc 署名（`codesign --sign -`）かつ未公証のため、macOS の Gatekeeper によって起動がブロックされることがあります。配布元を信頼できる場合に限り、次のいずれかの方法で開いてください。
-
-1. **Finder から開く**：アプリケーションフォルダ内の `Interstellar Console Native.app` を右クリック（Control＋クリック）し、メニューから「開く」を選択します。確認ダイアログでも「開く」を押します。
-2. **システム設定から許可する**：一度起動がブロックされた後、「システム設定」→「プライバシーとセキュリティ」を開き、画面下部に表示される `Interstellar Console Native` の「このまま開く」をクリックします。
-
-### 署名・公証を行う場合（Developer ID 配布）
-
-Gatekeeper 警告を出さずに一般配布するには、以下の前提が必要です。
-
-- Apple Developer Program への加入
-- `Developer ID Application` 証明書の取得とキーチェーンへのインストール
-- 公証（notarization）用の App 用パスワードの発行（`account.apple.com`）
-
-事前に `notarytool` のキーチェーンプロファイルを作成します：
-
-```bash
-xcrun notarytool store-credentials "<プロファイル名>" \
-  --apple-id "<Apple ID>" \
-  --team-id "<Team ID>" \
-  --password "<App 用パスワード>"
-```
-
-プロファイル作成後、環境変数 `CODESIGN_IDENTITY` と `NOTARY_PROFILE` を指定して実行すると、Developer ID 署名（hardened runtime 有効）・公証・チケットのステープルまで一括で完了します。
-
-```bash
-CODESIGN_IDENTITY="Developer ID Application: <組織名> (<Team ID>)" \
-NOTARY_PROFILE="<プロファイル名>" \
-./packaging/build-dmg.sh --version 0.2.0
-```
-
-`NOTARY_PROFILE` を指定しない場合は公証工程をスキップし、上記の手順のみ表示して終了します。
-
-### GitHub Actions での自動生成
-
-ワークフローはリポジトリ直下の `.github/workflows/mac-native-build.yml`（Build Mac Native DMG、macos-15）へ配置済みです。案ファイルの正本は [packaging/github-actions-build.yml](packaging/github-actions-build.yml) であり、修正時は配置済みワークフローと両方へ同じ変更を入れてください。
-
-- `macos-15` ランナーで `swift build`（`Tests/` があれば `swift test`）と DMG 生成を実行し、DMG を Artifact としてアップロードします。`main` への push（`mac-native/` 変更時）と Pull Request で自動実行されます。
-- タグ `v*` を push すると、GitHub Release へ DMG を添付します。手動実行（`workflow_dispatch`）の入力は `publish_release`（切り替え、既定オフ。オンで Release への添付まで行います）、`release_version`（`v` 付き・なし両対応）、`prerelease`（切り替え、既定オン）です。Release 本文は固定文面であり、生成ノートは使いません。
-- 以下の GitHub Actions Secrets が未設定でも、ad-hoc 署名の DMG が生成されます。署名・公証を有効化したい場合のみ登録してください。
-  - `APPLE_DEVELOPER_CERTIFICATE_P12_BASE64`
-  - `APPLE_DEVELOPER_CERTIFICATE_PASSWORD`
-  - `CODESIGN_IDENTITY`
-  - `APPLE_ID`
-  - `APPLE_APP_SPECIFIC_PASSWORD`
-  - `APPLE_TEAM_ID`
+- 成果物命名規則: `mac-native/dist/InterstellarConsole-<version>-macos.dmg`
+- 既定 `CFBundleIdentifier`: `jp.misato.interstellar-console-native`
+- ビルド手順・署名・公証・GitHub Actions 設定は既存の `packaging/` 配下およびリポジトリ直下の `.github/workflows/mac-native-build.yml` を参照してください。
 
 ---
 
 ## アーキテクチャ概要
 
+- **フェーズ4純粋ロジック**: `Services/Phase4Commands.swift`（`Foundation` のみ依存）
+  - `config.ini` 変換（不足項目のみ末尾追記・冪等・既存行不変、`isc-prepare.tcl` 準拠）、`initialSettings.isc.txt` パース、メジャーバージョン抽出
+  - スケジューラ tick 判定（250ms 周期、位相 0=light、位相 1=dawn→light）
+  - `black-mask`（`w,h,x,y`）・`date-monitor_conf.txt`・`list_host.txt`・`/new_remote_id`（1..9）パース
+  - Dome 方角正規化・切替秒クランプ（0..99、既定 5）・`core.moveToAltAzi` 1 行生成（高度 >89.99999 丸め、NaN/非有限拒否）
+  - 時計モード解釈、UI 言語双方向辞書（主要ラベル ja↔en）、macOS コマンド仕様生成（`--full-screen yes/no`、`pkill -x stellarium`、`osascript`、`open -a TextEdit`）
+- **フェーズ4サービス群**: `Services/Phase4Services.swift`（`AppKit` + `Foundation`）
+  - `IscScheduler`：250ms 周期 `Timer`、二重開始防止、フラグ（`infoServerRootPath` 直下）監視→`runScript`、開始時に既存フラグ不削除
+  - `StellariumPreparer`：`~/Library/Application Support/Stellarium/config.ini` 読込→変換→変更時のみ書込（`config.ini.isc-backup` 初回バックアップ）、`stellarium_version.isc.txt` 書出
+  - `ProcessControl`：`Process` 起動（実行ファイル不在・権限不足ログ）、`pkill` 終了・`osascript` ウィンドウ制御・TextEdit 起動の終了コード/stderr ログ
+  - `EditorService` / `BuiltinTextEditorWindowController`：既存探索経路でファイル解決（不在時は中止）、外部 Editor ON 時は TextEdit、OFF 時は内蔵 `NSTextView` ウィンドウ（`保存 (⌘S)`・未保存クローズ確認・保存失敗ログ）。`NSWorkspace` でフォルダ表示
+  - `ClockWindowController`：`date-monitor.tcl` 相当の最前面・枠なし・黒背景 `NSWindow`（A/B/ON/調整、`#ff5010` 円弧文字配置、調整時中心十字線、Esc 閉じ、500ms 更新、失敗時は PC 時刻フォールバック＋初回のみログ）
+  - `BlackMaskWindowController`：`black-mask.tcl` 相当の最前面・枠なし・黒背景 `NSWindow`（5 秒周期監視・3 回連続失敗で自動クローズ、Esc / ダブルクリック閉じ）
+- **フェーズ4シート / ウィンドウフック**: `Views/Panels/Phase4Sheets.swift`
+  - `StandbyExitMenuSheet`（待機・終了メニュー）
+  - `RemoteHostSelectionSheet`（`list_host.txt` 一覧・直接入力・Large GUI・編集・再読込・キャンセル）
+  - `WindowCloseInterceptor`（メイン `NSWindowDelegate` プロキシによる Host 時閉じる確認）
 - **コマンド生成・整形・読込**: `Services/StellariumCommands.swift`
-  - `misato-gui.tcl` に準拠した `.ssc` / `direct` コマンド列生成、星座英語名変換（`Bootes` 二重送信、`アルゴ船座` 4星座対応）、アステリズム選択/解除、星個別ラベル CSV 読込
-  - `selectioninfo` HTML 整形（`<hr>` 67文字罫線、改行化、`<sup>`/`<sub>`、タグ除去、ギリシャ文字等のエンティティ展開）
-  - `objects_*.txt` / `list_fov-circular.txt` の探索・読込（設定 IO ディレクトリ → `<io>/scripts/<scriptDir>` → 絶対パス `<scriptDir>` → `~/Library/Application Support/Stellarium/scripts/<scriptDir>` → カレントディレクトリ）
-- **直列コマンドキュー**: `ViewModels/AppViewModel.swift`
-  - `.ssc` と `direct` の混在コマンド列を 1 件ずつ順序送信し、Stellarium の `direct` 1 行制約を遵守（エラー時は残キュー破棄）
 - **日時 / メディア純粋ロジック**: `Services/DateMediaCommands.swift`
-  - 日時調整・正規化、サニタイズ、`_tmp_SunPlanetsTime.isc.txt` / `_tmp_MoonTime.isc.txt` CSV パース（全 `-` バグ対策含む）、スケジューラフラグ判定、`list_start-time.txt` パース、`list_sky-image.txt` パース/パス解決/`core.loadSkyImage`・`core.removeSkyImage`・Solo 切替・全Off 命令生成
+- **直列コマンドキュー・状態管理**: `ViewModels/AppViewModel.swift`
+  - `.ssc` / `direct` 混在の直列キュー（`direct` 1 行制約、独自 `%` エンコードなし）
+  - `pollMainStatusSilent()` によるサイレントポーリング（リクエスト合流付き）
 - **Stellarium クライアント（ポート 8090）**: `Services/StellariumClient.swift`
-  - `POST /api/scripts/run`（`id=<scriptDir>/<file>.ssc`、`/` はそのまま送信）
-  - `POST /api/scripts/direct`（`code=<1行スクリプト>`、`(`・`)`・引用符等はそのまま送信、複数行は送信拒否）
-  - `GET /api/main/status`（JSON オブジェクト検証＋バージョン差異に強い Optional デコード）
-  - `fetchInfoServerText`（`stellariumBaseURL` のホスト + `infoServerPort` に対する 5 秒タイムアウト GET）
 - **ISC Info Server 互換サーバ（ポート 8091）**: `Services/ISCInfoServer.swift`
-  - `GET /` → `ok\r\n`（疎通確認）
-  - `GET /new_remote_id` → `isc_remote/1..9` による IP 単位の排他割当（IPv4-mapped IPv6 を IPv4 正規化）
-  - `GET /<path>` → 設定ルートディレクトリ配下の結果ファイル等をバイナリ透過＋CRLF→LF 正規化で配信（パストラバーサル拒否、`Content-Length` 付与）
-  - 非 `GET` メソッド → `501 Not Implemented Error`
 - **設定の永続化**: `Services/SettingsStore.swift`
   - 保存先: `~/Library/Application Support/Stellarium/isc-mac-native/settings.json`
-  - 既存の `config.ini` や `initialSettings.isc.txt` とは衝突しません。
+  - 後方互換の `decodeIfPresent` でフェーズ4追加項目（`uiLanguage`、`schedulerEnabled`、`prepareOnStartup`、`manageStellariumProcess`、`stellariumExecutablePath`、`blackMaskSpec`）を読み書き
 
 ---
 
-## 現在の到達範囲と Mac 実機での確認手順
+## 現在の到達範囲（フェーズ4時点）
 
-### 実装済み（フェーズ3時点）
-- Tcl 版全18ファイル・全タブ・全パネル・`date-gui` / `media-gui`・起動モード4種の棚卸し正本（[INVENTORY.md](INVENTORY.md)）
-- ダークテーマ（通常ボタン背景 `#383838`・文字 `#ff6060`、選択中タブ `#d08000`・黒文字、`labelframe` 風グループ枠）
-- 上部バー（`GUI` / `Selection` 8タブ）、中央マルチカラムパネル、下部バー（`Log / Send or Exec an SSC` / `Options`）
-- `StellariumClient`（8090）による `main/status` 取得、`.ssc` 実行、`direct` 1行送信、および `AppViewModel` の直列コマンドキュー
-- 実結線済み Selection 系コントロール（`misato-gui.tcl` 準拠）：
-  - `General`（初期設定、時刻レート、太陽系・光害、大気、天の川光量、星表現、流星群名/ZHR、方角、風景、VIEW、場所、最小FPS）
-  - `Constellation`（初期値、名称、線、絵 `Off`/`1`〜`5`、境界線、アステリズム、星座選択、黄道帯、恒星名称）
-  - 季節別 4 パネル（星座 `SET`/`Unset`、アステリズム `SET`/`Unset`、恒星個別ラベル `全Off`/`全ON`/各星 `ON`/`Off`）
-  - `Solar System`（初期値、表示、天体名称、軌道、地球軌道、表示サイズ、名称個別10天体）
-  - `Objects` / `Objects 1` / `Objects 2`（位置表示、カタログ選択 NGC/IC/M、ヒント/ラベル、写真表示、リセット、天体選択＋500ms後 `main/status` 再取得、移動&ズーム10種、視野円 Off/ON/`list_fov-circular.txt` 4列、`objects_*.txt` 6ファイル 3列読込・動的ボタン生成）
-  - `Grid Lines`（初期値、座標線表示、高度方位、黄経/黄緯、黄道、赤経/赤緯、天の赤道、太陽日周運動、銀経/銀緯、銀河面）
-  - `Object Info`（`main/status` 要約、HTML 整形済み `selectioninfo`、生 JSON、動作ログ、整形済みテキストのクリップボードコピー）
-  - `Configuration`（GUI & Info of Screen、Display Gamma、Projection Mode、Disk Viewport、View FOV、Viewport X/Y、View Altitude/Azimuth、接続・サーバ設定と JSON 永続化）
-- 下部バー：`Clr`、`Date`（直近設定日時の `core.setDate` 挿入）、`Doc`（URL 循環表示）、`EXEC`（URL は送信拒否）、`Lang`（`core.setAppLanguage`、`KANA`→`ja_JP`）
-- `ISCInfoServer`（8091）の内蔵起動・停止・再起動と `iscserv.tcl` 互換エンドポイント
-- 日時 GUI（`Views/Panels/DatePanelView.swift`、`date-gui.tcl` 準拠シート）：
-  - `Date Time Info`：シート表示中 500ms 周期で `main/status`（サイレントポーリング）からスクリーン日時・場所・UTC を更新。Host は時刻変化時に `getSunPlanetsTime.ssc` / `getMoonTime.ssc` を実行し、`_tmp_SunPlanetsTime.isc.txt` / `_tmp_MoonTime.isc.txt` を 8091 GET（`stellariumBaseURL` のホスト + `infoServerPort`、5秒タイムアウト）して表示更新（カウンタファイル `_tmp_count_*.isc.txt` 書出）。Remote は同カウンタを監視して再取得
-  - `Set Date Time`：入力欄クリック/`+/-`/PC `SET`/ユーザ時刻で入力モード ON、`即送信`、`SEND`、`取消`、年（1000/100/10/1）・月（10/1）・日（10/1）・時（10/1時間）・分（10/1分）・秒（10/1秒）の桁別 `+/-` ボタン（UTC グレゴリオ暦で繰り上がり・借り・月末/年クランプ）。送信は `core.setDate("YYYY-MM-DDTHH:MM:SS","local")` の direct 1 行（Host かつ光害制御 ON 時は 250ms 後に `updateLightMoonPollution.ssc` を実行）
-  - `Planets Rise/Transit/Set`：コンパクト表示（`詳`・金/木/土の出没）と詳細表示（水〜海の出/南中/没、`コンパクト表示`）の切替
-  - `PC Info`：PC 日付時刻ライブ表示、日付 `SET` / 時刻 `SET`
-  - `Scheduling / Automatic Parameter Adjustment`（Host 時のみ表示・動作）：`薄明・月明・光害を制御` / `朝薄明で太陽系ON` の 2 チェック状態保持と、IO ディレクトリ（`infoServerRootPath`）直下へのフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）作成・削除のみ実施（クローズ時は削除。常駐スケジューラ本体はフェーズ4、既存の `isc-scheduler` と互換）
-  - `List of User's Time`：ローカル探索経路から `list_start-time.txt` 読込（不在/0件時は `NOW` と `20:00`）、`本日日付も送信` チェック、プリセット押下で即送信（`編集` はフェーズ4スタブ）
-- Media GUI（`Views/Panels/MediaPanelView.swift`、`media-gui.tcl` 準拠シート）：
-  - Host 時初期化：`<infoServerRootPath>/media/list_sky-image.txt` が存在する場合のみ `<infoServerRootPath>/list_sky-image.txt` へ上書きコピー（無ければコピーせずログに出して 8091 GET を試行）
-  - `Sky Image`：8091 GET で `list_sky-image.txt` を読込（6列未満・`#`・空行無視、相対パスは `<scriptDirectoryName>/media/<filename>`、絶対パス・ドライブレターは `\`→`/`、既定 `rotation=0` / `minRes=2.5` / `maxBright=-14`）。チェック ON/OFF で `core.loadSkyImage` / `core.removeSkyImage` を直列キュー送信
-  - `1つだけ表示`（Solo）、`全Off`、`再読込`、`編集`（Host 時のみ表示・フェーズ4スタブ）、下部 Log 欄、`フォルダを開く`（Host 時のみ表示、`NSWorkspace` で `<infoServerRootPath>/media` または `<infoServerRootPath>`）
-  - クローズ時：表示中の Sky Image を全て `core.removeSkyImage` で解除し、ログへ記録（`destroy_media_gui` 準拠）
-
-### Mac 実機での動作確認手順
-1. Stellarium（RemoteControl プラグイン有効、ポート 8090）を起動します。
-2. 本アプリを起動し（既定 `--mode navi`）、上部の **Reload** ボタンまたは「情報」タブの **Reload** を押して `main/status` の取得・要約表示・生 JSON 表示を確認します。
-3. 下部バーの入力欄に `getCurrentSettings_0.ssc`（末尾 `.ssc` は `scripts/run`）または `core.setTimeRate(0)`（それ以外は `scripts/direct`）を入力し、**EXEC** または Return キーで実行します。
-4. 別ターミナルで内蔵 ISC Info Server（ポート 8091）の応答を確認します：
-   ```bash
-   curl -i http://localhost:8091/
-   curl -i http://localhost:8091/new_remote_id
-   ```
-5. 「設定」タブで設定変更後に **設定を保存** を押し、アプリ再起動後も `settings.json` から復元されることを確認します。
+- 全 8 タブ・全パネルの Selection 系コントロール結線、`objects_*.txt` / `list_fov-circular.txt` 読込、`selectioninfo` HTML 整形
+- 日時 GUI（`DatePanelView`）：
+  - 時刻/場所変化後の遅延カウンタ（`delayedComputeCounter == 2`）で `getSunPlanetsTime.ssc` / `getMoonTime.ssc` に続けてグリッド更新 `.ssc` 4 本（`updateEclipticDateLabels.ssc` / `updateSunDiurnalMotion.ssc` / `updateEarthOrbit.ssc` / `updateEarthOrbitLabels.ssc`）を直列実行
+  - `list_start-time.txt` の `編集` ボタンを実結線
+  - `Scheduling` 注記を内蔵常駐スケジューラ対応・既定 OFF の説明へ更新（稼働状態表示付き）
+  - 待機メニュー表示中はポーリング周期 5 秒・`flagDo` 抑止
+- Media GUI（`MediaPanelView`）：
+  - `list_sky-image.txt` の `編集` ボタンを実結線
+  - 表示中 Sky Image ID を `AppViewModel` で追跡し、終了・再起動時にも解除
+- `GeneralPanelView`：Dome モードの方角切替（秒入力・`＜`/`＞`・`0`/`90`/`180`/`270`）、時計（`Off`/`A`/`B`/`ON`/`調整`）を実結線
+- `ObjectsInfoPanelViews`：`list_fov-circular.txt` および `objects_*.txt` 6 件の `編集` ボタンを実結線
+- `ConfigurationPanelView`：設定ファイル 5 件の編集・`フォルダを開く`、フェーズ4設定 UI（UI 言語・スケジューラ・起動時準備・プロセス管理・実行ファイルパス・黒マスク指定）、明示操作ボタン（`config.ini準備を実行` / `Stellarium起動` / `Stellarium終了` / `ウィンドウ最大化` / `ウィンドウ最小化` / `ウィンドウ復帰` / `黒マスク表示/非表示` / `ホスト追従`）を実結線。設定 OFF でも押下実行可
+- `MainWindowView` / `ISCApp`：
+  - `終` ボタン→待機・終了メニュー（開く際に `timerate=0` / `core.setMinFps(0.2)`、復帰時に元 MinFps へ戻す試行＋ログ）
+  - Host 時のウィンドウ閉じる操作 / アプリ終了要求→非常用終了メニュー（キャンセルで閉じない）
+  - Remote 起動時・切替時の接続先選択シート、`/new_remote_id` 取得、`FlagDomeMode` 追従（接続時・手動ボタン）
+  - Dome モードの `--full-screen yes/no` 起動、モード切替時の `setFlagDomeMode.ssc` / `unsetFlagDomeMode.ssc` 送信、`blackMaskSpec` 指定時の起動時表示
+  - `Options` 欄および設定タブの UI 言語切替（`ja`/`en`、`--lang` 連動）
+  - `--kill` 引数（GUI を起動せず `stellarium` のみ終了して自身も終了）
 
 ---
 
-## 既知の制限
+## 安全側の既定と Tcl 版との差異
 
-- **実機未検証**: Mac 実機での起動・ウィンドウ表示および Stellarium との実通信検証は**未実施**です。また Linux 作業環境には `swiftc` が無いため、フェーズ3変更分のビルド確認は CI（`macos-15`）で実施する前提です。
-- **日時 GUI の一部未結線**: グリッドライン自動更新 `.ssc` 4 本（`updateEclipticDateLabels.ssc` 等）は参照正本に本体が無いため未結線です。また `Scheduling` はフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）の作成・削除のみ行い、常駐監視ループ（`isc-scheduler` 相当）はフェーズ4対象です。
-- **Media GUI のコピー元パス**: Host 時初期化では `<infoServerRootPath>/media/list_sky-image.txt` をコピー元とし、無ければコピーせずログに出して 8091 GET を試行します。
-- **フェーズ4未対応**: Stellarium 本体の起動・終了管理、`config.ini` 準備（`isc-prepare` 相当）、スケジューラ（`isc-scheduler` 相当）、時計オーバーレイ（`date-monitor`）、黒マスク（`black-mask`）、Dome モードの `方角切替`、`終` ボタンの待機/終了メニュー、設定ファイル・`objects_*.txt`・`list_fov-circular.txt`・`list_start-time.txt`・`list_sky-image.txt` の `編集`、設定パネルの `フォルダを開く`、Remote 接続先選択ダイアログと ID 自動取得、日英多言語切替は未実装です。
+常駐ループ・プロセス管理・`config.ini` 書換は誤動作時に実機運用へ影響するため、Qt 版と同一の安全側既定（**既定 OFF**）としています。
+
+| 項目 | Tcl 版 | Mac ネイティブ版（安全側既定・差異） |
+| --- | --- | --- |
+| 自動機能・管理機能の既定 | ランチャーで常駐・書換・起動管理を自動実行 | `schedulerEnabled=false`、`prepareOnStartup=false`、`manageStellariumProcess=false`（明示設定・引数・ボタン押下時のみ動作） |
+| `config.ini` 追記方式 | 不足が 1 つでもあれば全項目を再追記 | 不足項目のみを末尾へ追記（既存行は書き換えず冪等）。書込前に `config.ini.isc-backup` へコピー（既存バックアップは上書きしない） |
+| スケジューラのフラグ探索先と開始時処理 | Stellarium IO ディレクトリを参照、起動時に既存フラグを削除 | `infoServerRootPath` 直下を参照（既定は Stellarium IO ディレクトリで一致）。開始時に既存フラグを削除しない。**既存の `isc-scheduler` と併用する場合は本機能を OFF にすること** |
+| 全終了メニュー / `--kill` | `stellarium`・`wish`・`tclsh` を停止 | `manageStellariumProcess` 有効時のみ `stellarium` を終了し、無効時は自アプリのみ終了。`--kill` も `stellarium` のみ対象（`wish`/`tclsh` は終了しない） |
+| 時計（`date-monitor`） | 影描画・`source` 文読込あり、Stellarium 取得失敗時は即終了 | 影描画を省略し、`source` 行は読み込まず無視してログ記録。取得失敗時は PC 時刻へフォールバックし初回のみログ出力（即終了しない） |
+| 黒マスク（`black-mask`） | 1 回の応答失敗で即終了 | 5 秒周期監視で **3 回連続失敗** したときに自動クローズ（誤検知抑止） |
+| 編集ファイル不在時 | 内蔵エディタで新規作成 | `infoServerRootPath` 直下への作成可否をログに記録し、新規作成せず中止 |
+| Remote 接続先選択キャンセル / ID 取得 | キャンセルや上限超過で即終了 | キャンセル時は従来設定で継続しログ。ID 取得失敗/上限時は ID なしで継続しログ。取得した ID は `getCurrentSettings_<id>.ssc`（ホスト追従）で使用 |
+| Remote `FlagDomeMode` 追従 | 起動時取得 | 接続時および手動「ホスト追従」ボタン押下時のみ実行（常時監視はしない） |
+| 日英 UI 切替辞書 | `transl.ja/en.tcl` 全件 | 主要ラベルの双方向辞書（`Phase4Commands`）。辞書未登録ラベルは日本語のまま維持 |
+
+---
+
+## テストターゲットについて
+
+`Package.swift` にはテストターゲットを追加していません。既存ターゲットが `@main` を持つ `.executableTarget` のため、別テストターゲットから直接 `import` すると構成変更が必要になり、また現在の Linux 環境には `swiftc` が無くビルド・テスト実行の検証ができないため、既存ビルド構成を壊さない方針としています。
+
+---
+
+## 既知の制限・実機未検証・未実装
+
+- **ビルド・実機未検証**: Linux 環境には `swiftc` が無いため、コンパイル・起動・Stellarium 実通信の検証は**未実施**です（macOS 実機または CI `macos-15` での確認が必要）。
+- **実機未検証項目（フェーズ4機能）**:
+  - `StellariumPreparer` による実 `config.ini` バックアップ・差分追記・`stellarium_version.isc.txt` 書出
+  - `IscScheduler` の実 Stellarium への 250ms 周期フラグ連動送信
+  - `ProcessControl` による Stellarium 起動・`pkill -x stellarium` 終了・`osascript` ウィンドウ制御（アクセシビリティ権限挙動を含む）
+  - `BuiltinTextEditorWindowController` のダーク表示・`⌘S`・未保存クローズ確認、`TextEdit` 外部起動
+  - `ClockWindowController` の `NSView.draw` 円弧文字配置・回転角・マルチモニタ座標・Esc 閉じ
+  - `BlackMaskWindowController` の最前面維持・座標変換・3 回連続失敗自動クローズ・Esc/ダブルクリック閉じ
+  - `WindowCloseInterceptor`（`NSWindowDelegate` プロキシ）と `ISCAppDelegate.applicationShouldTerminate` の実機確認
+  - Remote モードの `/new_remote_id` 取得と `FlagDomeMode` 追従（実サーバ 8090/8091 連携）
+  - `DatePanelView` からのグリッド更新 `.ssc` 4 本の実機発火確認
+- **未実装項目**:
+  - 動作モード/GUI サイズ選択ダイアログ（`.dlg_selmode`：起動引数 `--mode` または設定タブで切替）
+  - 全初期化進捗ダイアログ（`send_ssc_to_initialize_all` 進捗表示）
+  - NaN / 接続エラー / Remote ID 上限超過の専用再試行ダイアログ（現在はログ出力で代替）
+  - `Options` の `仮名` チェックボックス
+  - `Reload` ボタンからの GUI 入力値同期（現在は `main/status` の要約・`selectioninfo` 表示のみ）
+  - `exec-args.txt` の読込互換
+  - 辞書未登録ラベルの英語化（日本語のまま残ります）
 - **URL 送信ガード**: 下部バーの `Doc` ボタンで表示された `http://` / `https://` URL は、誤送信防止のため **EXEC** 時に Stellarium へ送信せずログ案内のみ行います。

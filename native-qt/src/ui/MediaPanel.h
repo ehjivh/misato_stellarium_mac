@@ -30,6 +30,7 @@ public:
     void applyTheme();
     void openAndRefresh();
     void removeAllSkyImagesOnExit();
+    void setEditFileCallback(const std::function<void(const QString &)> &cb);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -52,6 +53,7 @@ private:
     AppSettingsData settings_;
     StellariumClient *client_ = nullptr;
     LogCallback onLog_;
+    std::function<void(const QString &)> editFileCb_;
 
     bool soloMode_ = false;
     bool cleanupDone_ = false;

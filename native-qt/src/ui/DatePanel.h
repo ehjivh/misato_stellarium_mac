@@ -37,6 +37,8 @@ public:
     void updateSettings(const AppSettingsData &settings);
     void applyTheme();
     void stopPollingAndClearFlags();
+    void setStandbyMode(bool standby);
+    void setEditFileCallback(const std::function<void(const QString &)> &cb);
 
 signals:
     void lastDateSent(const QString &isoDateTime);
@@ -83,8 +85,10 @@ private:
     AppSettingsData settings_;
     StellariumClient *client_ = nullptr;
     LogCallback onLog_;
+    std::function<void(const QString &)> editFileCb_;
 
     QTimer *pollTimer_ = nullptr;
+    bool standbyMode_ = false;
 
     // 入力モード・設定フラグ（ダイアログ開閉をまたいで保持）
     bool duringInput_ = false;
