@@ -32,6 +32,11 @@ enum ISCTheme {
     static let exitButtonForeground = Color(hex: 0xFF9090)
     static let reloadButtonBackground = Color(hex: 0x203060)
     static let reloadButtonForeground = Color(hex: 0xFF6060)
+    static let dateAdjustButtonBackground = Color(hex: 0x383868)
+    static let timeAdjustButtonBackground = Color(hex: 0x304830)
+    static let pcInfoForeground = Color(hex: 0x50D040)
+    static let disabledEntryBackground = Color(hex: 0x1C1C1C)
+    static let disabledEntryForeground = Color(hex: 0xD0C040)
 
     // ブロック見出し / 反転ラベル
     static let sectionBannerBackground = Color(hex: 0x501010)

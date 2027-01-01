@@ -3,7 +3,7 @@
 みさと天文台のプラネタリウム制御ソフト「Interstellar Console（ISC）」の、Windows / macOS 両対応を目指したクロスプラットフォーム・ネイティブ版です。
 既存の Tcl/Tk 版 GUI を Qt 6 Widgets（C++17 + CMake）で置き換え、Stellarium 内で動く `.ssc` / `.inc` スクリプトはそのまま共有利用します。
 
-本リポジトリにはフェーズ2（プロジェクト骨格・UI 全パネル配置・Selection 系全コントロールの `.ssc` / `direct` 結線・`objects_*.txt` 読込・`selectioninfo` HTML 整形・Stellarium 通信基盤・ISC Info Server 互換・設定永続化・単体テスト）が含まれます。
+本リポジトリにはフェーズ3（プロジェクト骨格・UI 全パネル配置・Selection 系全コントロールの `.ssc` / `direct` 結線・`objects_*.txt` 読込・`selectioninfo` HTML 整形・日時 GUI・Media GUI・Stellarium 通信基盤・ISC Info Server 互換・設定永続化・単体テスト）が含まれます。
 
 ## 対応 OS と必要環境
 
@@ -82,7 +82,7 @@ ctest --preset linux
 
 設定タブ（Configuration パネル）で変更した接続先（既定 `http://localhost:8090`）、スクリプトディレクトリ（既定 `interstellar-console`）、Info Server ポート（既定 `8091`）、IO ディレクトリ（既定 `<QStandardPaths::AppDataLocation>/isc_io`、`isc_remote/` もこの配下に作成）、起動モード、Large GUI（フォント拡大）、ウィンドウサイズは `QSettings`（組織名 `MisatoObservatory` / アプリ名 `InterstellarConsoleQt`）へ保存されます。MSIX パッケージのようにインストール先が読み取り専用の環境でも問題なく動作するよう、実行ファイル隣には書き込みません（NSIS 版・ポータブル実行でも同じ既定値を使用し、設定タブから任意の場所へ変更できます）。
 
-## 現在の実装機能（フェーズ2時点）
+## 現在の実装機能（フェーズ3時点）
 
 - ダークテーマ（Tcl 版の配色に準拠）と全 8 タブ（一般／星座 春／星座 夏／星座 秋／星座 冬／天体／情報／設定）および全パネルのボタン配置
 - `StellariumClient`（HTTP 8090）：
@@ -108,7 +108,19 @@ ctest --preset linux
   - `GET /<path>` → IO ディレクトリ内のファイル配信（`..` 等のトラバーサルは `404` で拒否）
   - 非 `GET` → `501 Not Implemented`
   - ポート競合などで起動できない場合はログに警告を出し、アプリ本体はそのまま継続します
-- 単体テスト（`tests/` 5 スイート）：`test_stellarium_client`、`test_isc_info_server`、`test_launch_mode`、`test_mainwindow_smoke`、`test_phase2_commands`（HTML整形、`objects_*.txt` パース・探索、星ラベル CSV、星座/アステリズム/各種コマンド生成、数値計算）
+- 単体テスト（`tests/` 6 スイート）：`test_stellarium_client`、`test_isc_info_server`、`test_launch_mode`、`test_mainwindow_smoke`、`test_phase2_commands`、`test_phase3_commands`（日時調整・サニタイズ・太陽/惑星/月 CSV パース・スケジューラフラグ判定・`list_start-time.txt`・`list_sky-image.txt` パース/パス解決/Solo・全Off・8091 URL 導出）
+- 日時 GUI（`DatePanel`、非モーダル `QDialog`、`date-gui.tcl` 準拠）：
+  - `Date Time Info`：`GET /api/main/status`（500ms 周期、`fetchMainStatusSilent`）からスクリーン日時・場所・UTC を更新。Host は時刻変化時に `getSunPlanetsTime.ssc` / `getMoonTime.ssc` を実行し、`_tmp_SunPlanetsTime.isc.txt` / `_tmp_MoonTime.isc.txt` を 8091 GET（`stellariumHost` + `infoServerPort`、5秒タイムアウト）して表示更新（カウンタファイル `_tmp_count_*.isc.txt` 書出）。Remote は同カウンタを監視して再取得
+  - `Set Date Time`：入力欄クリック/`+/-`/PC `SET`/ユーザ時刻で入力モード ON、`即送信`、`SEND`、`取消`、年（1000/100/10/1）・月（10/1）・日（10/1）・時（10/1時間）・分（10/1分）・秒（10/1秒）の桁別 `+/-` ボタン（繰り上がり・借り・月末/年クランプ対応）。送信は `core.setDate("YYYY-MM-DDTHH:MM:SS","local")` の direct 1 行（Host かつ光害制御 ON 時は 250ms 後に `updateLightMoonPollution.ssc` を実行）
+  - `Planets Rise/Transit/Set`：コンパクト表示（`詳`・金/木/土の出没）と詳細表示（水〜海の出/南中/没、`コンパクト表示`）の切替
+  - `PC Info`：PC 日付時刻ライブ表示、日付 `SET` / 時刻 `SET`
+  - `Scheduling / Automatic Parameter Adjustment`（Host 時のみ表示・動作）：`薄明・月明・光害を制御` / `朝薄明で太陽系ON` の 2 チェック状態保持と、IO ディレクトリ直下へのフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）の作成・削除のみを実施（クローズ時は削除。常駐スケジューラ本体はフェーズ4、既存の `isc-scheduler` と互換）
+  - `List of User's Time`：ローカル探索経路から `list_start-time.txt` 読込（不在/0件時は `NOW` と `20:00`）、`本日日付も送信` チェック、プリセット押下で即送信（`編集` はフェーズ4スタブ）
+- Media GUI（`MediaPanel`、非モーダル `QDialog`、`media-gui.tcl` 準拠）：
+  - Host 時初期化：`<ioDirectory>/media/list_sky-image.txt` が存在する場合のみ `<ioDirectory>/list_sky-image.txt` へ上書きコピー（無ければコピーせずログに出して 8091 GET を試行）
+  - `Sky Image`：8091 GET（`stellariumHost` + `infoServerPort`）で `list_sky-image.txt` を読込（6列未満・`#`・空行無視、相対パスは `<scriptDir>/media/<filename>`、絶対パス・ドライブレターは `\`→`/`、既定 `rotation=0` / `minRes=2.5` / `maxBright=-14`）。チェック ON/OFF で `core.loadSkyImage` / `core.removeSkyImage` を直列キュー送信
+  - `1つだけ表示`（Solo）、`全Off`、`再読込`、`編集`（Host 時のみ表示・フェーズ4スタブ）、下部 Log 欄、`フォルダを開く`（Host 時のみ表示、`<ioDirectory>/media` または `<ioDirectory>`）
+  - クローズ時：表示中の Sky Image を全て `core.removeSkyImage` で解除し、ログへ記録（`destroy_media_gui` 準拠）
 
 ## インストーラー
 
@@ -389,16 +401,18 @@ Windows / macOS のマトリクスビルド・テスト・インストーラー�
 - 同梱する [`packaging/LICENSE.Qt.txt`](packaging/LICENSE.Qt.txt) にはライセンス種別・LGPL v3 本文と Qt ソースコードの入手先・同梱時の注意を記載しています（Qt 本体のライセンス全文は複製していません）。
 - 配布時は動的リンクを維持し、利用者が Qt 共有ライブラリを差し替えられる状態を保ってください。静的リンクで配布する場合は、Qt 商用ライセンスまたは LGPL v3 の再リンク義務への対応が必要です。
 
-## 既知の制限（フェーズ2時点）
+## 既知の制限（フェーズ3時点）
 
 - ビルド環境（Qt 6 未導入環境）ではコンパイル・`ctest` 未実行です。実機でのビルド・起動・Stellarium 実通信・Windows 上での MSIX インストール確認が必要です。MSIX は署名証明書未設定のため未署名であり、このままではインストールできません。
-- フェーズ3範囲（`日時` GUI、`Media` GUI）は未実装（スタブ）です。
-- フェーズ4範囲（`終` 待機/終了メニュー、Dome モードの `方角切替`、`時計` / `date-monitor`、`black-mask`、`isc-scheduler`、`isc-prepare`、設定ファイル・`objects_*.txt`・`list_fov-circular.txt` の `編集`/`フォルダを開く`、外部エディタ起動連携、Remote モード詳細・自動追従、日英 UI 切替、Stellarium の起動・終了制御）は未実装（スタブ）です。
+- 日時 GUI のグリッドライン自動更新（`updateEclipticDateLabels.ssc` 等 4 本）は、参照正本に本体が含まれておらず副作用を検証できないため未結線です。
+- 日時 GUI の `Scheduling` はフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）の作成・削除のみ行います。フラグを監視して `.ssc` を周期実行する常駐スケジューラ本体（`isc-scheduler` 相当）はフェーズ4対象です。
+- Media GUI の Host 時初期化でコピー元として参照するのは `<ioDirectory>/media/list_sky-image.txt` です。存在しない場合はコピーせずログに記録したうえで 8091 GET を試行します。
+- フェーズ4範囲（`終` 待機/終了メニュー、Dome モードの `方角切替`、`時計` / `date-monitor`、`black-mask`、`isc-scheduler`、`isc-prepare`、設定ファイル・`objects_*.txt`・`list_fov-circular.txt`・`list_start-time.txt`・`list_sky-image.txt` の `編集`、設定タブの `フォルダを開く`、外部エディタ起動連携、Remote モード詳細・自動追従、日英 UI 切替、Stellarium の起動・終了制御）は未実装（スタブ）です。
 - `ISC Info Server` のポート番号や IO ディレクトリを設定画面で変更した場合は、アプリを再起動すると新しい値で待ち受けます。
 
 ## フェーズ計画
 
 - **フェーズ1（完了）**：棚卸し対応付け、CMake + Qt 6 Widgets 骨格、ダークテーマと全 8 タブ・全パネル配置、`StellariumClient` 基盤、`ISC Info Server` 互換、`QSettings` 永続化、単体テスト、ドキュメント
 - **フェーズ2（完了）**：Selection 系全コントロールの `.ssc` / `direct` 結線、`objects_*.txt` / `list_fov-circular.txt` 読込・動的ボタン生成、`selectioninfo` HTML 整形、直列コマンドキュー、`test_phase2_commands` 単体テスト追加
-- **フェーズ3**：`date-gui.tcl`（日時変更・惑星出入時刻・PC 時刻・ユーザ時刻リスト）、`media-gui.tcl`（Sky Image 一覧・表示/Solo・編集）の同等実装
-- **フェーズ4**：`isc-scheduler` 相当、`isc-prepare` 相当、Remote モード詳細（`list_host.txt`・ID 取得・追従）、Dome モード固有処理（方角切替・`date-monitor`・`black-mask`・フルスクリーン）、Stellarium 起動/終了管理、日英切替、仕上げ
+- **フェーズ3（完了）**：`date-gui.tcl`（日時変更・太陽/月/惑星時刻・PC 時刻・スケジューラフラグファイル管理・ユーザ時刻リスト）、`media-gui.tcl`（`list_sky-image.txt` 読込・Sky Image 表示/Solo/全Off/フォルダを開く）の同等実装、`test_phase3_commands` 単体テスト追加
+- **フェーズ4**：`isc-scheduler` 相当、`isc-prepare` 相当、Remote モード詳細（`list_host.txt`・ID 取得・追従）、Dome モード固有処理（方角切替・`date-monitor`・`black-mask`・フルスクリーン）、Stellarium 起動/終了管理、編集ボタン・外部エディタ連携、日英切替、仕上げ

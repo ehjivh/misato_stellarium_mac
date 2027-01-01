@@ -92,6 +92,38 @@ QString buildDarkStyleSheet(bool largeGui)
         QPushButton[role="reload"]:hover {
             background-color: #2d4280;
         }
+        QPushButton[role="dateAdjust"] {
+            background-color: #383868;
+            color: #ff9090;
+            border: 1px solid #606090;
+            padding: 2px 4px;
+            min-width: 22px;
+        }
+        QPushButton[role="dateAdjust"]:hover {
+            background-color: #484880;
+            border: 1px solid #9a3030;
+        }
+        QPushButton[role="timeAdjust"] {
+            background-color: #304830;
+            color: #ff9090;
+            border: 1px solid #507050;
+            padding: 2px 4px;
+            min-width: 22px;
+        }
+        QPushButton[role="timeAdjust"]:hover {
+            background-color: #406040;
+            border: 1px solid #9a3030;
+        }
+        QGroupBox[role="pcInfo"] {
+            color: #50d040;
+            border: 2px solid #306030;
+        }
+        QGroupBox[role="pcInfo"]::title {
+            color: #50d040;
+        }
+        QLabel[role="pcInfo"] {
+            color: #50d040;
+        }
         QLineEdit, QComboBox, QSpinBox {
             background-color: #303030;
             color: #ffe000;
@@ -100,6 +132,11 @@ QString buildDarkStyleSheet(bool largeGui)
             selection-background-color: #d08000;
             selection-color: #000000;
             font-size: %2pt;
+        }
+        QLineEdit[inputActive="false"] {
+            background-color: #1c1c1c;
+            color: #d0c040;
+            border: 1px solid #403030;
         }
         QLineEdit:focus, QComboBox:focus, QSpinBox:focus {
             border: 1px solid #9a3030;

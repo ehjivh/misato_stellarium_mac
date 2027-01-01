@@ -23,8 +23,10 @@ namespace isc::ui {
 
 class ConfigPanel;
 class ConstellationPanel;
+class DatePanel;
 class GeneralPanel;
 class GridLinesPanel;
+class MediaPanel;
 class ObjectInfoPanel;
 class ObjectsPagePanel;
 class ObjectsPanel;
@@ -81,6 +83,8 @@ private:
     void selectObjectAndRefresh(const QString &target);
     void reloadObjectListPanels();
     void syncViewState(double fov, double alt, double az, bool fromConfigPanel);
+    void openDateDialog();
+    void openMediaDialog();
 
     AppSettingsData settings_;
     StellariumClient *client_ = nullptr;
@@ -119,6 +123,8 @@ private:
     GridLinesPanel *gridLinesPanel_ = nullptr;
     ObjectInfoPanel *objectInfoPanel_ = nullptr;
     ConfigPanel *configPanel_ = nullptr;
+    DatePanel *datePanel_ = nullptr;
+    MediaPanel *mediaPanel_ = nullptr;
 
     QLineEdit *codeEdit_ = nullptr;
     QPlainTextEdit *logView_ = nullptr;

@@ -92,7 +92,10 @@ void TestStellariumClient::parseMainStatus()
         },
         "location": {
             "name": "Misato Observatory",
-            "planet": "Earth"
+            "planet": "Earth",
+            "latitude": 34.1919,
+            "longitude": 135.1899,
+            "altitude": 420
         },
         "selectioninfo": "<h2>Vega (&alpha; Lyr)</h2><br>等級: 0.03"
     })";
@@ -103,6 +106,10 @@ void TestStellariumClient::parseMainStatus()
     QCOMPARE(summary.utcTime, QStringLiteral("2026-12-20T11:00:00Z"));
     QCOMPARE(summary.locationName, QStringLiteral("Misato Observatory"));
     QCOMPARE(summary.planet, QStringLiteral("Earth"));
+    QVERIFY(summary.hasLocationCoords);
+    QCOMPARE(summary.latitude, 34.1919);
+    QCOMPARE(summary.longitude, 135.1899);
+    QCOMPARE(summary.altitude, 420.0);
     QCOMPARE(summary.selectedObjectTitle, QStringLiteral("Vega (&alpha; Lyr)"));
     QVERIFY(summary.selectionInfoPlain.contains(QStringLiteral("等級: 0.03")));
 

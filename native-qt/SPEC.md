@@ -32,7 +32,7 @@
 | **Avalonia（.NET / C#）** | 単一コードベースで XAML ベース | .NET ランタイム同梱・配布構成が増え、Stellarium の Qt/C++ 文化圏から離れる | 不採用 |
 | **SwiftUI + WinUI 3** | 各 OS で最もネイティブな見た目 | コードベースが 2 つになり保守コストが倍増する（画面・通信・サーバを二重実装） | 不採用 |
 
-## 4. アーキテクチャ（フェーズ2）
+## 4. アーキテクチャ（フェーズ3）
 
 ```
 [ISC Qt 版 (native-qt)] --HTTP 8090--> [Stellarium RemoteControl]
@@ -51,11 +51,11 @@
 
 ### レイヤー構成
 
-- `src/core/`：起動モード引数解析（`LaunchMode`）、`QSettings` 永続化（`AppSettingsStore`）、コマンド生成・HTML 整形・`objects_*.txt` パース/探索・星ラベル CSV 処理（`StellariumCommands`）
-- `src/network/`：`StellariumClient`（非同期 HTTP、5 秒タイムアウト、区切り文字のみのフォームエンコード、`.ssc` / `direct` 混在直列キュー、JSON 要約パーサ）
+- `src/core/`：起動モード引数解析（`LaunchMode`）、`QSettings` 永続化（`AppSettingsStore`）、コマンド生成・HTML 整形・`objects_*.txt` パース/探索・星ラベル CSV 処理（`StellariumCommands`）、日時調整・天文時刻 CSV/ユーザ時刻/Sky Image パース・フラグ判定・8091 URL 導出（`DateMediaCommands`）
+- `src/network/`：`StellariumClient`（非同期 HTTP、5 秒タイムアウト、区切り文字のみのフォームエンコード、`.ssc` / `direct` 混在直列キュー、JSON 要約パーサ、周期ポーリング用サイレント取得、8091 GET ヘルパー）
 - `src/server/`：`IscInfoServer`（`QTcpServer`、起動時 `isc_remote/1..9` 掃除、IPv4-mapped IPv6 正規化、パストラバーサル拒否）
-- `src/ui/`：`Theme`（QSS ダークテーマ）、`MainWindow`、各パネル（`QGroupBox` ベース、Selection 系全コントロール実結線済み）
-- `tests/`：Qt Test 5 スイート（ネットワーク・サーバ・引数/設定・UI スモーク・フェーズ2コマンド/パース/HTML整形）
+- `src/ui/`：`Theme`（QSS ダークテーマ）、`MainWindow`、各パネル（`QGroupBox` ベース、Selection 系全コントロール実結線済み）、`DatePanel`（日時 GUI 非モーダルダイアログ）、`MediaPanel`（Media GUI 非モーダルダイアログ）
+- `tests/`：Qt Test 6 スイート（ネットワーク・サーバ・引数/設定・UI スモーク・フェーズ2コマンド/パース/HTML整形・フェーズ3日時/メディアコマンド）
 
 ## 5. UI 同等性（ダークテーマ配色）
 
@@ -96,7 +96,7 @@ Tcl 版実測値を QSS で一括適用する。
 
 - **フェーズ1（完了）**：棚卸し対応付け、CMake プロジェクト、全パネル配置、ダークテーマ、`StellariumClient` 基盤、`ISC Info Server` 互換、設定永続化、単体テスト、ドキュメント
 - **フェーズ2（完了）**：Selection 系全ボタンの `.ssc` / `direct` 結線、`objects_*.txt` / `list_fov-circular.txt` 読込、`selectioninfo` HTML 整形、混在直列コマンドキュー、単体テスト追加
-- **フェーズ3**：`date-gui.tcl` / `media-gui.tcl` の同等実装
+- **フェーズ3（完了）**：`date-gui.tcl` / `media-gui.tcl` の同等実装（`DateMediaCommands`、`DatePanel`、`MediaPanel`、`StellariumClient` のサイレントポーリングおよび 8091 GET、`test_phase3_commands` 追加）。スケジューラはフラグファイル管理まで実装し、常駐監視ループはフェーズ4。グリッドライン自動更新 `.ssc` 4 本は正本に本体が無いため未結線
 - **フェーズ4**：`isc-scheduler` / `isc-prepare` / `date-monitor` / `black-mask` / プロセス管理 / Remote 詳細 / Dome 詳細（方角切替含む）/ 編集ボタン・外部エディタ連携 / 日英切替
 
 ## 9. 制約

@@ -65,8 +65,10 @@ UI と機能は Tcl 版と同等を目指す。既存の Tcl 版（`interstellar
 3. Selection 系全パネル（`General`、`Constellation`、季節別4種、`Solar System`、`Objects` / `Objects 1` / `Objects 2`、`Grid Lines`、`Object Info`、`Configuration`）と下部バー（`Date` / `Doc` / `EXEC` / `Lang`）の結線
 4. `Object Info` の `selectioninfo` HTML 整形（67文字罫線、改行化、タグ除去、ギリシャ文字等のエンティティ展開）
 
-### フェーズ3：日時 GUI とメディア GUI
-`date-gui.tcl`（日時操作）と `media-gui.tcl`（画像・動画表示）の同等実装。
+### フェーズ3（完了）：日時 GUI とメディア GUI
+1. `Services/DateMediaCommands.swift`：日時調整・正規化、サニタイズ、`_tmp_SunPlanetsTime.isc.txt` / `_tmp_MoonTime.isc.txt` パース、スケジューラフラグ判定、`list_start-time.txt` / `list_sky-image.txt` パースとコマンド生成の純粋関数群
+2. `Services/StellariumClient.swift` / `ViewModels/AppViewModel.swift`：8091 GET ヘルパー、サイレントポーリング、カウンタ書出、フラグファイル管理、Host 時 `list_sky-image.txt` コピー、Finder 起動
+3. `Views/Panels/DatePanelView.swift` / `Views/Panels/MediaPanelView.swift`：`date-gui.tcl` / `media-gui.tcl` 準拠のシート UI（スタブ2ファイルを置換）。常駐スケジューラ本体とグリッド自動更新 `.ssc` 4 本はフェーズ4／正本不在のため対象外
 
 ### フェーズ4：スケジューラ、リモート、Dome モードの詳細
 `isc-scheduler.tcl` 相当、Remote モード、Dome モード固有処理、仕上げ。

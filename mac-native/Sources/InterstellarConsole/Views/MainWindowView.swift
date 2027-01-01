@@ -70,11 +70,11 @@ struct MainWindowView: View {
         .sheet(item: activeSheet) { sheet in
             switch sheet {
             case .date:
-                DatePanelStubView(large: large) {
+                DatePanelView(viewModel: viewModel) {
                     viewModel.showDateSheet = false
                 }
             case .media:
-                MediaPanelStubView(large: large, isHostMode: viewModel.activeMode.isHostMode) {
+                MediaPanelView(viewModel: viewModel) {
                     viewModel.showMediaSheet = false
                 }
             }

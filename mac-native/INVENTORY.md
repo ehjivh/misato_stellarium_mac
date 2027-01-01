@@ -18,8 +18,8 @@
 | Tcl ファイル | 行数 / 概要 | ネイティブ版の対応先 | 対応状況 |
 | --- | --- | --- | --- |
 | `misato-gui.tcl` | 6,581行 / 94 proc。メイン GUI（タブ・パネル・`.ssc` 呼出・ダイアログ） | `Views/MainWindowView.swift`, `Views/Panels/*`, `Services/StellariumClient.swift` | フェーズ1で対応（骨格）→ 詳細結線はフェーズ2/4 |
-| `date-gui.tcl` | 2,177行 / 18 proc。日時表示・変更・惑星出入時刻・スケジューラ制御 | `Views/Stubs/DatePanelStubView.swift`（→ フェーズ3で `DateWindowView` 等へ拡張） | 未対応（フェーズ3：フェーズ1は骨格のみ） |
-| `media-gui.tcl` | 431行 / 8 proc。Sky Image 一覧の読込・表示/非表示・Solo・編集 | `Views/Stubs/MediaPanelStubView.swift`（→ フェーズ3で `MediaWindowView` 等へ拡張） | 未対応（フェーズ3：フェーズ1は骨格のみ） |
+| `date-gui.tcl` | 2,177行 / 18 proc。日時表示・変更・惑星出入時刻・スケジューラ制御 | `Views/Panels/DatePanelView.swift`, `Services/DateMediaCommands.swift` | フェーズ3で対応（グリッド自動更新4本・常駐スケジューラ本体は未対応） |
+| `media-gui.tcl` | 431行 / 8 proc。Sky Image 一覧の読込・表示/非表示・Solo・編集 | `Views/Panels/MediaPanelView.swift`, `Services/DateMediaCommands.swift` | フェーズ3で対応（`編集` はフェーズ4スタブ） |
 | `iscserv.tcl` | 195行。HTTP 8091 サーバ（結果ファイル配信、`/`、`/new_remote_id`） | `Services/ISCInfoServer.swift` | フェーズ1で対応 |
 | `exec_iscserv.tcl` | 23行。既存 `tclsh` 停止後に `iscserv.tcl 8091` を起動 | アプリ内組み込みサーバとして自動起動（独立プロセス不要） | フェーズ1で対応（設計統合） |
 | `base-proc.tcl` | 344行。ファイル I/O、HTTP GET/POST、`selectioninfo` 取得・HTML 整形 | `Services/StellariumClient.swift`, `Services/SettingsStore.swift`（HTML 整形はフェーズ2） | フェーズ1で対応（HTTP 基盤） / 情報整形は未対応（フェーズ2） |
@@ -91,8 +91,8 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 | 要素 / ボタン | Tcl 変数・コールバック | 呼び出す `.ssc` / API | ネイティブ版配置 | 対応状況 |
 | --- | --- | --- | --- | --- |
 | `終`（Host のみ表示） | `exit_or_reboot` | `core.setMinFps(0.2)`, `getCurrentMinFps.ssc`, 待機メニュー（全終了/Navi-Dome切替/GUI再起動/Screen最小化/GUI最小化/戻る） | 上部左 `GUI` フレーム内（`remote` 時は非表示） | フェーズ1で対応（配置・モード連動表示切替） / 待機メニュー実処理は未対応（フェーズ4） |
-| `日時` | `open_date_gui .date_gui` | `date-gui.tcl` ウィンドウを開く | 上部左 `GUI` フレーム内（サブパネル/シート表示） | フェーズ1で対応（配置・開閉骨格） / 実機能は未対応（フェーズ3） |
-| `Media` | `open_media_gui .media_gui 0` | `media-gui.tcl` ウィンドウを開く | 上部左 `GUI` フレーム内（サブパネル/シート表示） | フェーズ1で対応（配置・開閉骨格） / 実機能は未対応（フェーズ3） |
+| `日時` | `open_date_gui .date_gui` | `date-gui.tcl` ウィンドウを開く | 上部左 `GUI` フレーム内（`DatePanelView` シート表示） | フェーズ3で対応 |
+| `Media` | `open_media_gui .media_gui 0` | `media-gui.tcl` ウィンドウを開く | 上部左 `GUI` フレーム内（`MediaPanelView` シート表示） | フェーズ3で対応 |
 | `Reload` | `reload_all_gui_params` | `getCurrentSettings_*.ssc` / `getCurrentMinFps.ssc` / `main/status` | 上部左 `GUI` フレーム内 | フェーズ1で対応（`GET /api/main/status` 実行へ結線） / 設定値同期は未対応（フェーズ2） |
 
 #### `.lf_selection`（`Selection` タブボタン列）
@@ -257,12 +257,12 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 
 | labelframe / ブロック | 要素・機能 | 使用 `.ssc` / データファイル | 対応状況 |
 | --- | --- | --- | --- |
-| `Date Time Info`（`.lf_dateinfo`） | スクリーン日時、場所（惑星/経度/緯度/標高）、スクリーンUTC、太陽（出/没）、天文薄明（始/終）、月（月齢/出/没） | `_tmp_SunMoonTime.isc.txt`, `_tmp_MoonTime.isc.txt`, `getMoonTime.ssc`, `getSunPlanetsTime.ssc`, `GET /api/main/status` | 未対応（フェーズ3：フェーズ1は「日時」スタブシート） |
-| `Set Date Time`（`.lf_setdate`） | `即送信` チェック、`SEND`、`取消`、年4桁/月2桁/日2桁/時2桁/分2桁/秒2桁の各 `+`/`-` ボタン群 | `core.setDate`（＋関連 `update*.ssc`） | 未対応（フェーズ3） |
-| `Planets Rise/Transit/Set`（`.lf_planetsinfo0`/`1`, `.lf00_planetsinfo`） | コンパクト表示（`詳`）と詳細表示（水/金/火/木/土/天/海の出/南中/没、`コンパクト表示`） | `_tmp_SunPlanetsTime.isc.txt`, `_tmp_count_sunplanets_info.isc.txt` | 未対応（フェーズ3） |
-| `PC Info`（`.lf_pcinfo`） | PC 日付時刻表示、日付 `SET`、時刻 `SET` | `core.setDate` | 未対応（フェーズ3） |
-| `Scheduling / Automatic Parameter Adjustment`（`.lf_scheduling`） | `薄明/月明/光害を制御`、`朝薄明で太陽系ON` チェックボックス | `flag_light_moon_pollution`, `flag_astronomical_dawn` ファイル（`isc-scheduler` 連動） | 未対応（フェーズ3〜4） |
-| `List of User's Time`（`.lf_timelst`） | `編集`、`本日日付も送信` チェック、時刻プリセットボタン群（3列/8列） | `list_start-time.txt` | 未対応（フェーズ3） |
+| `Date Time Info`（`.lf_dateinfo`） | スクリーン日時、場所（惑星/経度/緯度/標高）、スクリーンUTC、太陽（出/没）、天文薄明（始/終）、月（月齢/出/没） | `_tmp_SunPlanetsTime.isc.txt`, `_tmp_MoonTime.isc.txt`, `getMoonTime.ssc`, `getSunPlanetsTime.ssc`, `_tmp_count_*.isc.txt`, `GET /api/main/status` | フェーズ3で対応（グリッド自動更新 `.ssc` 4本は正本不在のため未結線） |
+| `Set Date Time`（`.lf_setdate`） | `即送信` チェック、`SEND`、`取消`、年4桁/月2桁/日2桁/時2桁/分2桁/秒2桁の各 `+`/`-` ボタン群 | `core.setDate`（Host+光害制御ON時は 250ms 後 `updateLightMoonPollution.ssc`） | フェーズ3で対応 |
+| `Planets Rise/Transit/Set`（`.lf_planetsinfo0`/`1`, `.lf00_planetsinfo`） | コンパクト表示（`詳`・金/木/土）と詳細表示（水/金/火/木/土/天/海の出/南中/没、`コンパクト表示`） | `_tmp_SunPlanetsTime.isc.txt`, `_tmp_count_sunplanets_info.isc.txt` | フェーズ3で対応 |
+| `PC Info`（`.lf_pcinfo`） | PC 日付時刻表示、日付 `SET`、時刻 `SET` | `core.setDate` | フェーズ3で対応 |
+| `Scheduling / Automatic Parameter Adjustment`（`.lf_scheduling`） | `薄明・月明・光害を制御`、`朝薄明で太陽系ON` チェックボックス（Host のみ表示） | `flag_light_moon_pollution`, `flag_astronomical_dawn` ファイル（`isc-scheduler` 連動） | フェーズ3で対応（フラグファイル作成/削除のみ。常駐監視ループはフェーズ4） |
+| `List of User's Time`（`.lf_timelst`） | `編集`（フェーズ4スタブ）、`本日日付も送信` チェック、時刻プリセットボタン群（3列） | `list_start-time.txt`（ローカル探索経路） | フェーズ3で対応（`編集` はフェーズ4） |
 
 ---
 
@@ -270,9 +270,10 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 
 | labelframe / ブロック | 要素・機能 | 使用 API / ファイル | 対応状況 |
 | --- | --- | --- | --- |
-| `Sky Image`（`.lf_sky_image`） | `画像選択` ラベル、`1つだけ表示`（Solo）チェック、`全Off`、`編集`（Host 時）、画像チェックリスト（名前＋パス/座標/サイズ表示） | `GET http://localhost:8091/list_sky-image.txt`, `core.loadSkyImage(...)`, `core.removeSkyImage(...)` | 未対応（フェーズ3：フェーズ1は「Media」スタブシート） |
-| Host 時初期化 | `media/list_sky-image.txt` を Stellarium IO ディレクトリへコピー | `~/Library/Application Support/Stellarium/list_sky-image.txt` | 未対応（フェーズ3） |
-| 下部ログ・操作欄（`.fr_bottom`） | `Log` テキスト欄、`フォルダを開く`（Host 時） | Finder 起動 | 未対応（フェーズ3） |
+| `Sky Image`（`.lf_sky_image`） | `画像選択` ラベル、`1つだけ表示`（Solo）チェック、`全Off`、`再読込`、`編集`（Host 時・フェーズ4スタブ）、画像チェックリスト（名前＋パス/座標/サイズ表示） | `GET http://<host>:<infoServerPort>/list_sky-image.txt`, `core.loadSkyImage(...)`, `core.removeSkyImage(...)` | フェーズ3で対応（`編集` はフェーズ4） |
+| Host 時初期化 | `<infoServerRootPath>/media/list_sky-image.txt` が存在すれば IO ディレクトリ直下へコピー | `<infoServerRootPath>/list_sky-image.txt` | フェーズ3で対応 |
+| 下部ログ・操作欄（`.fr_bottom`） | `Log` テキスト欄、`フォルダを開く`（Host 時） | Finder 起動（`NSWorkspace`） | フェーズ3で対応 |
+| クローズ時解除 | 表示中の Sky Image を全て `core.removeSkyImage` で解除 | `destroy_media_gui` 準拠 | フェーズ3で対応 |
 
 ---
 
@@ -327,7 +328,7 @@ Tcl 版ランチャー 4種（Navigator / Dome / GUI (Rescue) / Remote）をネ�
 
 | フェーズ | 主な到達目標 |
 | --- | --- |
-| **フェーズ1（今回）** | `INVENTORY.md` 正本作成、SwiftPM 骨格、ダークテーマと全8タブ・全パネル配置、`StellariumClient`（8090：`scripts/run`, `scripts/direct`, `main/status`）、`ISCInfoServer`（8091：`/`、`/new_remote_id`、ファイル配信）、設定 JSON 永続化、`--mode navi\|dome\|gui\|remote` 切替、`README.md` |
-| **フェーズ2** | `General` / `Constellation` / 季節別4種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` / `Object Info` の全コントロールを `.ssc` / `direct` へ結線、`objects_*.txt` 読込、HTML 整形 |
-| **フェーズ3** | `date-gui.tcl`（日時変更、惑星出入時刻、PC 時刻、ユーザ時刻リスト）、`media-gui.tcl`（`list_sky-image.txt` 読込・SkyImage 表示/Solo）同等実装 |
+| **フェーズ1（完了）** | `INVENTORY.md` 正本作成、SwiftPM 骨格、ダークテーマと全8タブ・全パネル配置、`StellariumClient`（8090：`scripts/run`, `scripts/direct`, `main/status`）、`ISCInfoServer`（8091：`/`、`/new_remote_id`、ファイル配信）、設定 JSON 永続化、`--mode navi\|dome\|gui\|remote` 切替、`README.md` |
+| **フェーズ2（完了）** | `General` / `Constellation` / 季節別4種 / `Solar System` / `Objects` / `Grid Lines` / `Configuration` / `Object Info` の全コントロールを `.ssc` / `direct` へ結線、`objects_*.txt` 読込、HTML 整形 |
+| **フェーズ3（完了）** | `date-gui.tcl`（日時変更、太陽/月/惑星時刻、PC 時刻、スケジューラフラグファイル管理、ユーザ時刻リスト）、`media-gui.tcl`（`list_sky-image.txt` 読込・Sky Image 表示/Solo/全Off/フォルダを開く）同等実装 |
 | **フェーズ4** | `isc-prepare` / `isc-scheduler` / `date-monitor` / `black-mask` / Stellarium 起動終了制御、Remote 接続先選択ダイアログ・ID 取得・追従、Dome モード詳細、日英切替、仕上げ |

@@ -138,6 +138,45 @@ actor StellariumClient {
         return StellariumStatusResponse(status: status, rawJSON: rawJSON, fetchedAt: Date())
     }
 
+    /// ISC Info Server（既定 8091）から結果ファイル・list_sky-image.txt 等を GET で取得する
+    func fetchInfoServerText(
+        stellariumBaseURL: String,
+        infoServerPort: UInt16,
+        fileName: String
+    ) async throws -> String {
+        let trimmedBase = stellariumBaseURL
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let baseComponents = URLComponents(string: trimmedBase),
+              let host = baseComponents.host,
+              !host.isEmpty else {
+            throw StellariumClientError.invalidBaseURL(stellariumBaseURL)
+        }
+
+        let cleanName = fileName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard !cleanName.isEmpty else {
+            throw StellariumClientError.emptyInput("ファイル名")
+        }
+
+        var infoComponents = URLComponents()
+        infoComponents.scheme = "http"
+        infoComponents.host = host
+        infoComponents.port = Int(infoServerPort == 0 ? 8091 : infoServerPort)
+        infoComponents.path = "/\(cleanName)"
+
+        guard let url = infoComponents.url else {
+            throw StellariumClientError.invalidBaseURL("\(host):\(infoServerPort)")
+        }
+
+        var request = URLRequest(url: url, timeoutInterval: 5.0)
+        request.httpMethod = "GET"
+
+        let data = try await perform(request)
+        return String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+    }
+
     /// HTTP リクエストを実行し、ステータスコード 2xx 以外をエラーとして扱う
     private func perform(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(for: request)

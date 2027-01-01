@@ -1,7 +1,7 @@
-# Interstellar Console Native（Mac ネイティブ版、フェーズ2）
+# Interstellar Console Native（Mac ネイティブ版、フェーズ3）
 
 Windows / Tcl/Tk 版 Interstellar Console（ISC）の GUI 層を、Swift / SwiftUI で macOS ネイティブアプリとして再実装したプロジェクトです。  
-既存の `.ssc` / `.inc` スクリプト仕様を変更せずにそのまま利用する前提で、**フェーズ2（Selection 系全コントロール結線・`objects_*.txt` 読込・HTML 整形）** まで実装しています。
+既存の `.ssc` / `.inc` スクリプト仕様を変更せずにそのまま利用する前提で、**フェーズ3（Selection 系全コントロール結線・`objects_*.txt` 読込・HTML 整形・日時 GUI・Media GUI）** まで実装しています。
 
 ---
 
@@ -144,10 +144,13 @@ NOTARY_PROFILE="<プロファイル名>" \
   - `objects_*.txt` / `list_fov-circular.txt` の探索・読込（設定 IO ディレクトリ → `<io>/scripts/<scriptDir>` → 絶対パス `<scriptDir>` → `~/Library/Application Support/Stellarium/scripts/<scriptDir>` → カレントディレクトリ）
 - **直列コマンドキュー**: `ViewModels/AppViewModel.swift`
   - `.ssc` と `direct` の混在コマンド列を 1 件ずつ順序送信し、Stellarium の `direct` 1 行制約を遵守（エラー時は残キュー破棄）
+- **日時 / メディア純粋ロジック**: `Services/DateMediaCommands.swift`
+  - 日時調整・正規化、サニタイズ、`_tmp_SunPlanetsTime.isc.txt` / `_tmp_MoonTime.isc.txt` CSV パース（全 `-` バグ対策含む）、スケジューラフラグ判定、`list_start-time.txt` パース、`list_sky-image.txt` パース/パス解決/`core.loadSkyImage`・`core.removeSkyImage`・Solo 切替・全Off 命令生成
 - **Stellarium クライアント（ポート 8090）**: `Services/StellariumClient.swift`
   - `POST /api/scripts/run`（`id=<scriptDir>/<file>.ssc`、`/` はそのまま送信）
   - `POST /api/scripts/direct`（`code=<1行スクリプト>`、`(`・`)`・引用符等はそのまま送信、複数行は送信拒否）
   - `GET /api/main/status`（JSON オブジェクト検証＋バージョン差異に強い Optional デコード）
+  - `fetchInfoServerText`（`stellariumBaseURL` のホスト + `infoServerPort` に対する 5 秒タイムアウト GET）
 - **ISC Info Server 互換サーバ（ポート 8091）**: `Services/ISCInfoServer.swift`
   - `GET /` → `ok\r\n`（疎通確認）
   - `GET /new_remote_id` → `isc_remote/1..9` による IP 単位の排他割当（IPv4-mapped IPv6 を IPv4 正規化）
@@ -161,7 +164,7 @@ NOTARY_PROFILE="<プロファイル名>" \
 
 ## 現在の到達範囲と Mac 実機での確認手順
 
-### 実装済み（フェーズ2時点）
+### 実装済み（フェーズ3時点）
 - Tcl 版全18ファイル・全タブ・全パネル・`date-gui` / `media-gui`・起動モード4種の棚卸し正本（[INVENTORY.md](INVENTORY.md)）
 - ダークテーマ（通常ボタン背景 `#383838`・文字 `#ff6060`、選択中タブ `#d08000`・黒文字、`labelframe` 風グループ枠）
 - 上部バー（`GUI` / `Selection` 8タブ）、中央マルチカラムパネル、下部バー（`Log / Send or Exec an SSC` / `Options`）
@@ -177,7 +180,18 @@ NOTARY_PROFILE="<プロファイル名>" \
   - `Configuration`（GUI & Info of Screen、Display Gamma、Projection Mode、Disk Viewport、View FOV、Viewport X/Y、View Altitude/Azimuth、接続・サーバ設定と JSON 永続化）
 - 下部バー：`Clr`、`Date`（直近設定日時の `core.setDate` 挿入）、`Doc`（URL 循環表示）、`EXEC`（URL は送信拒否）、`Lang`（`core.setAppLanguage`、`KANA`→`ja_JP`）
 - `ISCInfoServer`（8091）の内蔵起動・停止・再起動と `iscserv.tcl` 互換エンドポイント
-- `date-gui` / `media-gui` のスタブシート表示
+- 日時 GUI（`Views/Panels/DatePanelView.swift`、`date-gui.tcl` 準拠シート）：
+  - `Date Time Info`：シート表示中 500ms 周期で `main/status`（サイレントポーリング）からスクリーン日時・場所・UTC を更新。Host は時刻変化時に `getSunPlanetsTime.ssc` / `getMoonTime.ssc` を実行し、`_tmp_SunPlanetsTime.isc.txt` / `_tmp_MoonTime.isc.txt` を 8091 GET（`stellariumBaseURL` のホスト + `infoServerPort`、5秒タイムアウト）して表示更新（カウンタファイル `_tmp_count_*.isc.txt` 書出）。Remote は同カウンタを監視して再取得
+  - `Set Date Time`：入力欄クリック/`+/-`/PC `SET`/ユーザ時刻で入力モード ON、`即送信`、`SEND`、`取消`、年（1000/100/10/1）・月（10/1）・日（10/1）・時（10/1時間）・分（10/1分）・秒（10/1秒）の桁別 `+/-` ボタン（UTC グレゴリオ暦で繰り上がり・借り・月末/年クランプ）。送信は `core.setDate("YYYY-MM-DDTHH:MM:SS","local")` の direct 1 行（Host かつ光害制御 ON 時は 250ms 後に `updateLightMoonPollution.ssc` を実行）
+  - `Planets Rise/Transit/Set`：コンパクト表示（`詳`・金/木/土の出没）と詳細表示（水〜海の出/南中/没、`コンパクト表示`）の切替
+  - `PC Info`：PC 日付時刻ライブ表示、日付 `SET` / 時刻 `SET`
+  - `Scheduling / Automatic Parameter Adjustment`（Host 時のみ表示・動作）：`薄明・月明・光害を制御` / `朝薄明で太陽系ON` の 2 チェック状態保持と、IO ディレクトリ（`infoServerRootPath`）直下へのフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）作成・削除のみ実施（クローズ時は削除。常駐スケジューラ本体はフェーズ4、既存の `isc-scheduler` と互換）
+  - `List of User's Time`：ローカル探索経路から `list_start-time.txt` 読込（不在/0件時は `NOW` と `20:00`）、`本日日付も送信` チェック、プリセット押下で即送信（`編集` はフェーズ4スタブ）
+- Media GUI（`Views/Panels/MediaPanelView.swift`、`media-gui.tcl` 準拠シート）：
+  - Host 時初期化：`<infoServerRootPath>/media/list_sky-image.txt` が存在する場合のみ `<infoServerRootPath>/list_sky-image.txt` へ上書きコピー（無ければコピーせずログに出して 8091 GET を試行）
+  - `Sky Image`：8091 GET で `list_sky-image.txt` を読込（6列未満・`#`・空行無視、相対パスは `<scriptDirectoryName>/media/<filename>`、絶対パス・ドライブレターは `\`→`/`、既定 `rotation=0` / `minRes=2.5` / `maxBright=-14`）。チェック ON/OFF で `core.loadSkyImage` / `core.removeSkyImage` を直列キュー送信
+  - `1つだけ表示`（Solo）、`全Off`、`再読込`、`編集`（Host 時のみ表示・フェーズ4スタブ）、下部 Log 欄、`フォルダを開く`（Host 時のみ表示、`NSWorkspace` で `<infoServerRootPath>/media` または `<infoServerRootPath>`）
+  - クローズ時：表示中の Sky Image を全て `core.removeSkyImage` で解除し、ログへ記録（`destroy_media_gui` 準拠）
 
 ### Mac 実機での動作確認手順
 1. Stellarium（RemoteControl プラグイン有効、ポート 8090）を起動します。
@@ -194,7 +208,8 @@ NOTARY_PROFILE="<プロファイル名>" \
 
 ## 既知の制限
 
-- **実機未検証**: GitHub Actions（macos-15）で `swift build` と DMG 生成の成功を確認済みです。Mac 実機での起動・ウィンドウ表示および Stellarium との実通信検証は**未実施**です。
-- **フェーズ3未対応**: `date-gui.tcl`（日時操作・惑星出入時刻・ユーザ時刻）および `media-gui.tcl`（`list_sky-image.txt` 読込・Sky Image 表示制御）はスタブシートのみです。
-- **フェーズ4未対応**: Stellarium 本体の起動・終了管理、`config.ini` 準備（`isc-prepare` 相当）、スケジューラ（`isc-scheduler` 相当）、時計オーバーレイ（`date-monitor`）、黒マスク（`black-mask`）、Dome モードの `方角切替`、`終` ボタンの待機/終了メニュー、設定ファイル・`objects_*.txt`・`list_fov-circular.txt` の `編集`/`フォルダを開く`、Remote 接続先選択ダイアログと ID 自動取得、日英多言語切替は未実装です。
+- **実機未検証**: Mac 実機での起動・ウィンドウ表示および Stellarium との実通信検証は**未実施**です。また Linux 作業環境には `swiftc` が無いため、フェーズ3変更分のビルド確認は CI（`macos-15`）で実施する前提です。
+- **日時 GUI の一部未結線**: グリッドライン自動更新 `.ssc` 4 本（`updateEclipticDateLabels.ssc` 等）は参照正本に本体が無いため未結線です。また `Scheduling` はフラグファイル（`flag_light_moon_pollution` / `flag_astronomical_dawn`）の作成・削除のみ行い、常駐監視ループ（`isc-scheduler` 相当）はフェーズ4対象です。
+- **Media GUI のコピー元パス**: Host 時初期化では `<infoServerRootPath>/media/list_sky-image.txt` をコピー元とし、無ければコピーせずログに出して 8091 GET を試行します。
+- **フェーズ4未対応**: Stellarium 本体の起動・終了管理、`config.ini` 準備（`isc-prepare` 相当）、スケジューラ（`isc-scheduler` 相当）、時計オーバーレイ（`date-monitor`）、黒マスク（`black-mask`）、Dome モードの `方角切替`、`終` ボタンの待機/終了メニュー、設定ファイル・`objects_*.txt`・`list_fov-circular.txt`・`list_start-time.txt`・`list_sky-image.txt` の `編集`、設定パネルの `フォルダを開く`、Remote 接続先選択ダイアログと ID 自動取得、日英多言語切替は未実装です。
 - **URL 送信ガード**: 下部バーの `Doc` ボタンで表示された `http://` / `https://` URL は、誤送信防止のため **EXEC** 時に Stellarium へ送信せずログ案内のみ行います。

@@ -4,8 +4,10 @@
 #include "server/IscInfoServer.h"
 #include "ui/ConfigPanel.h"
 #include "ui/ConstellationPanel.h"
+#include "ui/DatePanel.h"
 #include "ui/GeneralPanel.h"
 #include "ui/GridLinesPanel.h"
+#include "ui/MediaPanel.h"
 #include "ui/ObjectInfoPanel.h"
 #include "ui/ObjectsPanels.h"
 #include "ui/PanelHelpers.h"
@@ -114,8 +116,12 @@ void MainWindow::buildUi()
     exitButton_->setObjectName(QStringLiteral("exitButton"));
     guiLayout->addWidget(exitButton_);
 
-    guiLayout->addWidget(makeStubButton(QStringLiteral("日時"), logCb, guiGroup, QStringLiteral("日時GUI"), 3));
-    guiLayout->addWidget(makeStubButton(QStringLiteral("Media"), logCb, guiGroup, QStringLiteral("Media GUI"), 3));
+    guiLayout->addWidget(makeWiredButton(QStringLiteral("日時"), [this]() {
+        openDateDialog();
+    }, guiGroup));
+    guiLayout->addWidget(makeWiredButton(QStringLiteral("Media"), [this]() {
+        openMediaDialog();
+    }, guiGroup));
 
     auto *reloadButton = makeWiredButton(QStringLiteral("Reload"), [this]() {
         if (client_) {
@@ -485,6 +491,12 @@ void MainWindow::setMode(LaunchMode mode)
     if (objectsPanel_) {
         objectsPanel_->setDomeMode(isDome);
     }
+    if (datePanel_) {
+        datePanel_->updateSettings(settings_);
+    }
+    if (mediaPanel_) {
+        mediaPanel_->updateSettings(settings_);
+    }
     updateStatusBar();
 }
 
@@ -493,6 +505,12 @@ void MainWindow::applyTheme()
     setStyleSheet(theme::buildDarkStyleSheet(settings_.largeGui));
     for (QPushButton *btn : tabButtons_) {
         theme::refreshWidgetStyle(btn);
+    }
+    if (datePanel_) {
+        datePanel_->applyTheme();
+    }
+    if (mediaPanel_) {
+        mediaPanel_->applyTheme();
     }
 }
 
@@ -575,6 +593,12 @@ void MainWindow::onApplySettingsRequested()
     setMode(settings_.launchMode);
     reloadObjectListPanels();
     starLabelIds_.clear();
+    if (datePanel_) {
+        datePanel_->updateSettings(settings_);
+    }
+    if (mediaPanel_) {
+        mediaPanel_->updateSettings(settings_);
+    }
 
     if (persistSettings_) {
         settings_.windowSize = size();
@@ -690,8 +714,41 @@ void MainWindow::syncViewState(double fov, double alt, double az, bool fromConfi
     }
 }
 
+void MainWindow::openDateDialog()
+{
+    if (!datePanel_) {
+        const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
+        datePanel_ = new DatePanel(settings_, client_, logCb, this);
+        connect(datePanel_, &DatePanel::lastDateSent, this, [this](const QString &iso) {
+            lastDateArg_ = iso;
+        });
+    }
+    datePanel_->updateSettings(settings_);
+    datePanel_->applyTheme();
+    datePanel_->show();
+    datePanel_->raise();
+    datePanel_->activateWindow();
+}
+
+void MainWindow::openMediaDialog()
+{
+    if (!mediaPanel_) {
+        const LogCallback logCb = [this](const QString &msg) { appendLog(msg); };
+        mediaPanel_ = new MediaPanel(settings_, client_, logCb, this);
+    }
+    mediaPanel_->updateSettings(settings_);
+    mediaPanel_->applyTheme();
+    mediaPanel_->openAndRefresh();
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    if (datePanel_) {
+        datePanel_->stopPollingAndClearFlags();
+    }
+    if (mediaPanel_) {
+        mediaPanel_->removeAllSkyImagesOnExit();
+    }
     if (persistSettings_) {
         settings_.windowSize = size();
         AppSettingsStore::save(settings_);

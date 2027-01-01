@@ -18,8 +18,8 @@
 | Tcl ファイル | 行数 / 概要 | Qt 版の対応先 | 対応状況 |
 | --- | --- | --- | --- |
 | `misato-gui.tcl` | 6,581行 / 94 proc。メイン GUI（タブ・パネル・`.ssc` 呼出・ダイアログ） | `src/ui/MainWindow.*`, `src/ui/*Panel.*`, `src/network/StellariumClient.*` | フェーズ1で対応（骨格）→ 詳細結線はフェーズ2/4 |
-| `date-gui.tcl` | 2,177行 / 18 proc。日時表示・変更・惑星出入時刻・スケジューラ制御 | 上部 `日時` ボタン（未結線スタブ） | 未対応（フェーズ3：フェーズ1はボタン配置のみ） |
-| `media-gui.tcl` | 431行 / 8 proc。Sky Image 一覧の読込・表示/非表示・Solo・編集 | 上部 `Media` ボタン（未結線スタブ） | 未対応（フェーズ3：フェーズ1はボタン配置のみ） |
+| `date-gui.tcl` | 2,177行 / 18 proc。日時表示・変更・惑星出入時刻・スケジューラ制御 | `src/ui/DatePanel.*`, `src/core/DateMediaCommands.*` | フェーズ3で対応（グリッド自動更新4本・常駐スケジューラ本体は未対応） |
+| `media-gui.tcl` | 431行 / 8 proc。Sky Image 一覧の読込・表示/非表示・Solo・編集 | `src/ui/MediaPanel.*`, `src/core/DateMediaCommands.*` | フェーズ3で対応（`編集` はフェーズ4スタブ） |
 | `iscserv.tcl` | 195行。HTTP 8091 サーバ（結果ファイル配信、`/`、`/new_remote_id`） | `src/server/IscInfoServer.*` | フェーズ1で対応 |
 | `exec_iscserv.tcl` | 23行。既存 `tclsh` 停止後に `iscserv.tcl 8091` を起動 | アプリ内組み込みサーバとして自動起動（host モード時） | フェーズ1で対応（設計統合） |
 | `base-proc.tcl` | 344行。ファイル I/O、HTTP GET/POST、`selectioninfo` 取得・HTML 整形 | `src/network/StellariumClient.*`, `src/core/AppSettings.*` | フェーズ1で対応（HTTP 基盤・簡易タグ除去） / 詳細 HTML 整形は未対応（フェーズ2） |
@@ -88,8 +88,8 @@
 | 要素 / ボタン | Tcl 変数・コールバック | 呼び出す `.ssc` / API | Qt 版配置 | 対応状況 |
 | --- | --- | --- | --- | --- |
 | `終`（Host のみ表示） | `exit_or_reboot` | 待機・終了メニュー | 上部左 `GUI` フレーム（`remote` 時非表示） | フェーズ1で対応（表示切替） / メニュー実処理は未対応（フェーズ4） |
-| `日時` | `open_date_gui .date_gui` | `date-gui.tcl` | 上部左 `GUI` フレーム | フェーズ1で対応（骨格） / 実機能は未対応（フェーズ3） |
-| `Media` | `open_media_gui .media_gui 0` | `media-gui.tcl` | 上部左 `GUI` フレーム | フェーズ1で対応（骨格） / 実機能は未対応（フェーズ3） |
+| `日時` | `open_date_gui .date_gui` | `date-gui.tcl` | 上部左 `GUI` フレーム（`DatePanel` 起動） | フェーズ3で対応 |
+| `Media` | `open_media_gui .media_gui 0` | `media-gui.tcl` | 上部左 `GUI` フレーム（`MediaPanel` 起動） | フェーズ3で対応 |
 | `Reload` | `reload_all_gui_params` | `GET /api/main/status` | 上部左 `GUI` フレーム | フェーズ1で対応（`main/status` 取得・要約表示） / 設定値同期は未対応（フェーズ2） |
 
 #### `.lf_selection`（`Selection` タブボタン列）
@@ -253,12 +253,12 @@
 
 | labelframe / ブロック | 要素・機能 | 使用 `.ssc` / データファイル | 対応状況 |
 | --- | --- | --- | --- |
-| `Date Time Info` | スクリーン日時、場所、UTC、太陽/薄明/月時刻 | `_tmp_SunMoonTime.isc.txt`, `getMoonTime.ssc`, `getSunPlanetsTime.ssc` | 未対応（フェーズ3） |
-| `Set Date Time` | `即送信`、`SEND`、`取消`、年月日・時分秒 `+`/`-` | `core.setDate` | 未対応（フェーズ3） |
-| `Planets Rise/Transit/Set` | コンパクト表示／詳細表示（水〜海の出/南中/没） | `_tmp_SunPlanetsTime.isc.txt` | 未対応（フェーズ3） |
-| `PC Info` | PC 日付時刻、日付/時刻 `SET` | `core.setDate` | 未対応（フェーズ3） |
-| `Scheduling / Automatic Parameter Adjustment` | `薄明/月明/光害を制御`、`朝薄明で太陽系ON` | `flag_light_moon_pollution`, `flag_astronomical_dawn` | 未対応（フェーズ3〜4） |
-| `List of User's Time` | `編集`、`本日日付も送信`、時刻プリセットボタン群 | `list_start-time.txt` | 未対応（フェーズ3） |
+| `Date Time Info` | スクリーン日時、場所、UTC、太陽/薄明/月時刻 | `GET /api/main/status`, `_tmp_SunPlanetsTime.isc.txt`, `_tmp_MoonTime.isc.txt`, `getMoonTime.ssc`, `getSunPlanetsTime.ssc`, `_tmp_count_*.isc.txt` | フェーズ3で対応（グリッド自動更新 `.ssc` 4本は正本不在のため未結線） |
+| `Set Date Time` | `即送信`、`SEND`、`取消`、年月日・時分秒 桁別 `+`/`-` | `core.setDate`（Host+光害制御ON時は 250ms 後 `updateLightMoonPollution.ssc`） | フェーズ3で対応 |
+| `Planets Rise/Transit/Set` | コンパクト表示（`詳`・金/木/土）／詳細表示（水〜海の出/南中/没） | `_tmp_SunPlanetsTime.isc.txt` | フェーズ3で対応 |
+| `PC Info` | PC 日付時刻ライブ表示、日付/時刻 `SET` | `core.setDate` | フェーズ3で対応 |
+| `Scheduling / Automatic Parameter Adjustment` | `薄明・月明・光害を制御`、`朝薄明で太陽系ON`（Host のみ表示） | `flag_light_moon_pollution`, `flag_astronomical_dawn` | フェーズ3で対応（フラグファイル作成/削除のみ。常駐監視ループはフェーズ4） |
+| `List of User's Time` | `編集`（フェーズ4スタブ）、`本日日付も送信`、時刻プリセットボタン群 | `list_start-time.txt`（ローカル探索経路） | フェーズ3で対応（`編集` はフェーズ4） |
 
 ---
 
@@ -266,9 +266,10 @@
 
 | labelframe / ブロック | 要素・機能 | 使用 API / ファイル | 対応状況 |
 | --- | --- | --- | --- |
-| `Sky Image` | `画像選択`、`1つだけ表示`、`全Off`、`編集`、画像チェックリスト | `GET http://localhost:8091/list_sky-image.txt`, `core.loadSkyImage` / `removeSkyImage` | 未対応（フェーズ3） |
-| Host 時初期化 | `media/list_sky-image.txt` のコピー | IO ディレクトリ配下 | 未対応（フェーズ3） |
-| 下部ログ・操作欄 | `Log`、`フォルダを開く` | OS ファイルマネージャ起動 | 未対応（フェーズ3） |
+| `Sky Image` | `画像選択`、`1つだけ表示`、`全Off`、`再読込`、`編集`（Host のみ・フェーズ4スタブ）、画像チェックリスト | `GET http://<host>:<infoServerPort>/list_sky-image.txt`, `core.loadSkyImage` / `removeSkyImage` | フェーズ3で対応（`編集` はフェーズ4） |
+| Host 時初期化 | `<ioDirectory>/media/list_sky-image.txt` が存在すれば IO ディレクトリ直下へコピー | IO ディレクトリ配下 | フェーズ3で対応 |
+| 下部ログ・操作欄 | `Log`、`フォルダを開く`（Host のみ） | `QDesktopServices::openUrl` | フェーズ3で対応 |
+| クローズ時解除 | 表示中の Sky Image を全て `core.removeSkyImage` で解除 | `destroy_media_gui` 準拠 | フェーズ3で対応 |
 
 ---
 
@@ -320,7 +321,7 @@
 
 | フェーズ | 主な到達目標 |
 | --- | --- |
-| **フェーズ1（今回）** | `CMakeLists.txt` + `CMakePresets.json`、ダークテーマと全8タブ・全パネル配置、`StellariumClient`（一部ボタン実結線）、`ISC Info Server` 互換、`QSettings` 永続化、`--mode` 切替、Qt Test 4 スイート、ドキュメント 3 種 |
-| **フェーズ2** | 全 Selection コントロールの `.ssc` / `direct` 結線、`objects_*.txt` 読込、`selectioninfo` HTML 整形 |
-| **フェーズ3** | `date-gui.tcl` / `media-gui.tcl` 同等実装 |
+| **フェーズ1（完了）** | `CMakeLists.txt` + `CMakePresets.json`、ダークテーマと全8タブ・全パネル配置、`StellariumClient`（一部ボタン実結線）、`ISC Info Server` 互換、`QSettings` 永続化、`--mode` 切替、Qt Test 4 スイート、ドキュメント 3 種 |
+| **フェーズ2（完了）** | 全 Selection コントロールの `.ssc` / `direct` 結線、`objects_*.txt` 読込、`selectioninfo` HTML 整形 |
+| **フェーズ3（完了）** | `date-gui.tcl` / `media-gui.tcl` 同等実装（`DatePanel` / `MediaPanel` / `DateMediaCommands` / `test_phase3_commands`） |
 | **フェーズ4** | `isc-prepare` / `isc-scheduler` / `date-monitor` / `black-mask` / Stellarium 起動終了制御、Remote 詳細、Dome 詳細、日英切替、仕上げ |

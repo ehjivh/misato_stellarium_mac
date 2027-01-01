@@ -32,6 +32,8 @@ add_library(isc_core STATIC
     src/core/AppSettings.cpp
     src/core/StellariumCommands.h
     src/core/StellariumCommands.cpp
+    src/core/DateMediaCommands.h
+    src/core/DateMediaCommands.cpp
     src/network/StellariumClient.h
     src/network/StellariumClient.cpp
     src/server/IscInfoServer.h
@@ -68,6 +70,10 @@ add_library(isc_ui STATIC
     src/ui/ObjectInfoPanel.cpp
     src/ui/ConfigPanel.h
     src/ui/ConfigPanel.cpp
+    src/ui/DatePanel.h
+    src/ui/DatePanel.cpp
+    src/ui/MediaPanel.h
+    src/ui/MediaPanel.cpp
     src/ui/MainWindow.h
     src/ui/MainWindow.cpp
 )
@@ -166,6 +172,10 @@ if(BUILD_TESTING)
     add_executable(test_phase2_commands tests/test_phase2_commands.cpp)
     target_link_libraries(test_phase2_commands PRIVATE isc_core Qt6::Test)
     add_test(NAME test_phase2_commands COMMAND test_phase2_commands)
+
+    add_executable(test_phase3_commands tests/test_phase3_commands.cpp)
+    target_link_libraries(test_phase3_commands PRIVATE isc_core Qt6::Test)
+    add_test(NAME test_phase3_commands COMMAND test_phase3_commands)
 endif()
 
 # ------------------------------------------------------------------------------

@@ -7,6 +7,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <functional>
 
 namespace isc {
 
@@ -17,6 +18,10 @@ struct MainStatusSummary {
     QString utcTime;
     QString locationName;
     QString planet;
+    bool hasLocationCoords = false;
+    double latitude = 0.0;
+    double longitude = 0.0;
+    double altitude = 0.0;
     QString selectedObjectTitle;
     QString selectionInfoHtml;
     QString selectionInfoPlain;
@@ -69,6 +74,13 @@ public:
 
     // 非同期 API 呼び出し
     void fetchMainStatus();
+    // 日時 GUI 等の周期ポーリング用（ログを汚さず statusPolled / statusPollFailed のみ発火）
+    void fetchMainStatusSilent();
+    // ISC Info Server（8091 等）からファイル内容を GET する
+    void fetchInfoServerFile(quint16 infoServerPort,
+                             const QString &fileName,
+                             QObject *receiver,
+                             std::function<void(bool ok, const QString &body, const QString &error)> callback);
     void runScript(const QString &scriptFile);
     void sendDirectCode(const QString &codeLine);
     // 複数行を 1 行ずつ順番に送信する（送信前に全行を検証）
@@ -78,6 +90,8 @@ public:
 
 signals:
     void statusReceived(const isc::MainStatusSummary &summary);
+    void statusPolled(const isc::MainStatusSummary &summary);
+    void statusPollFailed(const QString &errorMessage);
     void scriptResponseReceived(const QString &context, const QString &responseText);
     void requestFailed(const QString &context, const QString &errorMessage);
     void logMessage(const QString &message);
@@ -100,6 +114,7 @@ private:
     QString scriptDir_ = QStringLiteral("interstellar-console");
     QQueue<QueuedCommand> commandQueue_;
     bool commandQueueInFlight_ = false;
+    bool statusPollInFlight_ = false;
 };
 
 } // namespace isc

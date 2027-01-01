@@ -1,10 +1,12 @@
 #include "network/StellariumClient.h"
+#include "core/DateMediaCommands.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QPointer>
 #include <QRegularExpression>
 
 namespace isc {
@@ -160,6 +162,14 @@ MainStatusSummary parseMainStatusJson(const QByteArray &jsonBytes)
     const QJsonObject locObj = root.value(QStringLiteral("location")).toObject();
     summary.locationName = locObj.value(QStringLiteral("name")).toString();
     summary.planet = locObj.value(QStringLiteral("planet")).toString();
+    if (locObj.contains(QStringLiteral("latitude"))
+        && locObj.contains(QStringLiteral("longitude"))
+        && locObj.contains(QStringLiteral("altitude"))) {
+        summary.hasLocationCoords = true;
+        summary.latitude = locObj.value(QStringLiteral("latitude")).toDouble();
+        summary.longitude = locObj.value(QStringLiteral("longitude")).toDouble();
+        summary.altitude = locObj.value(QStringLiteral("altitude")).toDouble();
+    }
 
     const QString selectionHtml = root.value(QStringLiteral("selectioninfo")).toString();
     summary.selectionInfoHtml = selectionHtml;
@@ -237,6 +247,84 @@ void StellariumClient::fetchMainStatus()
         }
         emit logMessage(brief);
         emit statusReceived(summary);
+    });
+}
+
+void StellariumClient::fetchMainStatusSilent()
+{
+    if (statusPollInFlight_) {
+        return;
+    }
+    statusPollInFlight_ = true;
+
+    const QUrl url = stellarium::buildStatusUrl(host_, port_);
+    QNetworkRequest request(url);
+    request.setTransferTimeout(kDefaultTimeoutMs);
+
+    QNetworkReply *reply = manager_.get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        statusPollInFlight_ = false;
+        const QByteArray payload = reply->readAll();
+        const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto netErr = reply->error();
+        const QString errStr = reply->errorString();
+        reply->deleteLater();
+
+        if (netErr != QNetworkReply::NoError) {
+            emit statusPollFailed(QStringLiteral("main/status 取得失敗: %1").arg(errStr));
+            return;
+        }
+
+        const MainStatusSummary summary = stellarium::parseMainStatusJson(payload);
+        if (!summary.valid) {
+            emit statusPollFailed(QStringLiteral("main/status 応答エラー (HTTP %1): %2")
+                                      .arg(httpStatus)
+                                      .arg(summary.parseError));
+            return;
+        }
+
+        emit statusPolled(summary);
+    });
+}
+
+void StellariumClient::fetchInfoServerFile(
+    quint16 infoServerPort,
+    const QString &fileName,
+    QObject *receiver,
+    std::function<void(bool ok, const QString &body, const QString &error)> callback)
+{
+    const QUrl url = datemedia::buildInfoServerFileUrl(host_, infoServerPort, fileName);
+    QNetworkRequest request(url);
+    request.setTransferTimeout(kDefaultTimeoutMs);
+
+    QPointer<QObject> guard(receiver);
+    QNetworkReply *reply = manager_.get(request);
+    connect(reply, &QNetworkReply::finished, this, [reply, url, guard, callback]() {
+        const QByteArray payload = reply->readAll();
+        const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto netErr = reply->error();
+        const QString errStr = reply->errorString();
+        reply->deleteLater();
+
+        if (guard.isNull() || !callback) {
+            return;
+        }
+        if (netErr != QNetworkReply::NoError) {
+            callback(false,
+                     QString(),
+                     QStringLiteral("GET %1 失敗 (HTTP %2): %3")
+                         .arg(url.toString())
+                         .arg(httpStatus)
+                         .arg(errStr));
+            return;
+        }
+        if (httpStatus < 200 || httpStatus >= 300) {
+            callback(false,
+                     QString(),
+                     QStringLiteral("GET %1 失敗 (HTTP %2)").arg(url.toString()).arg(httpStatus));
+            return;
+        }
+        callback(true, QString::fromUtf8(payload), QString());
     });
 }
 

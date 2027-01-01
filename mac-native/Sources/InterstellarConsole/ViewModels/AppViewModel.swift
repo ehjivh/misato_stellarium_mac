@@ -39,6 +39,13 @@ final class AppViewModel: ObservableObject {
     @Published var showDateSheet: Bool = false
     @Published var showMediaSheet: Bool = false
 
+    /// Date GUI 設定保持（シート開閉をまたいで保持）
+    @Published var dateImmediateInput: Bool = false
+    @Published var dateSendTodayWithUserTime: Bool = true
+    @Published var dateFlagLightMoonPollution: Bool = false
+    @Published var dateFlagAstronomicalDawn: Bool = false
+    @Published var datePlanetsDetailed: Bool = false
+
     /// 内部ログ（Object Info / 動作確認補助用）
     @Published var logEntries: [String] = []
 
@@ -54,6 +61,7 @@ final class AppViewModel: ObservableObject {
     private var commandQueue: [StellariumCommand] = []
     private var isProcessingQueue = false
     private var isFetchingStatus = false
+    private var isPollingStatusSilent = false
 
     /// 星個別ラベル ID マップ（_tmp_starLabels.isc.txt）
     private var starLabelIDs: [String: String] = [:]
@@ -92,6 +100,8 @@ final class AppViewModel: ObservableObject {
 
         self.settings = loadedSettings
         self.activeMode = launchOptions.mode ?? loadedSettings.defaultLaunchMode
+        self.dateFlagLightMoonPollution = self.activeMode.isHostMode
+        self.dateFlagAstronomicalDawn = self.activeMode.isHostMode
         self.logEntries = initialLogs
         self.lastSentAppLanguage = loadedSettings.appLanguage == "KANA" ? "ja_JP" : loadedSettings.appLanguage
 
@@ -140,11 +150,23 @@ final class AppViewModel: ObservableObject {
 
     /// 終了時のクリーンアップ
     func shutdownServices() {
+        if activeMode.isHostMode {
+            clearSchedulerFlagFiles()
+        }
         infoServer?.stop()
     }
 
     /// 起動モードを切り替える
     func switchMode(to mode: LaunchMode) {
+        let wasHost = activeMode.isHostMode
+        if wasHost && !mode.isHostMode {
+            clearSchedulerFlagFiles()
+            dateFlagLightMoonPollution = false
+            dateFlagAstronomicalDawn = false
+        } else if !wasHost && mode.isHostMode {
+            dateFlagLightMoonPollution = true
+            dateFlagAstronomicalDawn = true
+        }
         activeMode = mode
         appendLog("モードを \(mode.displayName) に切り替えました")
         codeFieldText = "モード切替: \(mode.displayName)"
@@ -356,6 +378,189 @@ final class AppViewModel: ObservableObject {
     /// 20時ボタン等で更新したローカル日時を記録する
     func updateLastDateArg(_ isoDateTime: String) {
         lastDateArg = isoDateTime
+    }
+
+    /// 日時 GUI の周期ポーリング用（メインのコード欄ログを上書きせずに status のみ返す）
+    func pollMainStatusSilent() async -> Result<StellariumStatus, Error> {
+        guard !isPollingStatusSilent else {
+            if let existing = lastStatus {
+                return .success(existing)
+            }
+            return .failure(CancellationError())
+        }
+        isPollingStatusSilent = true
+        defer { isPollingStatusSilent = false }
+
+        do {
+            let response = try await stellariumClient.fetchStatus(baseURL: settings.stellariumBaseURL)
+            lastStatus = response.status
+            lastStatusFetchedAt = response.fetchedAt
+            stellariumReachable = true
+            return .success(response.status)
+        } catch {
+            stellariumReachable = false
+            return .failure(error)
+        }
+    }
+
+    /// ISC Info Server（8091）経由でテキストファイルを取得する
+    func fetchInfoServerText(fileName: String) async throws -> String {
+        try await stellariumClient.fetchInfoServerText(
+            stellariumBaseURL: settings.stellariumBaseURL,
+            infoServerPort: settings.infoServerPort,
+            fileName: fileName
+        )
+    }
+
+    /// list_start-time.txt をローカル探索経路で読み込む
+    func loadUserTimeList() -> [UserTimeEntry] {
+        let dirs = StellariumCommands.searchDirectories(
+            ioDirectory: settings.infoServerRootPath,
+            scriptDirectory: settings.scriptDirectoryName
+        )
+        guard let path = StellariumCommands.resolveDataFile(DateMediaCommands.startTimeListFileName, in: dirs),
+              let content = try? String(contentsOfFile: path, encoding: .utf8) else {
+            return DateMediaCommands.defaultUserTimeList()
+        }
+        return DateMediaCommands.parseUserTimeList(content)
+    }
+
+    /// ローカル日時を core.setDate(...,"local") で送信し、Host+光害制御ON時は 250ms 後に updateLightMoonPollution.ssc を実行する
+    func sendLocalDateTime(date: String, time: String) -> String {
+        let sanitizedDate = DateMediaCommands.sanitizeDateInput(date)
+        let sanitizedTime = DateMediaCommands.sanitizeTimeInput(time)
+        let iso = "\(sanitizedDate)T\(sanitizedTime)"
+        lastDateArg = iso
+        let cmd = DateMediaCommands.buildSetLocalDateTimeCommand(rawDate: sanitizedDate, rawTime: sanitizedTime)
+        enqueueCommands([cmd])
+
+        if activeMode.isHostMode && dateFlagLightMoonPollution {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard let self = self,
+                      self.activeMode.isHostMode,
+                      self.dateFlagLightMoonPollution else {
+                    return
+                }
+                self.runScript("updateLightMoonPollution.ssc")
+            }
+        }
+        return cmd.displayText
+    }
+
+    /// IO ディレクトリをチルダ展開したパスとして返す
+    private func expandedIODirectoryPath() -> String {
+        (settings.infoServerRootPath as NSString)
+            .expandingTildeInPath
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Host モード時のカウンタファイル書き出し（_tmp_count_*.isc.txt）
+    func writeHostInfoCounter(fileName: String, value: Int) {
+        guard activeMode.isHostMode else { return }
+        let rootPath = expandedIODirectoryPath()
+        guard !rootPath.isEmpty else { return }
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(atPath: rootPath, withIntermediateDirectories: true)
+            let path = (rootPath as NSString).appendingPathComponent(fileName)
+            try "\(value)\r\n".write(toFile: path, atomically: true, encoding: .utf8)
+        } catch {
+            appendLog("[日時] カウンタファイル書込失敗 (\(fileName)): \(error.localizedDescription)")
+        }
+    }
+
+    /// Host モード時のスケジューラフラグファイル作成・削除
+    func syncSchedulerFlagFiles(enableLightMoon: Bool, enableAstroDawn: Bool) {
+        guard activeMode.isHostMode else { return }
+        syncSingleSchedulerFlag(DateMediaCommands.flagLightMoonFileName, shouldExist: enableLightMoon)
+        syncSingleSchedulerFlag(DateMediaCommands.flagAstroDawnFileName, shouldExist: enableAstroDawn)
+    }
+
+    func clearSchedulerFlagFiles() {
+        syncSingleSchedulerFlag(DateMediaCommands.flagLightMoonFileName, shouldExist: false)
+        syncSingleSchedulerFlag(DateMediaCommands.flagAstroDawnFileName, shouldExist: false)
+    }
+
+    private func syncSingleSchedulerFlag(_ fileName: String, shouldExist: Bool) {
+        guard activeMode.isHostMode else { return }
+        let rootPath = expandedIODirectoryPath()
+        guard !rootPath.isEmpty else { return }
+        let fm = FileManager.default
+        let path = (rootPath as NSString).appendingPathComponent(fileName)
+        let exists = fm.fileExists(atPath: path)
+        do {
+            if shouldExist && !exists {
+                try fm.createDirectory(atPath: rootPath, withIntermediateDirectories: true)
+                try Data().write(to: URL(fileURLWithPath: path), options: .atomic)
+            } else if !shouldExist && exists {
+                try fm.removeItem(atPath: path)
+            }
+        } catch {
+            appendLog("[日時] フラグファイル操作失敗 (\(fileName)): \(error.localizedDescription)")
+        }
+    }
+
+    /// Host モードで Media GUI を開く際、<ioDir>/media/list_sky-image.txt を <ioDir>/list_sky-image.txt へコピーする
+    func prepareHostMediaListCopy() -> String {
+        guard activeMode.isHostMode else { return "" }
+        let rootPath = expandedIODirectoryPath()
+        guard !rootPath.isEmpty else {
+            let msg = "IO ディレクトリが未設定のためコピーをスキップしました"
+            appendLog("[Media] \(msg)")
+            return msg
+        }
+        let fm = FileManager.default
+        let srcPath = ((rootPath as NSString).appendingPathComponent("media") as NSString)
+            .appendingPathComponent(DateMediaCommands.skyImageListFileName)
+        let dstPath = (rootPath as NSString).appendingPathComponent(DateMediaCommands.skyImageListFileName)
+
+        guard fm.fileExists(atPath: srcPath) else {
+            let msg = "コピー元が見つからないためそのまま 8091 GET を試みます: \(srcPath)"
+            appendLog("[Media] \(msg)")
+            return msg
+        }
+        do {
+            if fm.fileExists(atPath: dstPath) {
+                try fm.removeItem(atPath: dstPath)
+            }
+            try fm.copyItem(atPath: srcPath, toPath: dstPath)
+            let msg = "copy: \(srcPath) -> \(dstPath)"
+            appendLog("[Media] \(msg)")
+            return msg
+        } catch {
+            let msg = "コピー失敗: \(error.localizedDescription)"
+            appendLog("[Media] \(msg)")
+            return msg
+        }
+    }
+
+    /// Host モードで media フォルダ（無ければ IO ディレクトリ）を Finder で開く
+    func openMediaFolderInFinder() -> String {
+        let rootPath = expandedIODirectoryPath()
+        guard !rootPath.isEmpty else {
+            let msg = "IO ディレクトリが未設定です"
+            appendLog("[Media] \(msg)")
+            return msg
+        }
+        let fm = FileManager.default
+        let mediaPath = (rootPath as NSString).appendingPathComponent("media")
+        var isDir: ObjCBool = false
+        let target = (fm.fileExists(atPath: mediaPath, isDirectory: &isDir) && isDir.boolValue) ? mediaPath : rootPath
+        guard fm.fileExists(atPath: target) else {
+            let msg = "フォルダが存在しません: \(target)"
+            appendLog("[Media] \(msg)")
+            return msg
+        }
+        if NSWorkspace.shared.open(URL(fileURLWithPath: target, isDirectory: true)) {
+            let msg = "フォルダを開きました: \(target)"
+            appendLog("[Media] \(msg)")
+            return msg
+        } else {
+            let msg = "フォルダを開けませんでした: \(target)"
+            appendLog("[Media] \(msg)")
+            return msg
+        }
     }
 
     /// 方角 ON（KANA 時は setCardinalWithRuby.ssc）
