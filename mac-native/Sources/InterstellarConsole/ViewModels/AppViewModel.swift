@@ -100,8 +100,8 @@ final class AppViewModel: ObservableObject {
 
         self.settings = loadedSettings
         self.activeMode = launchOptions.mode ?? loadedSettings.defaultLaunchMode
-        self.dateFlagLightMoonPollution = self.activeMode.isHostMode
-        self.dateFlagAstronomicalDawn = self.activeMode.isHostMode
+        self.dateFlagLightMoonPollution = (launchOptions.mode ?? loadedSettings.defaultLaunchMode).isHostMode
+        self.dateFlagAstronomicalDawn = (launchOptions.mode ?? loadedSettings.defaultLaunchMode).isHostMode
         self.logEntries = initialLogs
         self.lastSentAppLanguage = loadedSettings.appLanguage == "KANA" ? "ja_JP" : loadedSettings.appLanguage
 
