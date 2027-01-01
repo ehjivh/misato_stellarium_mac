@@ -703,7 +703,7 @@ bool parseClockMode(const QString &input, ClockMode *outMode)
                || normalized == QLatin1String("ab")
                || normalized == QLatin1String("/ab")) {
         mode = ClockMode::AB;
-    } else if (input.trimmed() == QLatin1String("調整")
+    } else if (input.trimmed() == QStringLiteral("調整")
                || normalized == QLatin1String("adj.")
                || normalized == QLatin1String("adj")
                || normalized == QLatin1String("grid")
